@@ -3,15 +3,14 @@
 Copyright (c) 2019 - present AppSeed.us
 """
 
-# import Flask 
+# Flask modules
 from flask import Flask
 
-# Inject Flask magic
 app = Flask(__name__)
 
-# App Config - the minimal footprint
-app.config['TESTING'   ] = True 
-app.config['SECRET_KEY'] = 'S#perS3crEt_JamesBond' 
+from app.router import main_bp, ref_sistema_bp # Import your Blueprints
+app.register_blueprint(main_bp)
+app.register_blueprint(ref_sistema_bp)
 
-# Import routing to render the pages
-from app import views
+# Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
+# from app import views

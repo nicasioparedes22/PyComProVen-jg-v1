@@ -35,6 +35,9 @@
   
   <div class="content-wrapper">
 
+    {% if inner_template %}
+      {% include inner_template %}
+    {% else %}
     <!-- Content Header (Page header) -->
     <div class="content-header">
       <div class="container-fluid">
@@ -635,11 +638,13 @@
         <!-- /.row (main row) -->
       </div><!-- /.container-fluid -->
     </section>
+    {% endif %}
     <!-- /.content -->
 
   </div>
 
-{% endblock content %}
+
+  {% endblock content %}
 
 <!-- Specific Page JS goes HERE  -->
 {% block javascripts %}
