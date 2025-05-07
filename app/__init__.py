@@ -2,15 +2,23 @@
 """
 Copyright (c) 2019 - present AppSeed.us
 """
-
-# Flask modules
 from flask import Flask
 
-app = Flask(__name__)
 
-from app.router import main_bp, ref_sistema_bp # Import your Blueprints
-app.register_blueprint(main_bp)
-app.register_blueprint(ref_sistema_bp)
+app = Flask(__name__)
+app.secret_key = b'123'
+
+
+#inicio proncipal
+from app.rutas.inicio.inicio_rutas import iniciomod
+from app.rutas.referencial.sistema.estado.estado_rutas import estadomod
+
+#importar referenciales sistema
+modulo_sistema = '/referencial/sistema'
+
+#inicio 
+app.register_blueprint(iniciomod, url_prefix=f'/')
+app.register_blueprint(estadomod, url_prefix=f'{modulo_sistema}')
 
 # Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
 # from app import views
