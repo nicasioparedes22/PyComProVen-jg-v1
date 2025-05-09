@@ -6,7 +6,7 @@ from flask import Flask
 
 
 app = Flask(__name__)
-app.secret_key = b'123'
+app.secret_key = b'12345'
 
 
 #inicio proncipal
