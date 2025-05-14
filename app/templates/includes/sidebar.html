@@ -215,9 +215,10 @@
                 <i class="fas fa-angle-left right"></i>
               </p>
             </a>
-            <ul class="nav nav-treeview">
+        <ul class="nav nav-treeview">
                 <li class="nav-item">
-                <a  href="{{ url_for('establemod.index_establecimiento') }}"  class="nav-link">
+                <a href="{{ url_for('establemod.index_establecimiento') }}" 
+                   class="nav-link {% if 'establecimiento' in segment %} active {% endif %}">
                   <i class="far fa-circle nav-icon"></i>
                   <p>
                     Establecimiento
@@ -298,6 +299,5 @@
     </div>
   
     <!-- /.sidebar -->
-  </aside>
   </aside>
   
