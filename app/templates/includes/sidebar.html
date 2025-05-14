@@ -207,6 +207,26 @@
               </li>
             </ul>
           </li>
+            <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-edit"></i>
+              <p>
+                Ref. Sistema
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+                <li class="nav-item">
+                <a  href="{{ url_for('establemod.index_establecimiento') }}"  class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>
+                    Establecimiento
+                  </p>
+                </a>
+              </li>
+            </ul>
+
+          </li>
           <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
             <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
               <i class="nav-icon fas fa-edit"></i>
@@ -219,7 +239,7 @@
               <li class="nav-item">
                 <a href="/forms-general.html" class="nav-link {% if 'forms-general' in segment %} active {% endif %}">
                   <i class="far fa-circle nav-icon"></i>
-                  <p>Elementos Generales</p>
+                  <p>Elementos</p>
                 </a>
               </li>
               <li class="nav-item">
@@ -278,5 +298,6 @@
     </div>
   
     <!-- /.sidebar -->
+  </aside>
   </aside>
   

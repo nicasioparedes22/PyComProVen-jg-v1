@@ -17,8 +17,8 @@ ref_sistema_bp = Blueprint('ref_sistema', __name__, url_prefix='/ref_sistema')
 @main_bp.route('/')
 def index():
     try:
-        segment = get_segment(request)
-        return render_template('home/index.html', segment=segment)
+      segment = get_segment(request)
+      return render_template('home/index.html', segment=segment)
     except TemplateNotFound:
         abort(404)
 

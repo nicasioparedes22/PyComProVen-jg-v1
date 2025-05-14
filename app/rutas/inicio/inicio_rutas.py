@@ -1,5 +1,6 @@
 from flask import Blueprint, render_template, request,redirect , url_for, jsonify, flash
 from jinja2 import TemplateNotFound
+from app.router import get_segment
 
 
 
@@ -11,6 +12,7 @@ iniciomod = Blueprint('iniciomod', __name__, url_prefix='/home')
 @iniciomod.route('/inicio')
 def index():
     try:
-        return render_template('home/index.html')
+        segment = get_segment(request)
+        return render_template('home/index.html', segment=segment)
     except TemplateNotFound:
         abort(404)

@@ -1,0 +1,80 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Lista de Establecimientos</h3>
+            <div class="card-tools">
+                <i class="fas fa-plus"></i> Agregar Establecimiento
+              
+            </div>
+          </div>
+          <div class="card-body">
+            <table class="table table-bordered table-striped" id="tbl">
+              <thead>
+                <tr>
+                  <th>Id</th>
+                  <th>Establecimiento</th>
+                  <th>Ubicacion</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for establecimiento in establecimientos %}
+                <tr>
+                  <td>{{ establecimiento.id_establecimiento }}</td>
+                  <td>{{ establecimiento.nombre_establecimiento }}</td>
+                  <td>{{ establecimiento.locacion }}</td>
+                  <td>
+                    <a name="btn_editar" data-id="{{ establecimiento.id_establecimiento }}" class="btn btn-sm btn-primary">
+                      <i class="fas fa-edit"></i> Editar
+                    </a>
+                    <a name="btn_eliminar" data-id="{{ establecimiento.id_establecimiento }}" class="btn btn-sm btn-danger">
+                      <i class="fas fa-trash"></i> Eliminar
+                    </a>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script>
+  $(function(){
+    $('#tbl').DataTable({
+      "responsive": true,
+      "autoWidth": false,
+    });
+    
+    $('a[name=btn_editar]').on('click', function(e){
+      e.preventDefault(); 
+      const id = $(this).data("id");
+      if(confirm("¿Desea editar este establecimiento?")) {
+        location.href = `/referencial/sistema/establecimiento/editar-establecimiento/${id}`;
+      }
+    });
+
+    $('a[name=btn_eliminar]').on('click', function(e){
+      e.preventDefault(); 
+      const id = $(this).data("id");
+      if(confirm("¿Desea eliminar este establecimiento?")) {
+        location.href = `/referencial/sistema/establecimiento/delete-establecimiento/${id}`;
+      }
+    });
+  });
+</script>
+{% endblock %}
+
