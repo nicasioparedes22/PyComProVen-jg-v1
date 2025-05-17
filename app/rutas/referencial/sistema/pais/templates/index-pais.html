@@ -103,6 +103,8 @@
     </div>
   </div>
 
+
+
   <!-- Modal Eliminar -->
   <div class="modal fade" id="modal-eliminar">
     <div class="modal-dialog">
@@ -113,7 +115,7 @@
             <span aria-hidden="true">&times;</span>
           </button>
         </div>
-        <form id="form-eliminar" action="/referencial/sistema/pais/delete-pais" method="POST">
+        <form id="form-eliminar" action="{{ url_for('paismod.eliminar_pais') }}" method="POST">
           <div class="modal-body">
             <input type="hidden" id="delete_id_pais" name="id_pais">
             <p>¿Está seguro que desea eliminar el país <span id="delete_nombre_pais"></span>?</p>

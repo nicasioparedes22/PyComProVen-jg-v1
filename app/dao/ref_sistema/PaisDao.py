@@ -3,7 +3,7 @@ from app.conexion.Conexion import Conexion
 class PaisDao:
     def getPais(self):
         paisSQL = """
-            SELECT id, paises FROM public.paises;
+            SELECT id, paises FROM public.paises order by id ;
         """
         conexion = Conexion()
         con = conexion.getConexion()
@@ -54,6 +54,11 @@ class PaisDao:
                 con.close()
 
     def updatePais(self, id_pais, nombre_pais):
+        # consulta para verificar si ya existe otro paises con es nombre
+        checkSQL = """
+        SELECT COUNT(*) FROM public.paises
+        WHERE paises = %s AND id <> %s;
+      """
         paisSQL = """
             UPDATE public.paises
             SET paises = %s
@@ -63,7 +68,13 @@ class PaisDao:
         con = conexion.getConexion()
         cur = con.cursor()
         try:
-            cur.execute(paisSQL, (nombre_pais, id_pais))
+            # balidacion ya existe otro paios con el mismo  nombre
+            cur.execute(checkSQL, (nombre_pais, id_pais,))
+            count = cur.fetchone()[0]
+            if count > 0:
+                print(f"Ya existe un país con el nombre '{nombre_pais}'.")
+                return False
+            cur.execute(paisSQL, (nombre_pais, id_pais,))
             con.commit()
             return True
         except Exception as e:
@@ -77,6 +88,7 @@ class PaisDao:
                 con.close()
 
     def deletePais(self, id_pais):
+        """ elimina pais """
         paisSQL = """
             DELETE FROM public.paises
             WHERE id = %s;

@@ -49,6 +49,9 @@ def agregar_pais():
         
     return redirect(url_for('paismod.index_paises'))
 
+
+
+
 @paismod.route('/editar-pais', methods=['POST'])
 def editar_pais():
     try:
@@ -70,7 +73,33 @@ def editar_pais():
         flash(str(ve), 'error')
     except Exception as e:
         flash(f'Error al actualizar país: {str(e)}', 'error')
-        
     return redirect(url_for('paismod.index_paises'))
+
+#Definicmos rutas url#
+@paismod.route('/eliminar-pais', methods = ['POST'])
+def eliminar_pais():
+    try:
+        id_pais = request.form['id_pais']
+        #crear una instancia (un objeto)#
+        paisDao = PaisDao()
+        #llamamos al método eliminarPais de la clase PaisDao
+        eliminar_pais = paisDao.deletePais(id_pais)
+        #si se elimina el país con éxito
+        if eliminar_pais:
+            flash('País eliminado exitosamente', 'success')
+        else:
+            flash('Error al eliminar el país', 'error')
+    except ValueError as ve:
+        flash(str(ve), 'error')
+    except Exception as e:
+        flash(f'Error al eliminar país: {str(e)}', 'error')
+    
+    return redirect(url_for('paismod.index_paises'))
+
+
+
+
+
+
     
 
