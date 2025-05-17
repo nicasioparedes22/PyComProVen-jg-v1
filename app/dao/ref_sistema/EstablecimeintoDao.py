@@ -7,9 +7,10 @@ class EstablecimientoDao:
         # Consulta SQL que selecciona todos los campos necesarios
         # y ordena los resultados por id_establecimiento
         establecimientoSQL = """
-        SELECT id_establecimiento, nombre_establecimiento, locacion 
-        FROM public.establecimiento 
-        ORDER BY id_establecimiento;
+        SELECT id_establecimiento, nombre_establecimiento, locacion, 
+        nombre_propietario, ruc, razon_social, ciudad_establecimiento, 
+        rubro, telefono, correo_electronico
+        FROM public.establecimiento;
         """
         # Crear instancia de conexión y obtener cursor
         conexion = Conexion()

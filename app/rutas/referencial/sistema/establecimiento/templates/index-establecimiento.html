@@ -19,17 +19,32 @@
               <thead>
                 <tr>
                   <th>Id</th>
+                  <th>Nomb Propietario</th>
                   <th>Establecimiento</th>
                   <th>Ubicacion</th>
+                  <th>Ruc</th>
+                  <th>Razon Social</th>
+                  <th>Ciudad</th>
+                  <th>Telefono</th>
+                  <th>Correo</th>
+
                   <th>Acciones</th>
+
+              
                 </tr>
               </thead>
               <tbody>
                 {% for establecimiento in establecimientos %}
                 <tr>
                   <td>{{ establecimiento.id_establecimiento }}</td>
+                  <td>{{ establecimiento.nombre_propietario }}</td>
                   <td>{{ establecimiento.nombre_establecimiento }}</td>
                   <td>{{ establecimiento.locacion }}</td>
+                  <td>{{ establecimiento.ruc }}</td>
+                  <td>{{ establecimiento.razon_social }}</td>
+                  <td>{{ establecimiento.ciudad }}</td>
+                  <td>{{ establecimiento.telefono }}</td>
+                  <td>{{ establecimiento.correo_electronico }}</td>
                   <td>
                     <a name="btn_editar" data-id="{{ establecimiento.id_establecimiento }}" class="btn btn-sm btn-primary">
                       <i class="fas fa-edit"></i> Editar
