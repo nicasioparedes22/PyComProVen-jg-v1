@@ -11,9 +11,11 @@ app.secret_key = b'12345'
 
 #inicio proncipal
 from app.rutas.inicio.inicio_rutas import iniciomod
+
+#importar referenciales sistema
 from app.rutas.referencial.sistema.estado.estado_rutas import estadomod
 from app.rutas.referencial.sistema.establecimiento.establecimiento_ruta import establemod
-#importar referenciales sistema
+from app.rutas.referencial.sistema.pais.pais_ruta import paismod
 modulo_sistema = '/referencial/sistema'
 
 
@@ -21,6 +23,6 @@ modulo_sistema = '/referencial/sistema'
 app.register_blueprint(iniciomod, url_prefix=f'/')
 app.register_blueprint(estadomod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(establemod, url_prefix=f'{modulo_sistema}' )
-
+app.register_blueprint(paismod,url_prefix=f'{modulo_sistema}' )
 # Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
 # from app import views
