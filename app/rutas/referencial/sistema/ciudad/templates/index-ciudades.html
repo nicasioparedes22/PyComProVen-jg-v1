@@ -1,0 +1,280 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Ciudades</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Ciudad
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+                        <table class="table table-bordered table-striped" id="tbl">
+                            <thead>
+                                <tr>
+                                    <th>Id</th>
+                                    <th>Ciudades</th>
+                                    <th>Departamentos</th>
+                                    <th>Países</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for ciudad in ciudades %}
+                                <tr>
+                                    <td>{{ ciudad.id_ciudad }}</td>
+                                    <td>{{ ciudad.nombre_ciudad }}</td>
+                                    <td>{{ ciudad.nombre_departamento }}</td>
+                                    <td>{{ ciudad.paises }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="editarCiudad('{{ ciudad.id_ciudad }}', '{{ ciudad.nombre_ciudad }}', '{{ ciudad.id_depar_ubi }}','{{ ciudad.id_pais }}')">
+                                            <i class="fas fa-edit"></i> Editar
+                                        </button>
+                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarCiudad('{{ ciudad.id_ciudad }}', '{{ ciudad.nombre_ciudad }}')">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                            </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Agregar Ciudad</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-alta-departamento" action="{{ url_for('ciudadmod.agregar_ciudad') }}" method="POST">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="id_pais_pais">País</label>
+                        <select class="form-control" id="id_pais_pais" name="selpais">
+                            <option selected>...</option>
+                            {% for pais in paises %}
+                            <option value="{{ pais.id_pais }}">{{ pais.nombre_pais }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="txtdepar" class="visually-hidden">Departamento</label>
+                        <select class="form-control" id="txtdepar" name="seldepartamento">
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="nombre_ciudad">Nombre Ciudad</label>
+                        <input type="text" class="form-control" id="nombre_ciudad" name="nombre_ciudad" autocomplete="off" required>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modal-editar-ciudades">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Editar Ciudad</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-editar-ciudad" method="POST" action="{{ url_for('ciudadmod.editar_ciudad') }}">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_ciudad" name="edit_id_ciudad">
+                    <div class="form-group">
+                        <label for="ediselpais">País</label>
+                        <select class="form-control" id="ediselpais" name="edi_selpais">
+                            <option selected>...</option>
+                            {% for pais in paises %}
+                            <option value="{{ pais.id_pais }}">{{ pais.nombre_pais }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="ediseldepartamento" class="visually-hidden">Departamento</label>
+                        <select class="form-control" id="ediseldepartamento" name="edi_seldepartamento">
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_nombre_ciudad">Nombre Ciudad</label>
+                        <input type="text" class="form-control" id="edit_nombre_ciudad" name="nombre_ciudad" autocomplete="off" required>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+  <!-- Modal Eliminar -->
+  <div class="modal fade" id="modal-eliminar">
+    <div class="modal-dialog">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h4 class="modal-title">Eliminar Ciudad</h4>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <form id="form-eliminar" action="{{ url_for('ciudadmod.eliminar_ciudad') }}" method="POST">
+          <div class="modal-body">
+            <input type="hidden" id="delete_id_ciudad" name="id_ciudad">
+            <p>¿Está seguro que desea eliminar la ciudad <span id="delete_nombre_ciudad"></span>?</p>
+          </div>
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Eliminar</button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+    const extra_settings_select2 = {
+        placeholder: "...",
+        theme: "bootstrap4",
+    };
+    let currentCiudadEditar = {};
+    const getDepartamentoByPaisUrl = (id) => `/referencial/sistema/get-departamento-by-idpais/${id}`;
+
+    $(function() {
+        // Inicializar DataTable
+        $('#tbl').DataTable({
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "lengthMenu": "Mostrar _MENU_ registros por página",
+                "zeroRecords": "No se encontraron resultados",
+                "info": "Mostrando página _PAGE_ de _PAGES_",
+                "infoEmpty": "No hay registros disponibles",
+                "infoFiltered": "(filtrado de _MAX_ registros totales)",
+                "search": "Buscar:",
+                "paginate": {
+                    "first": "Primero",
+                    "last": "Último",
+                    "next": "Siguiente",
+                    "previous": "Anterior"
+                }
+            }
+        });
+
+        // Inicializar Select2 para el modal de agregar al mostrarse
+        $('#modal-agregar').on('shown.bs.modal', function() {
+            $('select[name="selpais"]').select2(extra_settings_select2);
+        });
+
+        // Cargar departamentos al cambiar el país en el modal de agregar
+        $('select[name="selpais"]').on('change', function(e) {
+            const idpais = $(this).val();
+            if (idpais) {
+                fetch(getDepartamentoByPaisUrl(idpais)).then(resp => resp.json()).then(depar => {
+                    extra_settings_select2.data = depar;
+                    $('select[name="seldepartamento"]').empty();
+                    $('select[name="seldepartamento"]').select2(extra_settings_select2);
+                });
+            } else {
+                $('select[name="seldepartamento"]').empty().trigger('change'); // Limpiar y notificar cambios
+            }
+        });
+
+        // Inicializar Select2 para el modal de editar al mostrarse y precargar datos
+        $('#modal-editar-ciudades').on('shown.bs.modal', function() {
+            const ciudadData = currentCiudadEditar;
+
+            // Inicializar Select2
+            $('#ediselpais').select2(extra_settings_select2);
+            $('#ediseldepartamento').select2(extra_settings_select2);
+
+            // Pre-seleccionar el país
+            $('#ediselpais').val(ciudadData.id_pais).trigger('change');
+
+            // Cargar los departamentos del país seleccionado y pre-seleccionar el departamento
+            fetch(getDepartamentoByPaisUrl(ciudadData.id_pais))
+                .then(resp => resp.json())
+                .then(depar => {
+                    const selectDepartamentoEdit = $('#ediseldepartamento');
+                    selectDepartamentoEdit.empty();
+                    if (depar && depar.length > 0) {
+                        depar.forEach(d => {
+                            selectDepartamentoEdit.append(new Option(d.text, d.id));
+                        });
+                        // Pre-seleccionar el departamento
+                        selectDepartamentoEdit.val(ciudadData.id_depart).trigger('change');
+                    }
+                });
+        });
+
+        // Cargar departamentos al cambiar el país en el modal de editar
+        $('#ediselpais').on('change', function(e) {
+            const idpais = $(this).val();
+            if (idpais) {
+                fetch(getDepartamentoByPaisUrl(idpais)).then(resp => resp.json()).then(depar => {
+                    const selectDepartamentoEdit = $('#ediseldepartamento');
+                    selectDepartamentoEdit.empty();
+                    extra_settings_select2.data = depar;
+                    selectDepartamentoEdit.select2(extra_settings_select2);
+                });
+            } else {
+                $('#ediseldepartamento').empty().trigger('change');
+            }
+        });
+    });
+
+    function editarCiudad(id_ciudad, nombre_ciudad, id_depart, id_pais) {
+        console.log('Editar ciudad clickeado', id_ciudad, nombre_ciudad, id_depart, id_pais);
+        currentCiudadEditar = {
+            id_ciudad: id_ciudad,
+            nombre_ciudad: nombre_ciudad,
+            id_depart: id_depart,
+            id_pais: id_pais
+        };
+        $('#edit_id_ciudad').val(id_ciudad);
+        $('#edit_nombre_ciudad').val(nombre_ciudad);
+        $('#modal-editar-ciudades').modal('show');
+    }
+
+    function eliminarCiudad(id_ciudad, nombre_ciudad) {
+       
+        $('#delete_id_ciudad').val(id_ciudad);
+        $("#delete_nombre_ciudad").text(nombre_ciudad);
+
+        $('#modal-eliminar').modal('show');
+
+    }
+</script>
+{% endblock %}
