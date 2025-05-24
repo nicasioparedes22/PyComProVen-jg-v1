@@ -251,6 +251,28 @@
                     </a>
                   </li>
                   </ul>
+                  <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                      <a href="{{ url_for('ciudadmod.index_ciudades') }}" 
+                        class="nav-link {% if 'ciudades' in segment %} active {% endif %}">
+                        <i class="far fa-circle nav-icon"></i>
+                        <p>
+                          Ciudades
+                        </p>
+                      </a>
+                    </li>
+                  </ul>
+                    <ul class="nav nav-treeview">
+                    <li class="nav-item">
+                      <a href="{{ url_for('personamod.index_personas') }}" 
+                        class="nav-link {% if 'personas' in segment %} active {% endif %}">
+                        <i class="far fa-circle nav-icon"></i>
+                        <p>
+                          Personas
+                        </p>
+                      </a>
+                    </li>
+                  </ul>
 
 
           </li>

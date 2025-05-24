@@ -17,6 +17,8 @@ from app.rutas.referencial.sistema.estado.estado_rutas import estadomod
 from app.rutas.referencial.sistema.establecimiento.establecimiento_ruta import establemod
 from app.rutas.referencial.sistema.pais.pais_ruta import paismod
 from app.rutas.referencial.sistema.departamento_ubicacion.departamento_ubicacion_ruta import deparubimod
+from app.rutas.referencial.sistema.ciudad.ciudad_ruta import ciudadmod
+from app.rutas.referencial.sistema.persona.persona_ruta import personamod
 modulo_sistema = '/referencial/sistema'
 
 
@@ -26,5 +28,7 @@ app.register_blueprint(estadomod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(establemod, url_prefix=f'{modulo_sistema}' )
 app.register_blueprint(paismod,url_prefix=f'{modulo_sistema}' )
 app.register_blueprint(deparubimod,url_prefix=f'{modulo_sistema}' )
+app.register_blueprint(ciudadmod,url_prefix=f'{modulo_sistema}' )
+app.register_blueprint(personamod,url_prefix=f'{modulo_sistema}')
 # Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
 # from app import views
