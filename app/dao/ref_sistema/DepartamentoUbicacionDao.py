@@ -30,6 +30,33 @@ class DepartamentoUbicacionDao:
             if con is not None:
                 con.close()
 
+    def getDepartamentoUbicacionByPais(self,id_pais):
+        depUbiSQL = """  select 
+                d.id,
+                d.nombre_departamento
+            from
+                public.departamento_ubicacion d
+            join
+                public.paises p on d.id_pais =  p.id
+            where d.id_pais = %s
+            """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(depUbiSQL, (id_pais,))
+            listar_dep_ubi = cur.fetchall()
+            return [{'id': item[0], 'nombre_depar': item[1]} for item in listar_dep_ubi ] if listar_dep_ubi else []
+        except Exception as e:
+            print(f"Error al obtener los departamentos y ubicaciones: {e}")
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
+
+
     def insertDepartamento(self, nombre_departamento, id_pais):
         deparSQL_check = """
             select

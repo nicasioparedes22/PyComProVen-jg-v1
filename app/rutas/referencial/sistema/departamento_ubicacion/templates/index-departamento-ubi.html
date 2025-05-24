@@ -29,7 +29,7 @@
               <tbody>
                 {% for departamento in departamentos %}
                 <tr>
-                  <td>{{ departamento.id_pais }}</td>
+                  <td>{{ departamento.id_departamento }}</td>
                   <td>{{ departamento.nombre_departamento }}</td>
                   <td>{{ departamento.nombre_pais }}</td>
                   <td>
@@ -129,7 +129,7 @@
     <div class="modal-dialog">
       <div class="modal-content">
         <div class="modal-header">
-          <h4 class="modal-title">Eliminar País</h4>
+          <h4 class="modal-title">Eliminar Departamento</h4>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
             <span aria-hidden="true">&times;</span>
           </button>
@@ -137,7 +137,7 @@
         <form id="form-eliminar" action="{{ url_for('deparubimod.eliminar_departamento') }}" method="POST">
           <div class="modal-body">
             <input type="hidden" id="delete_id_departamento" name="id_departamento">
-            <p>¿Está seguro que desea eliminar el país <span id="delete_nombre_departamento"></span>?</p>
+            <p>¿Está seguro que desea eliminar el departamento <span id="delete_nombre_departamento"></span>?</p>
           </div>
           <div class="modal-footer justify-content-between">
             <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
