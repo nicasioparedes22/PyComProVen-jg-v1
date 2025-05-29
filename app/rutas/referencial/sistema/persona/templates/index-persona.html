@@ -1,6 +1,11 @@
 {% extends "home/index.html" %}
 
 {% block dynamic_content %}
+<style>
+    .select2-container--bootstrap4.select2-container--open .select2-dropdown {
+        max-height: none !important;
+    }
+</style>
 <section class="content">
     <div class="container-fluid">
         <div class="row">
@@ -32,6 +37,7 @@
                                 </tr>
                             </thead>
                             <tbody>
+                                {% if dicc_perso|length > 0 %}
                                 {% for Persona in dicc_perso %}
                                 <tr>
                                     <td>{{ Persona.cedula }}</td>
@@ -44,15 +50,35 @@
                                     <td>{{ Persona.nombre_ciudad }}</td>
                                     <td>{{ Persona.nombre_barrio }}</td>
                                     <td>
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="editarPersona('{{ Persona.id_persona }}', '{{ Persona.nombres_personas }}', '{{ Persona.id_depar_ubi }}','{{ Persona.id_depar_ubi }}')">
-                                            <i class="fas fa-edit"></i> Editar
+                                        <button type="button"
+                                            class="btn btn-sm btn-primary"
+                                            data-id="{{ Persona.id_persona }}"
+                                            data-nombres="{{ Persona.nombres_personas|escape }}"
+                                            data-apellidos="{{ Persona.apellidos_personas|escape }}"
+                                            data-cedula="{{ Persona.cedula|escape }}"
+                                            data-email="{{ Persona.email|escape }}"
+                                            data-telefono="{{ Persona.telefono|escape }}"
+                                            data-fecha_nac="{{ Persona.fecha_nac|escape }}"
+                                            data-genero="{{ Persona.genero|escape }}"
+                                            data-id_depar_ubi="{{ Persona.id_depar_ubi }}"
+                                            data-nombre_departamento="{{ Persona.nombre_departamento|escape }}"
+                                            data-ciudad_id="{{ Persona.ciudad_id }}"
+                                            data-nombre_ciudad="{{ Persona.nombre_ciudad|escape }}"
+                                            data-barrio_id="{{ Persona.barrio_id }}"
+                                            data-nombre_barrio="{{ Persona.nombre_barrio|escape }}"
+                                            data-direccion_persona="{{ Persona.direccion_persona|escape }}"
+                                            data-id_pais="{{ Persona.id_pais }}"
+                                            onclick="editarPersona(this)">
+                                         <i class="fas fa-edit"></i> Editar
                                         </button>
-                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarPersona('{{ Persona.id_persona }}', '{{ Persona.nombres_personas }}')">
+                                           <button type="button" class="btn btn-sm btn-danger">
                                             <i class="fas fa-trash"></i> Eliminar
                                             </button>
                                     </td>
                                 </tr>
                                 {% endfor %}
+                                {% endif %}
+
                             </tbody>
                         </table>
                     </div>
@@ -62,173 +88,80 @@
     </div>
 </section>
 
-<div class="modal fade" id="modal-agregar">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title">Agregar Persona</h4>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <form id="form-alta-departamento" action="" method="POST">
-                <div class="modal-body">
-                    <div class="form-group">
-                        <label for="id_pais_pais">País</label>
-                        <select class="form-control" id="id_pais_pais" name="selpais">
-                            <option selected>...</option>
-                            {% for pais in paises %}
-                            <option value="{{ pais.id_pais }}">{{ pais.nombre_pais }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="txtdepar" class="visually-hidden">Departamento</label>
-                        <select class="form-control" id="txtdepar" name="seldepartamento">
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="nombre_Persona">Nombre Persona</label>
-                        <input type="text" class="form-control" id="nombre_Persona" name="nombre_Persona" autocomplete="off" required>
-                    </div>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-primary">Guardar</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-<div class="modal fade" id="modal-editar-Personas">
-    <div class="modal-dialog">
-        <div class="modal-content">
-            <div class="modal-header">
-                <h4 class="modal-title">Editar Persona</h4>
-                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-                    <span aria-hidden="true">&times;</span>
-                </button>
-            </div>
-            <form id="form-editar-Persona" method="POST" action="">
-                <div class="modal-body">
-                    <input type="hidden" id="edit_id_Persona" name="edit_id_Persona">
-                    <div class="form-group">
-                        <label for="ediselpais">País</label>
-                        <select class="form-control" id="ediselpais" name="edi_selpais">
-                            <option selected>...</option>
-                            {% for pais in paises %}
-                            <option value="{{ pais.id_pais }}">{{ pais.nombre_pais }}</option>
-                            {% endfor %}
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="ediseldepartamento" class="visually-hidden">Departamento</label>
-                        <select class="form-control" id="ediseldepartamento" name="edi_seldepartamento">
-                        </select>
-                    </div>
-                    <div class="form-group">
-                        <label for="edit_nombre_Persona">Nombre Persona</label>
-                        <input type="text" class="form-control" id="edit_nombre_Persona" name="nombre_Persona" autocomplete="off" required>
-                    </div>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
-                </div>
-            </form>
-        </div>
-    </div>
-</div>
-
-  <!-- Modal Eliminar -->
-  <div class="modal fade" id="modal-eliminar">
-    <div class="modal-dialog">
-      <div class="modal-content">
-        <div class="modal-header">
-          <h4 class="modal-title">Eliminar Persona</h4>
-          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-        <form id="form-eliminar" action="" method="POST">
-          <div class="modal-body">
-            <input type="hidden" id="delete_id_Persona" name="id_Persona">
-            <p>¿Está seguro que desea eliminar la Persona <span id="delete_nombre_Persona"></span>?</p>
-          </div>
-          <div class="modal-footer justify-content-between">
-            <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
-            <button type="submit" class="btn btn-danger">Eliminar</button>
-          </div>
-        </form>
-      </div>
-    </div>
-  </div>
 
 
 
 
-  <div class="modal fade" id="personaModal" tabindex="-1" aria-labelledby="personaModalLabel" aria-hidden="true">
+
+  
+
+<div class="modal fade" id="personaModal" tabindex="-1" aria-labelledby="personaModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-xl modal-dialog-centered">
         <div class="modal-content">
             <div class="modal-header">
                 <h5 class="modal-title" id="personaModalLabel">Formulario de Persona</h5>
-                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Cerrar"></button>
-            </div>
+         <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>            </div>
             <div class="modal-body">
-                <form action="/guardar_persona" method="POST">
+                <form id="personaForm" action="{{ url_for('personamod.agregar_persona') }}" method="POST">
                     <div class="row">
                         <div class="col-md-6">
                             <div class="card mb-3">
                                 <div class="card-header">Información Personal</div>
                                 <div class="card-body">
-                                    <div class="mb-3">
-                                        <label for="ci" class="form-label">Cédula de Identidad (CI)</label>
-                                        <input type="text" class="form-control" id="ci" name="ci" required>
+                                    <div class="mb-3" style="max-width: 300px;">
+                                        <label for="id_ci" class="form-label">Cédula de Identidad (CI)</label>
+                                        <input type="text" class="form-control" id="id_ci" name="ci" autocomplete="off" required>
                                     </div>
                                     <div class="mb-3">
-                                        <label for="nombres" class="form-label">Nombres</label>
-                                        <input type="text" class="form-control" id="nombres" name="nombres" required>
+                                        <label for="id_nombres" class="form-label">Nombres</label>
+                                        <input type="text" class="form-control" id="id_nombres"  autocomplete="new-password"  name="nombres"  required>
                                     </div>
                                     <div class="mb-3">
-                                        <label for="apellidos" class="form-label">Apellidos</label>
-                                        <input type="text" class="form-control" id="apellidos" name="apellidos" required>
+                                        <label for="id_apellidos" class="form-label">Apellidos</label>
+                                        <input type="text" class="form-control" id="id_apellidos" autocomplete="new-password"  name="apellidos"  required>
                                     </div>
                                     <div class="mb-3">
-                                        <label for="fecha_nacimiento" class="form-label">Fecha de Nacimiento</label>
-                                        <input type="date" class="form-control" id="fecha_nacimiento" name="fecha_nacimiento">
+                                        <label for="id_fecha_nacimiento" class="form-label">Fecha de Nacimiento</label>
+                                        <input type="date" class="form-control" id="id_fecha_nacimiento" autocomplete="off" name="fecha_nacimiento">
                                     </div>
                                     <div class="mb-3">
-                                        <label for="sexo" class="form-label">Sexo</label>
-                                        <select class="form-select" id="sexo" name="sexo">
+                                        <label for="id_selsexo" class="form-label">Sexo</label>
+                                        <select class="form-select form-control" id="id_selsexo" name="selsexo" >
+                                           <option value="">...</option>
                                             <option value="Masculino">Masculino</option>
                                             <option value="Femenino">Femenino</option>
-                                            <option value="Otro">Otro</option>
                                         </select>
                                     </div>
                                 </div>
                             </div>
                         </div>
+                        
                         <div class="col-md-6">
                             <div class="card mb-3">
                                 <div class="card-header">Ubicación</div>
                                 <div class="card-body">
-                                <div class="row mb-3">
+                                <div class="row mb-6">
                                     <div class="col-md-6">
                                         <div class="mb-3">
-                                            <label for="pais" class="form-label">País</label>
-                                            <select class="form-select" id="pais" name="pais">
-                                                <option value="Paraguay" selected>Paraguay</option>
-                                            </select>
+                                            <label for="id_selpais" class="form-label">País</label>
+                                                <select class="form-select form-control" id="id_selpais"  autocomplete="new-password"  name="selpais">
+                                                     <option selected>...</option>
+
+                                                    {% for pais in dicc_pais %}
+                                                    <option value="{{ pais.id_pais }}">{{ pais.paises }}</option>
+                                                    {% endfor %}
+                                                </select>
                                         </div>
                                     </div>
                                     <div class="col-md-6">
                                         <div class="mb-3">
-                                            <label for="departamento" class="form-label">Departamento</label>
-                                            <select class="form-select" id="departamento" name="departamento">
-                                                <option value="1">Alto Paraná</option>
-                                                <option value="2">Central</option>
-                                            </select>
+                                            <label for="id_departamento" class="form-label">Departamento</label>
+                                              <select class="form-select form-control" id="id_departamento" name="seldepartamento">
+                                                   <option selected>...</option>
+    
+                                            </select> 
                                         </div>
                                     </div>
                                 </div>
@@ -236,26 +169,24 @@
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label for="id_ciudad" class="form-label">Ciudad</label>
-                                                <select class="form-select" id="id_ciudad" name="id_ciudad">
-                                                    <option value="1">Asunción</option>
-                                                    <option value="2">Luque</option>
-                                                </select>
+                                                  <div class="mb-3">
+                                                     <select class="form-select form-control" id="id_ciudad" name="selciudad">
+
+                                                    </select> 
+                                        </div>
                                             </div>
                                         </div>
                                         <div class="col-md-6">
                                             <div class="mb-3">
                                                 <label for="id_barrio" class="form-label">Barrio</label>
-                                                <select class="form-select" id="id_barrio" name="id_barrio">
-                                                    <option value="1">Centro</option>
-                                                    <option value="2">Barrio Obrero</option>
-                                                </select>
+                                               <select class="form-select form-control" id="id_barrio" name="selbarrio"></select> 
                                             </div>
                                         </div>
                                     </div>
                                                                     
                                     <div class="mb-3">
-                                        <label for="direccion" class="form-label">Dirección (Calle)</label>
-                                        <textarea class="form-control" id="direccion" name="direccion" rows="2"></textarea>
+                                        <label for="id_direccion" class="form-label">Dirección (Calle)</label>
+                                        <textarea class="form-control" id="id_direccion" autocomplete="new-password" name="direccion" rows="2"></textarea>
                                     </div>
                                 </div>
                             </div>
@@ -263,12 +194,12 @@
                                 <div class="card-header">Información de Contacto</div>
                                 <div class="card-body">
                                     <div class="mb-3">
-                                        <label for="email" class="form-label">Correo Electrónico</label>
-                                        <input type="email" class="form-control" id="email" name="correo_electronico">
+                                        <label for="id_email" class="form-label">Correo Electrónico</label>
+                                        <input type="email" class="form-control" id="id_email" autocomplete="new-password"   name="correo_electronico">
                                     </div>
                                     <div class="mb-3">
-                                        <label for="telefono" class="form-label">Número de Contacto</label>
-                                        <input type="tel" class="form-control" id="telefono" name="nro_contacto">
+                                        <label for="id_telefono" class="form-label">Número de Contacto</label>
+                                        <input type="tel" class="form-control" id="id_telefono" autocomplete="off" name="nro_contacto">
                                     </div>
                                 </div>
                             </div>
@@ -278,10 +209,132 @@
             </div>
             <div class="modal-footer">
                 <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
-                <button type="submit" form="personaModal form" class="btn btn-primary">Guardar Persona</button>
+                <button type="submit" form="personaForm" class="btn btn-primary">Guardar Persona</button>
+
             </div>
         </div>
     </div>
+
+</div>
+
+
+        <!-- editar persona-->
+        <div class="modal fade" id="editarPersonaModal" tabindex="-1" aria-labelledby="editarPersonaModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-xl modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <h5 class="modal-title" id="editarPersonaModalLabel">Editar Persona</h5>
+                        <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                            <span aria-hidden="true">&times;</span>
+                        </button>
+                    </div>
+                    <div class="modal-body">
+                        <form id="editarPersonaForm" action="{{ url_for('personamod.modificar_persona') }}"  method="POST">
+                            <input type="hidden" name="edi_id_persona" id="id_persona_editar">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="card mb-3">
+                                        <div class="card-header">Información Personal</div>
+                                        <div class="card-body">
+                                            <div class="mb-3" style="max-width: 300px;">
+                                                <label for="editar_id_ci" class="form-label">Cédula de Identidad (CI)</label>
+                                                <input type="text" class="form-control" id="editar_id_ci" autocomplete="new-password"  name="ed_ci"  required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_nombres" class="form-label">Nombres</label>
+                                                <input type="text" class="form-control" id="editar_id_nombres" name="edi_nombres" autocomplete="new-password"  required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_apellidos" class="form-label">Apellidos</label>
+                                                <input type="text" class="form-control" id="editar_id_apellidos" name="edi_apellidos" autocomplete="new-password"  required>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_fecha_nacimiento" class="form-label">Fecha de Nacimiento</label>
+                                                <input type="date" class="form-control" id="editar_id_fecha_nacimiento" autocomplete="new-password"  name="edi_fecha_nacimiento">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_selsexo" class="form-label">Sexo</label>
+                                                <select class="form-select form-control" id="editar_id_selsexo" name="edi_selsexo" >
+                                                    <option value="">...</option>
+                                                    <option value="Masculino">Masculino</option>
+                                                    <option value="Femenino">Femenino</option>
+                                                </select>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="card mb-3">
+                                        <div class="card-header">Ubicación</div>
+                                        <div class="card-body">
+                                        <div class="row mb-3">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="editar_id_selpais" class="form-label">País</label>
+                                                        <select class="form-select form-control" id="editar_id_selpais"  style="width: 100%" name="edi_selpais">
+                                                            <option selected>...</option>
+                                                            {% for pais in dicc_pais %}
+                                                            <option value="{{ pais.id_pais }}">{{ pais.paises }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="editar_id_departamento" class="form-label">Departamento</label>
+                                                        <select class="form-select form-control" id="editar_id_departamento"  style="width: 100%" name="edi_seldepartamento">
+                                                            <option selected>...</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="row mb-3">
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="editar_id_ciudad" class="form-label">Ciudad</label>
+                                                        <select class="form-select form-control" id="editar_id_ciudad" style="width: 100%" name="edi_selciudad">
+                                                            <option selected>...</option>
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <div class="mb-3">
+                                                        <label for="editar_id_barrio" class="form-label">Barrio</label>
+                                                        <select class="form-select form-control" style="width: 100%" id="editar_id_barrio"  name="edi_selbarrio"></select>
+                                                    </div>
+                                                </div>
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_direccion" class="form-label">Dirección (Calle)</label>
+                                                <textarea class="form-control" id="editar_id_direccion"  name="edi_direccion" autocomplete="new-password"  rows="2"></textarea>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="card mb-3">
+                                        <div class="card-header">Información de Contacto</div>
+                                        <div class="card-body">
+                                            <div class="mb-3">
+                                                <label for="editar_id_email" class="form-label">Correo Electrónico</label>
+                                                <input type="edi_email" class="form-control" id="editar_id_email" autocomplete="new-password"   name="correo_electronico">
+                                            </div>
+                                            <div class="mb-3">
+                                                <label for="editar_id_telefono" class="form-label">Número de Contacto</label>
+                                                <input type="tel" class="form-control" id="editar_id_telefono" autocomplete="new-password"  name="edi_nro_contacto">
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                    <div class="modal-footer">
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                        <button type="submit" form="editarPersonaForm" class="btn btn-primary">Guardar Cambios</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+ 
 
 {% endblock dynamic_content %}
 
@@ -296,10 +349,19 @@
         placeholder: "...",
         theme: "bootstrap4",
     };
+
     let currentPersonaEditar = {};
     const getDepartamentoByPaisUrl = (id) => `/referencial/sistema/get-departamento-by-idpais/${id}`;
+    const getCiudadByDeparUrl = (id_depar) => `/referencial/sistema/get-ciudad-by-depar-ubi/${id_depar}`;
+    const getBarrioByCiudadUrl = (id_ciudad) => `/referencial/sistema/get-barrio-by-ciudad/${id_ciudad}`;
+
 
     $(function() {
+   $('select[name="edi_selpais"]').select2(extra_settings_select2);
+    $('select[name="edi_seldepartamento"]').select2(extra_settings_select2);
+    $('select[name="edi_selciudad"]').select2(extra_settings_select2);
+    $('select[name="edi_selbarrio"]').select2(extra_settings_select2);
+    $('select[name="edi_selsexo"]').select2(extra_settings_select2);
         // Inicializar DataTable
         $('#tbl').DataTable({
             "responsive": true,
@@ -320,88 +382,356 @@
             }
         });
 
-        // Inicializar Select2 para el modal de agregar al mostrarse
-        $('#modal-agregar').on('shown.bs.modal', function() {
-            $('select[name="selpais"]').select2(extra_settings_select2);
+        $('#personaModal').on('shown.bs.modal', function() {
+        
+            const $selPais = $('select[name="selpais"]');
+                const $selDepartamento = $('select[name="seldepartamento"]');
+                const $selCiudad = $('select[name="selciudad"]');
+                const $selbarrio = $('select[name="selbarrio"]');
+                const $selsexo = $('select[name="selsexo"]');
+
+                $selPais.select2(extra_settings_select2);
+                $selDepartamento.select2(extra_settings_select2);
+                $selCiudad.select2(extra_settings_select2);
+                $selbarrio.select2(extra_settings_select2);
+                $selsexo.select2(extra_settings_select2);
+
+
+    
         });
 
-        // Cargar departamentos al cambiar el país en el modal de agregar
+            // Cargar departamentos al cambiar el país en el modal de agregar
         $('select[name="selpais"]').on('change', function(e) {
             const idpais = $(this).val();
+
             if (idpais) {
-                fetch(getDepartamentoByPaisUrl(idpais)).then(resp => resp.json()).then(depar => {
-                    extra_settings_select2.data = depar;
-                    $('select[name="seldepartamento"]').empty();
-                    $('select[name="seldepartamento"]').select2(extra_settings_select2);
-                });
-            } else {
-                $('select[name="seldepartamento"]').empty().trigger('change'); // Limpiar y notificar cambios
-            }
+                    fetch(getDepartamentoByPaisUrl(idpais)).then(resp => resp.json()).then(depar => {
+                        extra_settings_select2.data = depar;
+                        $('select[name="seldepartamento"]').empty();
+                            $('select[name="seldepartamento"]').append('<option selected>...</option>');
+
+                        $('select[name="seldepartamento"]').select2(extra_settings_select2);
+                    });
+                } else {
+                    $('select[name="seldepartamento"]').empty().trigger('change'); // Limpiar y notificar cambios
+                }
         });
 
-        // Inicializar Select2 para el modal de editar al mostrarse y precargar datos
-        $('#modal-editar-Personas').on('shown.bs.modal', function() {
-            const PersonaData = currentPersonaEditar;
+            $('select[name="seldepartamento"]').on('change', function(e) {
+            const id_depar = $(this).val();
+        
+            if (id_depar) {
 
-            // Inicializar Select2
-            $('#ediselpais').select2(extra_settings_select2);
-            $('#ediseldepartamento').select2(extra_settings_select2);
+                    fetch(getCiudadByDeparUrl(id_depar)).then(resp => resp.json()).then(ciudad => {
+                        
+                    // extra_settings_select2.data = ciudad;
+                    $('select[name="selciudad"]').append('<option selected>...</option>');
 
-            // Pre-seleccionar el país
-            $('#ediselpais').val(PersonaData.id_pais).trigger('change');
+                    // iterar sobre las ciudades  y agregar opciones 
+                    ciudad.forEach(item => {
+                        $('select[name="selciudad"]').append(`<option value="${item.id_ciudad}">${item.text}</option>`);
 
-            // Cargar los departamentos del país seleccionado y pre-seleccionar el departamento
-            fetch(getDepartamentoByPaisUrl(PersonaData.id_pais))
-                .then(resp => resp.json())
-                .then(depar => {
-                    const selectDepartamentoEdit = $('#ediseldepartamento');
-                    selectDepartamentoEdit.empty();
-                    if (depar && depar.length > 0) {
-                        depar.forEach(d => {
-                            selectDepartamentoEdit.append(new Option(d.text, d.id));
-                        });
-                        // Pre-seleccionar el departamento
-                        selectDepartamentoEdit.val(PersonaData.id_depart).trigger('change');
-                    }
-                });
-        });
+                    });
 
-        // Cargar departamentos al cambiar el país en el modal de editar
-        $('#ediselpais').on('change', function(e) {
-            const idpais = $(this).val();
-            if (idpais) {
-                fetch(getDepartamentoByPaisUrl(idpais)).then(resp => resp.json()).then(depar => {
-                    const selectDepartamentoEdit = $('#ediseldepartamento');
-                    selectDepartamentoEdit.empty();
-                    extra_settings_select2.data = depar;
-                    selectDepartamentoEdit.select2(extra_settings_select2);
-                });
-            } else {
-                $('#ediseldepartamento').empty().trigger('change');
-            }
-        });
+                    });
+                } else {
+                    $('select[name="selciudad"]').empty().trigger('change'); // Limpiar y notificar cambios
+                }
+            });
+
+        
+            $('select[name="selciudad"]').on('change', function(e){
+                const id_ciudad = $(this).val()
+                if (id_ciudad) {
+                    $('select[name="selbarrio"]').empty().trigger('change'); // Limpiar y notificar cambios
+
+                    fetch(getBarrioByCiudadUrl(id_ciudad)).then(resp => resp.json()).then(barrio => {
+    
+                    // extra_settings_select2.data = ciudad;
+                    $('select[name="selbarrio"]').append('<option selected>...</option>');
+
+                    // iterar sobre las ciudades  y agregar opciones 
+                    barrio.forEach(item => {
+                        $('select[name="selbarrio"]').append(`<option value="${item.id_barrio}">${item.text}</option>`);
+
+                    });
+
+                
+                    });
+                
+                } else {
+                    $('select[name="selbarrio"]').empty().trigger('change'); // Limpiar y notificar cambios
+                }
+
+
+            });
+
+// Evento para cargar departamentos al cambiar el país en el modal de edición
+   $('#editarPersonaModal').on('shown.bs.modal', function() {
+        // Pre-seleccionar el sexo
+        $('select[name="edi_selsexo"]').val(currentPersonaEditar.genero).trigger('change');
+
+        // Iniciar la carga en cascada para los campos de ubicación
+        // Establecer el país y disparar su evento 'change'.
+        // Esto iniciará la cadena de carga: País -> Departamento -> Ciudad -> Barrio.
+        $('select[name="edi_selpais"]').val(currentPersonaEditar.id_pais).trigger('change');
     });
 
-    function editarPersona(id_Persona, nombre_Persona, id_depart, id_pais) {
-        console.log('Editar Persona clickeado', id_Persona, nombre_Persona, id_depart, id_pais);
-        currentPersonaEditar = {
-            id_Persona: id_Persona,
-            nombre_Persona: nombre_Persona,
-            id_depart: id_depart,
-            id_pais: id_pais
-        };
-        $('#edit_id_Persona').val(id_Persona);
-        $('#edit_nombre_Persona').val(nombre_Persona);
-        $('#modal-editar-Personas').modal('show');
+
+    
+
+$('select[name="edi_selpais"]').on('change', function(e) {
+        const idpais = $(this).val();
+        const $edi_selDepartamento = $('select[name="edi_seldepartamento"]');
+        const $edi_selCiudad = $('select[name="edi_selciudad"]');
+        const $edi_selBarrio = $('select[name="edi_selbarrio"]');
+
+        // Limpiar y resetear los selects dependientes
+        $edi_selDepartamento.empty().append('<option value="">...</option>');
+        $edi_selCiudad.empty().append('<option value="">...</option>');
+        $edi_selBarrio.empty().append('<option value="">...</option>');
+
+        if (idpais) {
+            fetch(getDepartamentoByPaisUrl(idpais))
+                .then(resp => resp.json())
+                .then(depar => {
+                    if (depar && depar.length > 0) {
+                        depar.forEach(d => {
+                            // Asumiendo que la API de departamentos devuelve 'id' y 'text'
+                            $edi_selDepartamento.append(new Option(d.text, d.id));
+                        });
+                    }
+                    // Importante: Si estamos pre-seleccionando, establecer el valor y disparar 'change'.
+                    // Esto se ejecuta solo si el ID de país actual coincide con el de la persona a editar.
+                    if (currentPersonaEditar && currentPersonaEditar.id_depar_ubi && currentPersonaEditar.id_pais === idpais) {
+                        $edi_selDepartamento.val(currentPersonaEditar.id_depar_ubi).trigger('change');
+                    }
+                })
+                .catch(error => console.error("Error al cargar departamentos por país:", error));
+        }
+    });
+
+    // Evento para cargar ciudades al cambiar el departamento en el modal de edición.
+    $('select[name="edi_seldepartamento"]').on('change', function(e) {
+            const id_depar = $(this).val();
+            const $edi_selCiudad = $('select[name="edi_selciudad"]');
+            const $edi_selBarrio = $('select[name="edi_selbarrio"]');
+
+            // Limpiar y resetear los selects dependientes
+            $edi_selCiudad.empty().append('<option value="">...</option>');
+            $edi_selBarrio.empty().append('<option value="">...</option>');
+
+            if (id_depar) {
+                fetch(getCiudadByDeparUrl(id_depar))
+                    .then(resp => resp.json())
+                    .then(ciudad => {
+                        if (ciudad && ciudad.length > 0) {
+                            ciudad.forEach(c => {
+                                // Asumiendo que la API de ciudades devuelve 'id_ciudad' y 'text'
+                                $edi_selCiudad.append(new Option(c.text, c.id_ciudad));
+                            });
+                        }
+                        // Importante: Si estamos pre-seleccionando, establecer el valor y disparar 'change'.
+                        // Esto se ejecuta solo si el ID de departamento actual coincide con el de la persona a editar.
+                        if (currentPersonaEditar && currentPersonaEditar.ciudad_id && currentPersonaEditar.id_depar_ubi === id_depar) {
+                            $edi_selCiudad.val(currentPersonaEditar.ciudad_id).trigger('change');
+                        }
+                    })
+                    .catch(error => console.error("Error al cargar ciudades por departamento:", error));
+            }
+        });
+
+        // Evento para cargar barrios al cambiar la ciudad en el modal de edición.
+        $('select[name="edi_selciudad"]').on('change', function(e) {
+            const id_ciudad = $(this).val();
+            const $edi_selBarrio = $('select[name="edi_selbarrio"]');
+
+            // Limpiar y resetear el select dependiente
+            $edi_selBarrio.empty().append('<option value="">...</option>');
+
+            if (id_ciudad) {
+                fetch(getBarrioByCiudadUrl(id_ciudad))
+                    .then(resp => resp.json())
+                    .then(barrio => {
+                        if (barrio && barrio.length > 0) {
+                            barrio.forEach(b => {
+                                // Asumiendo que la API de barrios devuelve 'id_barrio' y 'text'
+                                $edi_selBarrio.append(new Option(b.text, b.id_barrio));
+                            });
+                        }
+                        // Importante: Si estamos pre-seleccionando, establecer el valor y disparar 'change'.
+                        // Esto se ejecuta solo si el ID de ciudad actual coincide con el de la persona a editar.
+                        if (currentPersonaEditar && currentPersonaEditar.barrio_id && currentPersonaEditar.ciudad_id === id_ciudad) {
+                            $edi_selBarrio.val(currentPersonaEditar.barrio_id).trigger('change');
+                        }
+                    })
+                    .catch(error => console.error("Error al cargar barrios por ciudad:", error));
+            }
+        });
+
+            
+        
+    });
+
+
+ //validacion de campos  
+
+ const validarFormularioPersona = (formId) => {
+    const $form = $(`#${formId}`);
+
+    let arrayMensaje = [];
+
+    if (formId === "personaForm") {
+        // Obtener valores desde el form principal
+        const ci = $form.find('#id_ci').val();
+        const nombres = $form.find('#id_nombres').val();
+        const apellidos = $form.find('#id_apellidos').val();
+        const sexo = $form.find('#id_selsexo').val();
+        const pais = $form.find('select[name="selpais"]').val();
+        const departamento = $form.find('select[name="seldepartamento"]').val();
+        const ciudad = $form.find('select[name="selciudad"]').val();
+        const direccion = $form.find('#id_direccion').val();
+        const email = $form.find('#id_email').val();
+        const telefono = $form.find('#id_telefono').val();
+
+        if (!ci) arrayMensaje.push("La Cédula de Identidad no debe estar vacía.");
+        if (!nombres) arrayMensaje.push("Los Nombres no deben estar vacíos.");
+        if (!apellidos) arrayMensaje.push("Los Apellidos no deben estar vacíos.");
+        if (!sexo || sexo === "") arrayMensaje.push("Debe seleccionar el Sexo.");
+        if (!pais || pais === "...") arrayMensaje.push("Debe seleccionar el País.");
+        if (!departamento || departamento === "...") arrayMensaje.push("Debe seleccionar el Departamento.");
+        if (!ciudad) arrayMensaje.push("Debe seleccionar la Ciudad.");
+        if (!direccion) arrayMensaje.push("La Dirección no debe estar vacía.");
+        if (!email) arrayMensaje.push("El Correo Electrónico no debe estar vacío.");
+        if (!telefono) arrayMensaje.push("El Teléfono no debe estar vacío.");
+
+        // Validar formato email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (email && !emailRegex.test(email)) {
+            arrayMensaje.push("El Correo Electrónico no tiene un formato válido.");
+        }
     }
+    else if (formId === "editarPersonaForm") {
+        // Obtener valores desde el form de edición (modal)
+        const edi_ci = $form.find('#editar_id_ci').val();
+        const edi_nombres = $form.find('#editar_id_nombres').val();
+        const edi_apellidos = $form.find('#editar_id_apellidos').val();
+        const edi_sexo = $form.find('#editar_id_selsexo').val();
+        const edi_pais = $form.find('#editar_id_selpais').val();
+        const edi_departamento = $form.find('#editar_id_departamento').val();
+        const edi_ciudad = $form.find('#editar_id_ciudad').val();
+        const edi_direccion = $form.find('#editar_id_direccion').val();
+        const edi_email = $form.find('#editar_id_email').val();
+        const edi_telefono = $form.find('#editar_id_telefono').val();
+
+        if (!edi_ci) arrayMensaje.push("La Cédula de Identidad no debe estar vacía.");
+        if (!edi_nombres) arrayMensaje.push("Los Nombres no deben estar vacíos.");
+        if (!edi_apellidos) arrayMensaje.push("Los Apellidos no deben estar vacíos.");
+        if (!edi_sexo || edi_sexo === "") arrayMensaje.push("Debe seleccionar el Sexo.");
+        if (!edi_pais || edi_pais === "...") arrayMensaje.push("Debe seleccionar el País.");
+        if (!edi_departamento || edi_departamento === "...") arrayMensaje.push("Debe seleccionar el Departamento.");
+        if (!edi_ciudad) arrayMensaje.push("Debe seleccionar la Ciudad.");
+        if (!edi_direccion) arrayMensaje.push("La Dirección no debe estar vacía.");
+        if (!edi_email) arrayMensaje.push("El Correo Electrónico no debe estar vacío.");
+        if (!edi_telefono) arrayMensaje.push("El Teléfono no debe estar vacío.");
+
+        // Validar formato email
+        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+        if (edi_email && !emailRegex.test(edi_email)) {
+            arrayMensaje.push("El Correo Electrónico no tiene un formato válido.");
+        }
+    }
+
+    if (arrayMensaje.length > 0) {
+        alert(arrayMensaje.join('\n'));
+        return false;
+    }
+    return true;
+};
+
+
+
+
+
+    // Asumiendo que tienes un botón con un evento 'click' para guardar
+        $('#personaForm').on('submit', function(event) {
+            if (!validarFormularioPersona('personaForm')) {
+                event.preventDefault(); // Evita envío si falla validación
+                alert('Hay errores en el formulario, corrígelos antes de continuar.');
+            } 
+        });
+        
+
+    $('#editarPersonaForm').on('submit', function(event) {
+            if (!validarFormularioPersona('editarPersonaForm')) {
+                event.preventDefault(); // Evita envío si falla validación
+                alert('Hay errores en el formulario, corrígelos antes de continuar.');
+            } 
+        });
+
+    function editarPersona(boton) {
+        //variable select2-container--bootstrap4
+        
+            
+
+
+        //objeto
+         currentPersonaEditar = {
+             id_persona : boton.dataset.id,
+             nombres : boton.dataset.nombres,
+             apellidos : boton.dataset.apellidos,
+             cedula : boton.dataset.cedula,
+             email : boton.dataset.email,
+             telefono : boton.dataset.telefono,
+             fecha_nac : boton.dataset.fecha_nac,
+             genero : boton.dataset.genero,
+             id_depar_ubi : boton.dataset.id_depar_ubi,
+             nombre_departamento : boton.dataset.nombreDepartamento,
+             ciudad_id : boton.dataset.ciudad_id,
+             nombre_ciudad : boton.dataset.nombreCiudad,
+             barrio_id : boton.dataset.barrio_id,
+             nombre_barrio : boton.dataset.nombreBarrio,
+             direccion_persona : boton.dataset.direccion_persona,
+             id_pais : boton.dataset.id_pais
+
+         };
+
+         
+
+             // Llenar el formulario de edición con los datos de la persona
+        $('#id_persona_editar').val(currentPersonaEditar.id_persona); // Para el campo oculto del ID
+        $('#editar_id_ci').val(currentPersonaEditar.cedula);
+        $('#editar_id_nombres').val(currentPersonaEditar.nombres);
+        $('#editar_id_apellidos').val(currentPersonaEditar.apellidos);
+        $('#editar_id_fecha_nacimiento').val(currentPersonaEditar.fecha_nac);
+        $('#editar_id_selsexo').val(currentPersonaEditar.genero).trigger('change');;
+        $('#editar_id_email').val(currentPersonaEditar.email);
+        $('#editar_id_telefono').val(currentPersonaEditar.telefono);
+        $('#editar_id_direccion').val(currentPersonaEditar.direccion_persona);
+
+
+        // Para los selects, podrías necesitar un manejo adicional si quieres que se pre-seleccionen
+         //obtener pais 
+
+        $('#editar_id_selpais').val(currentPersonaEditar.id_pais).trigger('change');
+
+        
+
+
+        
+        // Mostrar el modal de edición
+        $('#editarPersonaModal').modal('show');
+
+
+        
+       
+    }
+
+           
 
     function eliminarPersona(id_Persona, nombre_Persona) {
        
-        $('#delete_id_Persona').val(id_Persona);
-        $("#delete_nombre_Persona").text(nombre_Persona);
-
-        $('#modal-eliminar').modal('show');
-
+ 
     }
 </script>
 {% endblock %}

@@ -127,3 +127,48 @@ class CiudadDao:
                     cur.close()
                 if con is not None:
                     con.close()
+
+    def getCiudadUbicacionByDepar(self,id_depar):
+            depCiudadSQL = """  select a.id as id_ciudad, 
+                a.descripcion as nombre_ciudad,
+                a.id_depar_ubicacion 
+                from public.ciudades a
+                 join departamento_ubicacion du on du.id = a.id_depar_ubicacion 
+                 where a.id_depar_ubicacion = %s
+                """
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(depCiudadSQL, (id_depar,))
+                listar_ciu = cur.fetchall()
+                return [{'id_ciudad': item[0], 'nombre_ciudad': item[1],'id_depar_ubicacion': item[2], } for item in listar_ciu ] if listar_ciu else []
+            except Exception as e:
+                print(f"Error al obtener las clidades por id depar y ubicaciones: {e}")
+            finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
+
+    def getBarrioUbicacionByCiudad(self,id_ciudad):
+            depBarrioSQL = """ select a.id_barrio, 
+                a.nombre_barrio 
+                from public.barrios  a
+                 join ciudades du on du.id = a.id_ciudad 
+                 where a.id_ciudad = %s
+                """
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(depBarrioSQL, (id_ciudad,))
+                listar_barrio = cur.fetchall()
+                return [{'id_barrio': item[0], 'nombre_barrio': item[1] } for item in listar_barrio ] if listar_barrio else []
+            except Exception as e:
+                print(f"Error al obtener barrio por ciudad: {e}")
+            finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
