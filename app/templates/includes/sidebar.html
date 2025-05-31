@@ -217,63 +217,42 @@
             </a>
 
             <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                    <a href="{{ url_for('establemod.index_establecimiento') }}" 
-                      class="nav-link {% if 'establecimiento' in segment %} active {% endif %}">
-                      <i class="far fa-circle nav-icon"></i>
-                      <p>
-                        Establecimiento
-                      </p>
-                    </a>
-                  </li>
-              </ul>
-
-                   <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                    <a href="{{ url_for('paismod.index_paises') }}" 
-                      class="nav-link {% if 'paises' in segment %} active {% endif %}">
-                      <i class="far fa-circle nav-icon"></i>
-                      <p>
-                        Pais
-                      </p>
-                    </a>
-                  </li>
-                  </ul>
-                  
-                   <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                    <a href="{{ url_for('deparubimod.index_departamento_ubicacion') }}" 
-                      class="nav-link {% if 'departamento-ubicacion' in segment %} active {% endif %}">
-                      <i class="far fa-circle nav-icon"></i>
-                      <p>
-                        Departamentos
-                      </p>
-                    </a>
-                  </li>
-                  </ul>
-                  <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                      <a href="{{ url_for('ciudadmod.index_ciudades') }}" 
-                        class="nav-link {% if 'ciudades' in segment %} active {% endif %}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>
-                          Ciudades
-                        </p>
-                      </a>
-                    </li>
-                  </ul>
-                    <ul class="nav nav-treeview">
-                    <li class="nav-item">
-                      <a href="{{ url_for('personamod.index_personas') }}" 
-                        class="nav-link {% if 'personas' in segment %} active {% endif %}">
-                        <i class="far fa-circle nav-icon"></i>
-                        <p>
-                          Personas
-                        </p>
-                      </a>
-                    </li>
-                  </ul>
-
+                <li class="nav-item">
+                  <a href="{{ url_for('establemod.index_establecimiento') }}" 
+                    class="nav-link {% if 'establecimiento' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Establecimiento</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('paismod.index_paises') }}" 
+                    class="nav-link {% if 'paises' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>País</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('deparubimod.index_departamento_ubicacion') }}" 
+                    class="nav-link {% if 'departamento-ubicacion' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p class="text-wrap" style="white-space: normal;">Departamentos Ubicación</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('ciudadmod.index_ciudades') }}" 
+                    class="nav-link {% if 'ciudades' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Ciudades</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('personamod.index_personas') }}" 
+                    class="nav-link {% if 'personas' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Personas</p>
+                  </a>
+                </li>
+</ul>
 
           </li>
           <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
