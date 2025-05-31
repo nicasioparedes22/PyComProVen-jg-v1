@@ -252,7 +252,15 @@
                     <p>Personas</p>
                   </a>
                 </li>
-</ul>
+                  <li class="nav-item">
+                  <a href="{{ url_for('funcionariomod.index_funcionarios') }}" 
+                    class="nav-link {% if 'funcionario' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Funcionarios</p>
+                  </a>
+                </li>
+
+          </ul>
 
           </li>
           <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
