@@ -20,6 +20,26 @@ class DepartamentoDao:
             if con is not None:
                 con.close()
 
+    def getDepartamentosPorGerencia(self, id_gerencia):
+        sql = """
+            SELECT id_departamento, nombre FROM public.departamentos 
+            WHERE gerencia_id = %s ORDER BY nombre;
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (id_gerencia,))
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error al obtener los departamentos por gerencia: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
     def insertDepartamento(self, nombre, gerencia_id):
         sql_check = """
             SELECT id_departamento FROM public.departamentos 
@@ -99,3 +119,5 @@ class DepartamentoDao:
                 cur.close()
             if con is not None:
                 con.close()
+
+    

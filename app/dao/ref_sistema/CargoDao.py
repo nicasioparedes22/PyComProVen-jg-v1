@@ -20,6 +20,27 @@ class CargoDao:
             if con is not None:
                 con.close()
 
+    def getCargosPorDepartamento(self, id_departamento):
+        sql = """
+            SELECT id_cargo, nombre FROM public.cargos 
+            WHERE departamento_id = %s ORDER BY nombre;
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (id_departamento,))
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error al obtener los cargos por departamento: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
+
     def insertCargo(self, nombre, departamento_id):
         sql_check = """
             SELECT id_cargo FROM public.cargos 

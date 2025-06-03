@@ -29,8 +29,9 @@
                                     <th>Gerencia</th>
                                     <th>Departamento</th>
                                     <th>Cargo</th>
-                                    <th>Jefe</th>
+                                    <th>Gerente Gral</th>
                                     <th>Gerente</th>
+                                    <th>Jefe</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -38,7 +39,7 @@
                                 {% if diccionario_funcionario|length > 0 %}
                                 {% for funcionario in diccionario_funcionario %}
                                 <tr>
-                                    <td>{{ funcionario.id_persona }}</td>
+                                    <td>{{ funcionario.cedula }}</td>
                                     <td>{{ funcionario.nombres }}</td>
                                     <td>{{ funcionario.apellidos }}</td>
                                     <td>{{ funcionario.nro_legajo }}</td>
@@ -48,13 +49,14 @@
                                     <td>{{ funcionario.nombre_gerencia }}</td>
                                     <td>{{ funcionario.nombre_departamento }}</td>
                                     <td>{{ funcionario.nombre_cargo }}</td>
-                                    <td>
-                                        {% if funcionario.es_jefe %}
+                                      <td>
+                                        {% if funcionario.es_gerente_general %}
                                             <span class="badge bg-success">✔</span>
                                         {% else %}
                                             <span class="badge bg-secondary">✘</span>
                                         {% endif %}
                                     </td>
+
                                     <td>
                                         {% if funcionario.es_gerente %}
                                             <span class="badge bg-success">✔</span>
@@ -62,9 +64,18 @@
                                             <span class="badge bg-secondary">✘</span>
                                         {% endif %}
                                     </td>
+                                                                      <td>
+                                        {% if funcionario.es_jefe %}
+                                            <span class="badge bg-success">✔</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">✘</span>
+                                        {% endif %}
+                                    </td>
+                                  
                                     <td>
-                                        <button class="btn btn-sm btn-primary">
-                                            <i class="fas fa-edit"></i> Editar
+                                     <button class="btn btn-sm btn-primary btn-editar"
+                                                data-funcionario='{{ funcionario | tojson }}'>
+                                        <i class="fas fa-edit"></i> Editar
                                         </button>
                                         <button class="btn btn-sm btn-danger">
                                             <i class="fas fa-trash"></i> Eliminar
@@ -81,6 +92,178 @@
         </div>
     </div>
 </section>
+
+
+<!-- Modal para alta de Funcionario -->
+    <div class="modal fade" id="funcionarioModal" tabindex="-1" aria-labelledby="funcionarioModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="funcionarioModalLabel">Formulario de Alta de Funcionario</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <form id="altaFuncionarioForm" action="{{ url_for('funcionariomod.agregar_funcionario') }}" method="POST">
+                <div class="row">
+                    <!-- COLUMNA IZQUIERDA -->
+                    <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="id_persona" class="form-label">Persona</label>
+                        <select class="form-control select2" id="id_persona" name="persona_id" required>
+                        <option value="">Seleccione...</option>
+                        {% for p in diccionario_persona %}
+                        <option value="{{ p.id_persona }}">{{ p.nombre_apellido }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_gerencia" class="form-label">Gerencia</label>
+                        <select class="form-control select2" id="id_gerencia" name="gerencia_id" required>
+                        <option value="">Seleccione...</option>
+                        {% for g in diccionario_gerencia %}
+                        <option value="{{ g.id_gerencia }}">{{ g.nombre_gerencia }}</option>
+                        {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_departamento" class="form-label">Departamento</label>
+                        <select class="form-control select2" id="id_departamento" name="departamento_id" required>
+                        </select>
+                    </div>
+                    </div>
+
+                    <!-- COLUMNA DERECHA -->
+                    <div class="col-md-6">
+                    <div class="mb-3">
+                        <label for="id_cargo" class="form-label">Cargo</label>
+                        <select class="form-control select2" id="id_cargo" name="cargo_id" required>
+                        <option value="">Seleccione una gerencia primero</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-3">
+                        <label for="id_legajo" class="form-label">Nro. Legajo</label>
+                        <input type="number" class="form-control" id="id_legajo" name="nro_legajo" autocomplete="new-password" required>
+                    </div>
+                    <div class="mb-3">
+                        <label for="id_fecha_ingreso" class="form-label">Fecha de Ingreso</label>
+                        <input type="date" class="form-control" id="id_fecha_ingreso" autocomplete="new-password"  name="fecha_ingreso_id" required>
+                    </div>
+
+                    </div>
+                </div>
+                </form>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+                <button type="submit" class="btn btn-primary" form="altaFuncionarioForm">Guardar Funcionario</button>
+
+            </div>
+            </div>
+        </div>
+    </div>
+
+
+
+    <!--modale editar funcionario-->
+    <!-- Modal para Editar Funcionario -->
+<div class="modal fade" id="editarFuncionarioModal" tabindex="-1" aria-labelledby="editarFuncionarioModalLabel" aria-hidden="true">
+  <div class="modal-dialog modal-lg modal-dialog-centered">
+    <div class="modal-content">
+    
+      <div class="modal-header">
+        <h5 class="modal-title" id="editarFuncionarioModalLabel">Editar Funcionario</h5>
+        <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body">
+        <form id="formEditarFuncionario"  method="POST" action="{{ url_for('funcionariomod.editar_funcionario') }}">
+          <!-- Campo oculto para el ID del funcionario -->
+          <input type="hidden" id="edi_id_funcionario" name="id_funcionario_edi">
+
+          <div class="row">
+            <!-- COLUMNA IZQUIERDA -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="edi_persona_id" class="form-label">Persona</label>
+                <select class="form-control select2" id="edi_persona_id" name="id_persona_edi" required>
+                  <option value="">Seleccione...</option>
+                  {% for p in diccionario_persona %}
+                  <option value="{{ p.id_persona }}">{{ p.nombre_apellido }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label for="edi_gerencia_id" class="form-label">Gerencia</label>
+                <select class="form-control select2" id="edi_gerencia_id" name="id_gerencia_edi" required>
+                  <option value="">Seleccione...</option>
+                  {% for g in diccionario_gerencia %}
+                  <option value="{{ g.id_gerencia }}">{{ g.nombre_gerencia }}</option>
+                  {% endfor %}
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label for="edi_departamento_id" class="form-label">Departamento</label>
+                <select class="form-control select2" id="edi_departamento_id" name="id_departamento_edi" required>
+                  <option value="">Seleccione...</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- COLUMNA DERECHA -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label for="edi_cargo_id" class="form-label">Cargo</label>
+                <select class="form-control select2" id="edi_cargo_id" name="id_cargo_edi" required>
+                  <option value="">Seleccione un departamento primero</option>
+                </select>
+              </div>
+
+              <div class="mb-3">
+                <label for="edi_nro_legajo" class="form-label">Nro. Legajo</label>
+                <input type="number" class="form-control" id="edi_nro_legajo" name="nro_legajo_edi" autocomplete="new-password" required>
+              </div>
+              <div class="mb-3">
+                <label for="edi_fecha_ingreso_id" class="form-label">Fecha de Ingreso</label>
+                <input type="date" class="form-control" id="edi_fecha_ingreso_id" autocomplete="new-password" name="id_fecha_ingreso_edi" required>
+              </div>
+                <div class="mb-3">
+                    <label for="edi_estado" class="form-label">Estado</label>
+                    <select class="form-control select2"  id="edi_estado" name="estado_edi" required>
+                    <option value="">Seleccione...</option>
+                    {% for estado in estados %}
+                        <option value="{{ estado }}">{{ estado.capitalize() }}</option>
+                    {% endfor %}
+                    </select>
+                </div>
+            </div>
+          </div>
+        </form>
+      </div>
+
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button>
+        <button type="submit" class="btn btn-primary" form="formEditarFuncionario">Guardar Cambios</button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+
+
+
 {% endblock dynamic_content %}
 
 {% block javascripts %}
@@ -90,7 +273,20 @@
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
 <script>
-    $(function () {
+    const extra_settings_select2 = {
+        theme: 'bootstrap4',
+        placeholder: 'Seleccione una opción',
+        allowClear: true,
+        width: '100%'
+    };
+
+    const getDepartamentoByGerencia = (id) => `/referencial/sistema/get_departamento_by_gerencia/${id}`;
+    const getCargoByDepartamento = (id_depar) => `/referencial/sistema/get_cargo_by_depar/${id_depar}`;
+    
+$(function () {
+        //selecciona todas las opciones de select2
+
+
         $('#tbl_funcionarios').DataTable({
             responsive: true,
             autoWidth: false,
@@ -109,6 +305,243 @@
                 }
             }
         });
+   
+// Obtener departamentos para modal de ALTA
+        $('#id_gerencia').on('change', function () {
+            const gerenciaId = $(this).val();
+            const $departamento = $('#id_departamento');
+            const $cargo = $('#id_cargo');
+
+            // Limpiar selects dependientes
+            $departamento.empty().append('<option value="">Seleccione un departamento</option>').trigger('change');
+            $cargo.empty().append('<option value="">Seleccione un cargo</option>').trigger('change');
+
+            if (gerenciaId) {
+                fetch(getDepartamentoByGerencia(gerenciaId))
+                    .then(res => res.json())
+                    .then(data => {
+                        data.forEach(dep => {
+                            $departamento.append(`<option value="${dep.departamento_id}">${dep.nombre}</option>`);
+                        });
+                        $departamento.trigger('change');
+                    })
+                    .catch(error => {
+                        console.error('Error al obtener departamentos (alta):', error);
+                    });
+            }
+        });
+
+    // obtener cargos por departamento
+    $('#id_departamento').on('change', function() {
+        const id_depar = $(this).val();
+        const $cargoSelect = $('#id_cargo');
+        $cargoSelect.empty().append('<option value="">Seleccione una gerencia primero</option>');
+        if ( id_depar ) {
+            fetch(getCargoByDepartamento(id_depar)).then(response => response.json())
+            .then(data => {
+                console.log('Cargos:', data);
+                data.forEach(cargo => {
+                    $cargoSelect.append(`<option value="${cargo.id_cargo}">${cargo.nombre}</option>`);
+                });
+                $cargoSelect.trigger('change'); // Actualiza el select2
+            }).catch(error => {
+                console.error('Error al obtener cargos:', error);
+            });
+        }
     });
+
+
+    // validar campos del formulario
+
+     const validarFomulario = (formId) => {
+            const errores = [];
+
+            if (formId === "altaFuncionarioForm") {
+                const personaId = $('#id_persona').val();
+                const gerenciaId = $('#id_gerencia').val();
+                const departamentoId = $('#id_departamento').val();
+                const cargoId = $('#id_cargo').val();
+                const nroLegajo = $('#id_legajo').val();
+                const fechaIngreso = $('#id_fecha_ingreso').val();
+
+                if (!personaId) errores.push("Debe seleccionar una persona.");
+                if (!gerenciaId) errores.push("Debe seleccionar una gerencia.");
+                if (!departamentoId) errores.push("Debe seleccionar un departamento.");
+                if (!cargoId) errores.push("Debe seleccionar un cargo.");
+                if (!nroLegajo) errores.push("Debe ingresar un número de legajo.");
+                if (!fechaIngreso) errores.push("Debe ingresar una fecha de ingreso.");
+            }
+             if (formId === "formEditarFuncionario") {
+                    const personaId = $('#edi_persona_id').val();
+                    const gerenciaId = $('#edi_gerencia_id').val();
+                    const departamentoId = $('#edi_departamento_id').val();
+                    const cargoId = $('#edi_cargo_id').val();
+                    const nroLegajo = $('#edi_nro_legajo').val();
+                    const fechaIngreso = $('#edi_fecha_ingreso_id').val();
+
+                    if (!personaId) errores.push("Debe seleccionar una persona.");
+                    if (!gerenciaId) errores.push("Debe seleccionar una gerencia.");
+                    if (!departamentoId) errores.push("Debe seleccionar un departamento.");
+                    if (!cargoId) errores.push("Debe seleccionar un cargo.");
+                    if (!nroLegajo) errores.push("Debe ingresar un número de legajo.");
+                    if (!fechaIngreso) errores.push("Debe ingresar una fecha de ingreso.");
+                }
+
+            if (errores.length > 0) {
+                alert(errores.join('\n'));
+                return false;
+            }
+
+            return true;
+        };
+
+
+
+    // validar y enviar el formulario
+      $('#altaFuncionarioForm').on('submit', function(event) {
+            if (!validarFomulario('altaFuncionarioForm')) {
+                event.preventDefault(); // Evita que se envíe si hay errores
+            }
+    });
+
+   
+            $('#formEditarFuncionario').on('submit', function(event) {
+            if (!validarFomulario('formEditarFuncionario')) {
+                event.preventDefault();
+            }
+        });
+
+
+
+
+
+    // Cargar funcionario en modal de edición
+function abrirModalEditarFuncionario(funcionario) {
+    
+    console.log("Abriendo modal de edición para:", funcionario);
+    $('#edi_id_funcionario').val(funcionario.funcionario_id);
+    $('#edi_nro_legajo').val(funcionario.nro_legajo);
+
+    const fecha = new Date(funcionario.fecha_ingreso);
+    const fechaFormateada = fecha.toISOString().split('T')[0];
+    $('#edi_fecha_ingreso_id').val(fechaFormateada);
+
+    // Mostrar el modal primero
+    $('#editarFuncionarioModal').modal('show');
+
+    // Solo ejecutar seteo de valores cuando el modal esté visible
+    $('#editarFuncionarioModal').one('shown.bs.modal', function () {
+        $('#edi_persona_id').val(funcionario.id_persona).trigger('change');
+        $('#edi_gerencia_id').val(funcionario.id_gerencia).trigger('change');
+        $('#edi_estado').val(funcionario.estado).trigger('change');
+        // Luego cargar los departamentos y cargos
+        fetch(getDepartamentoByGerencia(funcionario.id_gerencia))
+            .then(res => res.json())
+            .then(departamentos => {
+                const $depto = $('#edi_departamento_id');
+                $depto.empty().append('<option value="">Seleccione...</option>');
+                departamentos.forEach(dep => {
+                    $depto.append(`<option value="${dep.departamento_id}">${dep.nombre}</option>`);
+                });
+                $depto.val(funcionario.id_departamento).trigger('change');
+
+                return fetch(getCargoByDepartamento(funcionario.id_departamento));
+            })
+            .then(res => res.json())
+            .then(cargos => {
+                const $cargo = $('#edi_cargo_id');
+                $cargo.empty().append('<option value="">Seleccione...</option>');
+                cargos.forEach(c => {
+                    $cargo.append(`<option value="${c.id_cargo}">${c.nombre}</option>`);
+                });
+                $('#edi_cargo_id').val(funcionario.id_cargo).trigger('change');
+            })
+            .catch(err => console.error("Error al cargar datos del funcionario:", err));
+    });
+}
+
+
+//evento editar button
+    $(document).on('click', '.btn-editar', function() {
+        const funcionario = $(this).data('funcionario');
+        abrirModalEditarFuncionario(funcionario);
+    });
+
+    // Inicializar select2 solo al abrir el modal de ALTA
+    $('#funcionarioModal').on('shown.bs.modal', function () {
+        $(this).find('select.select2').each(function () {
+            if (!$(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2({
+                    ...extra_settings_select2,
+                    dropdownParent: $('#funcionarioModal')
+                });
+            }
+        });
+    });
+
+    // Inicializar select2 solo al abrir el modal de EDICIÓN
+    $('#editarFuncionarioModal').on('shown.bs.modal', function () {
+        $(this).find('select.select2').each(function () {
+            if (!$(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2({
+                    ...extra_settings_select2,
+                    dropdownParent: $('#editarFuncionarioModal')
+                });
+            }
+        });
+    });
+
+
+
+    // Al cambiar GERENCIA en el modal de edición
+$('#edi_gerencia_id').on('change', function () {
+    const gerenciaId = $(this).val();
+    const $departamento = $('#edi_departamento_id');
+    const $cargo = $('#edi_cargo_id');
+
+    // Reset dependientes
+    $departamento.empty().append('<option value="">Seleccione un departamento</option>').trigger('change');
+    $cargo.empty().append('<option value="">Seleccione un cargo</option>').trigger('change');
+
+    // Cargar departamentos si hay gerencia seleccionada
+    if (gerenciaId) {
+        fetch(getDepartamentoByGerencia(gerenciaId))
+            .then(res => res.json())
+            .then(data => {
+                data.forEach(dep => {
+                    $departamento.append(`<option value="${dep.departamento_id}">${dep.nombre}</option>`);
+                });
+                $departamento.trigger('change');
+            })
+            .catch(err => console.error('Error al obtener departamentos (editar):', err));
+    }
+});
+
+// Al cambiar DEPARTAMENTO en el modal de edición
+$('#edi_departamento_id').on('change', function () {
+    const departamentoId = $(this).val();
+    const $cargo = $('#edi_cargo_id');
+
+    // Reset cargo
+    $cargo.empty().append('<option value="">Seleccione un cargo</option>');
+
+    if (departamentoId) {
+        fetch(getCargoByDepartamento(departamentoId))
+            .then(res => res.json())
+            .then(data => {
+                data.forEach(cargo => {
+                    $cargo.append(`<option value="${cargo.id_cargo}">${cargo.nombre}</option>`);
+                });
+                $cargo.trigger('change');
+            })
+            .catch(err => console.error('Error al obtener cargos (editar):', err));
+    }
+});
+
+
+
+
+ });
+
 </script>
 {% endblock %}

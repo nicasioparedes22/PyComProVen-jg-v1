@@ -12,14 +12,16 @@ class FuncionarioDao:
                     f.fecha_ingreso,
                     f.fecha_egreso,
                     f.estado,
-                    f.es_jefe,
-                    f.es_gerente,
+                    c.es_jefe,
+                    c.es_gerente,
                     g.id_gerencia ,
                     g.gerencia AS nombre_gerencia,
                     d.id_departamento ,
                     d.nombre AS nombre_departamento,
                     c.id_cargo ,
-                    c.nombre AS nombre_cargo
+                    c.nombre AS nombre_cargo,
+                    c.es_gerente_general,
+                    p.ci AS cedula
                 FROM 
                     funcionarios f
                 JOIN 
@@ -48,32 +50,200 @@ class FuncionarioDao:
             if con is not None:
                 con.close()
 
-    def insertFuncionario(self, nombre, apellido, cargo_id):
-        sql_check = """
-            SELECT id_funcionario FROM public.funcionarios 
-            WHERE LOWER(nombre) = LOWER(%s) AND LOWER(apellido) = LOWER(%s) AND cargo_id = %s;
+
+    # Método para actualizar un funcionario
+    def updateFuncionario(self, id_funcionario, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado):
+        sql_update = """
+            UPDATE public.funcionarios
+            SET persona_id = %s,
+                departamento_id = %s,
+                cargo_id = %s,
+                nro_legajo = %s,
+                fecha_ingreso = %s,
+                estado = %s
+            WHERE id = %s
         """
-        sql_insert = """
-            INSERT INTO public.funcionarios (nombre, apellido, cargo_id)
-            VALUES (%s, %s, %s) RETURNING id_funcionario;
-        """
+
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
+
         try:
-            cur.execute(sql_check, (nombre, apellido, cargo_id))
-            if cur.fetchone():
-                return None
-            cur.execute(sql_insert, (nombre, apellido, cargo_id))
-            id_funcionario = cur.fetchone()[0]
+            # 🔍 1. Verificar si cargo existe
+            cur.execute("""
+                SELECT es_jefe, es_gerente, es_gerente_general
+                FROM cargos
+                WHERE id_cargo = %s
+            """, (cargo_id,))
+            cargo = cur.fetchone()
+
+            if not cargo:
+                raise Exception("El cargo especificado no existe.")
+
+            es_jefe, es_gerente, es_gerente_general = cargo
+
+            # 🚨 2. Validar Gerente General único
+            if es_gerente_general:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios f
+                    JOIN cargos c ON f.cargo_id = c.id_cargo
+                    WHERE c.es_gerente_general = TRUE AND f.id != %s
+                """, (id_funcionario,))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe otro Gerente General registrado.")
+
+            # 🚨 3. Validar Gerente por Gerencia
+            if es_gerente:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios f
+                    JOIN departamentos d ON f.departamento_id = d.id_departamento
+                    JOIN cargos c ON f.cargo_id = c.id_cargo
+                    WHERE c.es_gerente = TRUE AND d.gerencia_id = %s AND f.id != %s
+                """, (gerencia_id, id_funcionario))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe otro Gerente en esta gerencia.")
+
+            # 🚨 4. Validar Jefe por Departamento
+            if es_jefe:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios f
+                    JOIN cargos c ON f.cargo_id = c.id_cargo
+                    WHERE c.es_jefe = TRUE AND f.departamento_id = %s AND f.id != %s
+                """, (departamento_id, id_funcionario))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe otro Jefe en este departamento.")
+
+            # 🧠 5. Validar persona sin otra alta activa (excepto el actual)
+            cur.execute("""
+                SELECT COUNT(*) FROM funcionarios
+                WHERE persona_id = %s AND estado = 'activo' AND fecha_egreso IS NULL AND id != %s
+            """, (persona_id, id_funcionario))
+            if cur.fetchone()[0] > 0:
+                raise Exception("La persona ya tiene otro funcionario activo sin fecha de egreso.")
+
+            # 🧠 6. Validar legajo único (excepto el actual)
+            cur.execute("""
+                SELECT COUNT(*) FROM funcionarios
+                WHERE nro_legajo = %s AND estado = 'activo' AND id != %s
+            """, (nro_legajo, id_funcionario))
+            if cur.fetchone()[0] > 0:
+                raise Exception("El número de legajo ya está en uso por otro funcionario activo.")
+
+            # ✅ 7. Ejecutar UPDATE
+            cur.execute(sql_update, (
+                persona_id,
+                departamento_id,
+                cargo_id,
+                nro_legajo,
+                fecha_ingreso_id,
+                estado,
+                id_funcionario
+            ))
+
             con.commit()
-            return id_funcionario
+            return {"success": True, "id": id_funcionario}
+
         except Exception as e:
             con.rollback()
-            print(f"Error al insertar el funcionario: {e}")
-            return None
+            return {"error": str(e)}
+
         finally:
-            if cur is not None:
+            if cur:
                 cur.close()
-            if con is not None:
+            if con:
+                con.close()
+
+
+    def insertFuncionario(self, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado):
+        sql_insert = """
+            INSERT INTO public.funcionarios (
+                persona_id, departamento_id, cargo_id, nro_legajo,
+                fecha_ingreso, fecha_egreso, estado
+            )
+            VALUES (%s, %s, %s, %s, %s, NULL, %s)
+            RETURNING id;
+        """
+        
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        
+        try:
+            # 1️⃣ Obtener datos del cargo
+            cur.execute("""
+                SELECT es_jefe, es_gerente, es_gerente_general
+                FROM cargos
+                WHERE id_cargo = %s
+            """, (cargo_id,))
+            cargo = cur.fetchone()
+            
+            if not cargo:
+                raise Exception("El cargo especificado no existe.")
+            
+            es_jefe, es_gerente, es_gerente_general = cargo
+
+            # 2️⃣ Validar Gerente General
+            if es_gerente_general:
+                cur.execute("""
+                     SELECT COUNT(*) FROM funcionarios f
+                    JOIN cargos c ON f.cargo_id = c.id_cargo 
+                    WHERE c.es_gerente_general = true
+                """)
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe un Gerente General registrado.")
+            
+            # 3️⃣ Validar Gerente por Gerencia
+            if es_gerente:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios f
+                    JOIN departamentos d ON f.departamento_id = d.id_departamento
+                    JOIN cargos c ON f.cargo_id = c.id_cargo
+                    WHERE c.es_gerente = TRUE AND d.gerencia_id = %s
+                """, (gerencia_id,))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe un Gerente en esta gerencia.")
+            
+            # 4️⃣ Validar Jefe por Departamento
+            if es_jefe:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios f
+                    JOIN cargos c ON f.cargo_id = c.id_cargo
+                    WHERE c.es_jefe = TRUE AND f.departamento_id = %s
+                """, (departamento_id,))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("Ya existe un Jefe en este departamento.")
+            
+            # 5️⃣ Validar que persona no tenga otro activo sin egreso
+            cur.execute("""
+                SELECT COUNT(*) FROM funcionarios
+                WHERE persona_id = %s AND estado = 'activo' AND fecha_egreso IS NULL
+            """, (persona_id,))
+            if cur.fetchone()[0] > 0:
+                raise Exception("La persona ya tiene un funcionario activo sin fecha de egreso.")
+            # 6️⃣ Validar que el número de legajo sea único
+            cur.execute("""
+                SELECT COUNT(*) FROM funcionarios
+                WHERE nro_legajo = %s AND estado = 'activo'
+            """, (nro_legajo,))
+            if cur.fetchone()[0] > 0:
+                raise Exception("El número de legajo ya está en uso por otro funcionario activo.")
+
+            # ✅ Inserción final
+            cur.execute(sql_insert, (
+                persona_id, departamento_id, cargo_id,
+                nro_legajo, fecha_ingreso_id, estado
+            ))
+            
+            id_funcionario = cur.fetchone()[0]
+            con.commit()
+            return {"success": True, "id": id_funcionario}
+        
+        except Exception as e:
+            con.rollback()
+            return {"error": str(e)}
+        
+        finally:
+            if cur:
+                cur.close()
+            if con:
                 con.close()

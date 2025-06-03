@@ -43,6 +43,62 @@ class PersonaDao:
             if con is not None:
                 con.close()
 
+    def getPersonasSinFuncionarios(self):
+            persoSQL = """
+               SELECT
+                    a.id_persona,
+                    concat(' ( ', a.ci ,' ) ',a.nombres, ' - ',a.apellidos) as nombre_apellido
+                FROM public.personas a
+                JOIN public.ciudades c ON a.id_ciudad = c.id
+                JOIN public.departamento_ubicacion du ON du.id = a.id_depar_ubi
+                JOIN public.barrios b ON b.id_barrio = a.id_barrio
+                LEFT JOIN public.funcionarios f ON f.persona_id = a.id_persona
+                WHERE f.id IS NULL;
+            """
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(persoSQL)
+                lista_persona = cur.fetchall()
+                return lista_persona
+            except Exception as e:
+                print(f" Error en getPersonas : {e}")
+                return []
+            finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
+    
+    def getPersonasFuncionarios(self):
+                persoSQL = """
+                SELECT
+                        a.id_persona,
+                        concat(' ( ', a.ci ,' ) ',a.nombres, ' - ',a.apellidos) as nombre_apellido
+                    FROM public.personas a
+                    JOIN public.ciudades c ON a.id_ciudad = c.id
+                    JOIN public.departamento_ubicacion du ON du.id = a.id_depar_ubi
+                    JOIN public.barrios b ON b.id_barrio = a.id_barrio;
+                """
+                conexion = Conexion()
+                con = conexion.getConexion()
+                cur = con.cursor()
+                try:
+                    cur.execute(persoSQL)
+                    lista_persona = cur.fetchall()
+                    return lista_persona
+                except Exception as e:
+                    print(f" Error en getPersonas : {e}")
+                    return []
+                finally:
+                    if cur is not None:
+                        cur.close()
+                    if con is not None:
+                        con.close()
+
+                
+
     def insertarPersona(self,cedula, nombres, apellidos, fecha_nacimiento,selsexo,selpais,seldepartamento,selciudad,selbarrio,direccion,correo_electronico,nro_contacto):
         
         personaSQL = """
