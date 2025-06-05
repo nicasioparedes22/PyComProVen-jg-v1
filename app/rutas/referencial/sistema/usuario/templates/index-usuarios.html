@@ -1,0 +1,161 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Lista de Usuarios</h3>
+            <div class="card-tools">
+              <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modalAgregarUsuario">
+                <i class="fas fa-plus"></i> Agregar Usuario
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            {% include 'includes/flash_messages.html' %}
+            <table class="table table-bordered table-striped" id="tablaUsuarios">
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Username</th>
+                  <th>Funcionario</th>
+                  <th>Cargo</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for u in usuarios %}
+                <tr>
+                  <td>{{ u.id_usuario }}</td>
+                  <td>{{ u.username }}</td>
+                  <td>{{ u.nombre_funcionario }}</td>
+                  <td>{{ u.nombre_cargo }}</td>
+
+                  <td>
+                    <button class="btn btn-sm btn-primary btn-editar"
+                            data-usuario='{{ u | tojson }}'>
+                      <i class="fas fa-edit"></i> Editar
+                    </button>
+                    <form action="{{ url_for('usuariosmod.eliminar_usuario') }}" method="POST" style="display:inline-block;">
+                      <input type="hidden" name="id_usuario" value="{{ u.id_usuario }}">
+                      <button type="submit" class="btn btn-sm btn-danger">
+                        <i class="fas fa-trash"></i> Eliminar
+                      </button>
+                    </form>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal Agregar Usuario -->
+<div class="modal fade" id="modalAgregarUsuario" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('usuariosmod.agregar_usuario') }}">
+        <div class="modal-header">
+          <h5 class="modal-title">Agregar Usuario</h5>
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Funcionario</label>
+            <select name="funcionario_id" class="form-control select2" required>
+              <option value="">Seleccione...</option>
+              {% for f in funcionarios %}
+              <option value="{{ f.id }}">{{ f.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+          <button type="submit" class="btn btn-primary">Guardar Usuario</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar Usuario -->
+<div class="modal fade" id="modalEditarUsuario" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('usuariosmod.editar_usuario') }}">
+        <div class="modal-header">
+          <h5 class="modal-title">Editar Usuario</h5>
+          <button type="button" class="close" data-dismiss="modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id_usuario" id="edit_id_usuario">
+          <div class="form-group">
+            <label>Username</label>
+            <input type="text" name="username" id="edit_username" class="form-control" required>
+          </div>
+          <div class="form-group">
+            <label>Funcionario</label>
+            <select name="funcionario_id" id="edit_funcionario_id" class="form-control select2" required>
+              <option value="">Seleccione...</option>
+              {% for f in funcionarios %}
+              <option value="{{ f.id }}">{{ f.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+          <button type="submit" class="btn btn-primary">Guardar Cambios</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+  $(function () {
+    $('.select2').select2({ theme: 'bootstrap4', width: '100%' });
+
+    $('#tablaUsuarios').DataTable({
+      responsive: true,
+      language: {
+        search: "Buscar:",
+        paginate: { first: "Primero", last: "Último", next: "Siguiente", previous: "Anterior" },
+        info: "Mostrando página _PAGE_ de _PAGES_",
+        lengthMenu: "Mostrar _MENU_ registros por página",
+        zeroRecords: "No se encontraron resultados",
+        infoEmpty: "No hay registros disponibles",
+        infoFiltered: "(filtrado de _MAX_ registros totales)"
+      }
+    });
+
+    $('.btn-editar').click(function () {
+      const usuario = $(this).data('usuario');
+      $('#edit_id_usuario').val(usuario.id_usuario);
+      $('#edit_username').val(usuario.username);
+      $('#edit_funcionario_id').val(usuario.funcionario_id).trigger('change');
+      $('#modalEditarUsuario').modal('show');
+    });
+  });
+</script>
+{% endblock %}
