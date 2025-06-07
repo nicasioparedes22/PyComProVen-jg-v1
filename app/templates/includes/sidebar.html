@@ -281,6 +281,20 @@
                     <p>Usuarios-Sis</p>
                   </a>
                 </li>
+                 <li class="nav-item">
+                  <a href="{{ url_for('usuario_roles_bp.index_asignar_roles') }}" 
+                    class="nav-link {% if 'asignar-rol' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Asignar Roles</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('itemsmod.index_items') }}" 
+                    class="nav-link {% if 'items' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Ítems del Módulo</p>
+                  </a>
+                </li>
 
           </ul>
 

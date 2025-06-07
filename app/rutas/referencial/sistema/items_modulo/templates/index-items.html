@@ -1,0 +1,160 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+        <div class="card card-primary">
+         <div class="card-header">
+            <div class="d-flex justify-content-between align-items-center w-100">
+                <h3 class="card-title m-0">Items por Módulo</h3>
+                <button type="button" class="btn btn-sm btn-primary" data-toggle="modal" data-target="#modal-alta">
+                  <i class="fas fa-plus"></i> Nuevo Item
+                </button>
+            </div>
+          </div>
+          <div class="card-body">
+            {% include 'includes/flash_messages.html' %}
+            <table class="table table-bordered table-striped" id="tablaItems">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Nombre</th>
+                  <th>Descripción</th>
+                  <th>URL</th>
+                  <th>Módulo</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for i in items %}
+                <tr>
+                  <td>{{ loop.index }}</td>
+                  <td>{{ i.nombre }}</td>
+                  <td>{{ i.descripcion }}</td>
+                  <td>{{ i.url }}</td>
+                  <td>{{ i.nombre_modulo }}</td>
+                  <td>
+                    <button class="btn btn-sm btn-info btn-editar"
+                            data-item='{{ i | tojson | safe }}'>
+                      <i class="fas fa-edit"></i> Editar
+                    </button>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal Alta -->
+<div class="modal fade" id="modal-alta">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('itemsmod.agregar_item') }}">
+        <div class="modal-header bg-primary text-white">
+          <h5 class="modal-title">Nuevo Item</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="form-group">
+            <label>Módulo</label>
+            <select name="id_modulo" class="form-control select2" required>
+              <option value="">Seleccione módulo...</option>
+              {% for m in modulos %}
+              <option value="{{ m.id_modulo }}">{{ m.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nombre</label>
+            <input type="text" class="form-control" name="nombre" required>
+          </div>
+          <div class="form-group">
+            <label>Descripción</label>
+            <textarea class="form-control" name="descripcion"></textarea>
+          </div>
+          <div class="form-group">
+            <label>URL</label>
+            <input type="text" class="form-control" name="url" required>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Edición -->
+<div class="modal fade" id="modal-editar">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form method="POST" action="{{ url_for('itemsmod.editar_item') }}">
+        <div class="modal-header bg-info text-white">
+          <h5 class="modal-title">Editar Item</h5>
+          <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+        </div>
+        <div class="modal-body">
+          <input type="hidden" name="id_item" id="edit_id_item">
+          <div class="form-group">
+            <label>Módulo</label>
+            <select name="id_modulo" id="edit_id_modulo" class="form-control select2" required>
+              {% for m in modulos %}
+              <option value="{{ m.id_modulo }}">{{ m.nombre }}</option>
+              {% endfor %}
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Nombre</label>
+            <input type="text" class="form-control" name="nombre" id="edit_nombre" required>
+          </div>
+          <div class="form-group">
+            <label>Descripción</label>
+            <textarea class="form-control" name="descripcion" id="edit_descripcion"></textarea>
+          </div>
+          <div class="form-group">
+            <label>URL</label>
+            <input type="text" class="form-control" name="url" id="edit_url" required>
+          </div>
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+          <button type="submit" class="btn btn-primary">Actualizar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+  $(function () {
+    $('.select2').select2({ theme: 'bootstrap4', width: '100%', allowClear: true });
+    $('#tablaItems').DataTable({ responsive: true });
+
+    $('.btn-editar').on('click', function () {
+      const item = $(this).data('item');
+      $('#edit_id_item').val(item.id_item);
+      $('#edit_nombre').val(item.nombre);
+      $('#edit_descripcion').val(item.descripcion);
+      $('#edit_url').val(item.url);
+      $('#edit_id_modulo').val(item.id_modulo).trigger('change');
+      $('#modal-editar').modal('show');
+    });
+  });
+</script>
+{% endblock %}

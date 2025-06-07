@@ -23,6 +23,8 @@ from app.rutas.referencial.sistema.funcionario.funcionario_ruta import funcionar
 from app.rutas.referencial.sistema.roles.roles_rutas import rolesmod
 from app.rutas.referencial.sistema.modulo.modulo_rutas import modulosmod
 from app.rutas.referencial.sistema.usuario.usuarios_rutas import usuariosmod
+from app.rutas.referencial.sistema.usuario_rol.usuario_rol_rutas import usuario_roles_bp
+from app.rutas.referencial.sistema.items_modulo.items_modulo_rutas import itemsmod
 modulo_sistema = '/referencial/sistema'
 
 
@@ -38,5 +40,8 @@ app.register_blueprint(funcionariomod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(rolesmod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(modulosmod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(usuariosmod,url_prefix=f'{modulo_sistema}')
+app.register_blueprint(usuario_roles_bp, url_prefix=f'{modulo_sistema}')
+app.register_blueprint(itemsmod, url_prefix=f'{modulo_sistema}')
+
 # Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
 # from app import views
