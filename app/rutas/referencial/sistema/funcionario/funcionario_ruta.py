@@ -120,7 +120,7 @@ def agregar_funcionario():
             nro_legajo, 
             fecha_ingreso_id, 
             estado,
-            sucursal_id,
+            sucursal_id
         )
 
         # Manejo de respuesta
