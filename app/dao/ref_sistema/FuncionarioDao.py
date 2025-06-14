@@ -2,8 +2,7 @@ from app.conexion.Conexion import Conexion
 
 class FuncionarioDao:
     def getFuncionarios(self):
-        sql = """
-                SELECT 
+        sql = """ SELECT 
                     f.id AS funcionario_id,
                     p.id_persona,
                     p.nombres,
@@ -21,7 +20,9 @@ class FuncionarioDao:
                     c.id_cargo ,
                     c.nombre AS nombre_cargo,
                     c.es_gerente_general,
-                    p.ci AS cedula
+                    p.ci AS cedula,
+                    s.id_sucursal,
+                    s.nombre_sucursal 
                 FROM 
                     funcionarios f
                 JOIN 
@@ -32,6 +33,7 @@ class FuncionarioDao:
                     gerencias g ON d.gerencia_id = g.id_gerencia
                 JOIN 
                     cargos c ON f.cargo_id = c.id_cargo
+                join sucursales s on s.id_sucursal = f.sucursal_id 
                 ORDER BY 
                     g.gerencia, d.nombre, p.apellidos;
         """
@@ -52,7 +54,7 @@ class FuncionarioDao:
 
 
     # Método para actualizar un funcionario
-    def updateFuncionario(self, id_funcionario, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado):
+    def updateFuncionario(self, id_funcionario, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado, sucursal_id):
         sql_update = """
             UPDATE public.funcionarios
             SET persona_id = %s,
@@ -60,7 +62,8 @@ class FuncionarioDao:
                 cargo_id = %s,
                 nro_legajo = %s,
                 fecha_ingreso = %s,
-                estado = %s
+                estado = %s,
+                sucursal_id = %s
             WHERE id = %s
         """
 
@@ -122,12 +125,18 @@ class FuncionarioDao:
                 raise Exception("La persona ya tiene otro funcionario activo sin fecha de egreso.")
 
             # 🧠 6. Validar legajo único (excepto el actual)
-            cur.execute("""
-                SELECT COUNT(*) FROM funcionarios
-                WHERE nro_legajo = %s AND estado = 'activo' AND id != %s
-            """, (nro_legajo, id_funcionario))
-            if cur.fetchone()[0] > 0:
-                raise Exception("El número de legajo ya está en uso por otro funcionario activo.")
+            cur.execute("SELECT nro_legajo FROM funcionarios WHERE id = %s", (id_funcionario,))
+            original_legajo = cur.fetchone()[0]
+            print(f"Actualizando funcionario ID={id_funcionario} con legajo={nro_legajo}")
+
+            # Validamos solo si el legajo fue modificado
+            if nro_legajo != original_legajo:
+                cur.execute("""
+                    SELECT COUNT(*) FROM funcionarios
+                    WHERE nro_legajo = %s AND estado = 'activo' AND id != %s
+                """, (nro_legajo, id_funcionario))
+                if cur.fetchone()[0] > 0:
+                    raise Exception("El número de legajo ya está en uso por otro funcionario activo.")
 
             # ✅ 7. Ejecutar UPDATE
             cur.execute(sql_update, (
@@ -137,6 +146,7 @@ class FuncionarioDao:
                 nro_legajo,
                 fecha_ingreso_id,
                 estado,
+                sucursal_id,
                 id_funcionario
             ))
 
@@ -154,13 +164,13 @@ class FuncionarioDao:
                 con.close()
 
 
-    def insertFuncionario(self, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado):
+    def insertFuncionario(self, persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id, estado,sucursal_id):
         sql_insert = """
             INSERT INTO public.funcionarios (
                 persona_id, departamento_id, cargo_id, nro_legajo,
-                fecha_ingreso, fecha_egreso, estado
+                fecha_ingreso, fecha_egreso, estado, sucursal_id
             )
-            VALUES (%s, %s, %s, %s, %s, NULL, %s)
+            VALUES (%s, %s, %s, %s, %s, NULL, %s, %s)
             RETURNING id;
         """
         
@@ -231,7 +241,7 @@ class FuncionarioDao:
             # ✅ Inserción final
             cur.execute(sql_insert, (
                 persona_id, departamento_id, cargo_id,
-                nro_legajo, fecha_ingreso_id, estado
+                nro_legajo, fecha_ingreso_id, estado,sucursal_id,
             ))
             
             id_funcionario = cur.fetchone()[0]

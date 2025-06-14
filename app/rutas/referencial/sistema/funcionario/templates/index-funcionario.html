@@ -28,6 +28,7 @@
                                     <th>Estado</th>
                                     <th>Gerencia</th>
                                     <th>Departamento</th>
+                                    <th>Sucursal</th>
                                     <th>Cargo</th>
                                     <th>Gerente Gral</th>
                                     <th>Gerente</th>
@@ -48,6 +49,7 @@
                                     <td>{{ funcionario.estado }}</td>
                                     <td>{{ funcionario.nombre_gerencia }}</td>
                                     <td>{{ funcionario.nombre_departamento }}</td>
+                                    <td>{{ funcionario.nombre_sucursal }}</td>
                                     <td>{{ funcionario.nombre_cargo }}</td>
                                       <td>
                                         {% if funcionario.es_gerente_general %}
@@ -73,11 +75,13 @@
                                     </td>
                                   
                                     <td>
-                                     <button class="btn btn-sm btn-primary btn-editar"
+                                     <button class="btn btn-sm btn-primary btn-editar m-1"
                                                 data-funcionario='{{ funcionario | tojson }}'>
-                                        <i class="fas fa-edit"></i> Editar
+                                        <i class="fas fa-edit "></i> Editar
                                         </button>
-                                     
+                                        <button class="btn btn-sm btn-danger">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                        </button>
                                     </td>
                                 </tr>
                                 {% endfor %}
@@ -143,6 +147,16 @@
                         <option value="">Seleccione una gerencia primero</option>
                         </select>
                     </div>
+
+                      <div class="mb-3">
+                            <label for="id_sucursal" class="form-label">Sucursal</label>
+                            <select class="form-control select2" id="id_sucursal" name="sucursal_id" required>
+                            <option value="">Seleccione...</option>
+                            {% for g in diccionario_sucursal %}
+                            <option value="{{ g.id_sucursal }}">{{ g.nombre_sucursal }}</option>
+                            {% endfor %}
+                            </select>
+                         </div>
 
                     <div class="mb-3">
                         <label for="id_legajo" class="form-label">Nro. Legajo</label>
@@ -216,16 +230,27 @@
                   <option value="">Seleccione...</option>
                 </select>
               </div>
+                 <div class="mb-3">
+                    <label for="edi_cargo_id" class="form-label">Cargo</label>
+                    <select class="form-control select2" id="edi_cargo_id" name="id_cargo_edi" required>
+                    <option value="">Seleccione un departamento primero</option>
+                    </select>
+                </div>
             </div>
 
             <!-- COLUMNA DERECHA -->
             <div class="col-md-6">
-              <div class="mb-3">
-                <label for="edi_cargo_id" class="form-label">Cargo</label>
-                <select class="form-control select2" id="edi_cargo_id" name="id_cargo_edi" required>
-                  <option value="">Seleccione un departamento primero</option>
-                </select>
-              </div>
+           
+
+                <div class="mb-3">
+                    <label for="edi_sucursal_id" class="form-label">Sucursal</label>
+                        <select class="form-control select2" id="edi_sucursal_id" name="id_sucursal_edi" required>
+                        <option value="">Seleccione...</option>
+                          {% for g in diccionario_sucursal %}
+                            <option value="{{ g.id_sucursal }}">{{ g.nombre_sucursal }}</option>
+                            {% endfor %}
+                         </select>
+                 </div>
 
               <div class="mb-3">
                 <label for="edi_nro_legajo" class="form-label">Nro. Legajo</label>
@@ -361,6 +386,7 @@ $(function () {
                 const cargoId = $('#id_cargo').val();
                 const nroLegajo = $('#id_legajo').val();
                 const fechaIngreso = $('#id_fecha_ingreso').val();
+                const sucursal = $('#id_sucursal').val();
 
                 if (!personaId) errores.push("Debe seleccionar una persona.");
                 if (!gerenciaId) errores.push("Debe seleccionar una gerencia.");
@@ -368,6 +394,7 @@ $(function () {
                 if (!cargoId) errores.push("Debe seleccionar un cargo.");
                 if (!nroLegajo) errores.push("Debe ingresar un número de legajo.");
                 if (!fechaIngreso) errores.push("Debe ingresar una fecha de ingreso.");
+                if (!sucursal) errores.push("Debe Seleccionar una Sucursal.");
             }
              if (formId === "formEditarFuncionario") {
                     const personaId = $('#edi_persona_id').val();
@@ -376,6 +403,7 @@ $(function () {
                     const cargoId = $('#edi_cargo_id').val();
                     const nroLegajo = $('#edi_nro_legajo').val();
                     const fechaIngreso = $('#edi_fecha_ingreso_id').val();
+                    const sucursalId = $('#edi_sucursal_id').val();
 
                     if (!personaId) errores.push("Debe seleccionar una persona.");
                     if (!gerenciaId) errores.push("Debe seleccionar una gerencia.");
@@ -383,6 +411,7 @@ $(function () {
                     if (!cargoId) errores.push("Debe seleccionar un cargo.");
                     if (!nroLegajo) errores.push("Debe ingresar un número de legajo.");
                     if (!fechaIngreso) errores.push("Debe ingresar una fecha de ingreso.");
+                    if (!sucursalId) errores.push("Debe Seleccionar una Sucursal.");
                 }
 
             if (errores.length > 0) {
@@ -432,6 +461,7 @@ function abrirModalEditarFuncionario(funcionario) {
         $('#edi_persona_id').val(funcionario.id_persona).trigger('change');
         $('#edi_gerencia_id').val(funcionario.id_gerencia).trigger('change');
         $('#edi_estado').val(funcionario.estado).trigger('change');
+        $('#edi_sucursal_id').val(funcionario.id_sucursal).trigger('change');
         // Luego cargar los departamentos y cargos
         fetch(getDepartamentoByGerencia(funcionario.id_gerencia))
             .then(res => res.json())
