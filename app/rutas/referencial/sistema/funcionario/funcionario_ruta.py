@@ -5,6 +5,8 @@ from app.dao.ref_sistema.GerenciaDao import GerenciaDao
 from app.dao.ref_sistema.DepartamentoDao import DepartamentoDao
 from app.dao.ref_sistema.CargoDao import CargoDao
 from app.dao.ref_sistema.PersonaDao import PersonaDao
+from app.dao.ref_sistema.SacursalDao import SacursalDao
+
 
 
 funcionariomod = Blueprint('funcionariomod', __name__, template_folder='templates')
@@ -15,14 +17,23 @@ def index_funcionarios():
     funcDao = FuncionarioDao()
     gerenciaDao = GerenciaDao()
     persoDao = PersonaDao()
+    sucurDao = SacursalDao()
     dicc_perso = []
     dicc_funcionario = []
     dicc_gerencia = []
+    dicc_sucursal = []
     try:
         estados = ['activo', 'inactivo', 'suspendido', 'jubilado', 'renuncia']
         lista_funcionario = funcDao.getFuncionarios()
         lista_gerencia = gerenciaDao.getGerencias()
         lista_persona = persoDao.getPersonasFuncionarios()
+        lista_sucursal = sucurDao.get_all_sucursales()
+        if lista_sucursal:
+            for item in lista_sucursal:
+                dicc_sucursal.append({
+                    'id_sucursal': item[0],
+                    'nombre_sucursal': item[2]
+                })
         if lista_persona:
             for item in lista_persona:
                 dicc_perso.append({
@@ -55,7 +66,9 @@ def index_funcionarios():
                     'id_cargo': item[14],
                     'nombre_cargo': item[15],
                     'es_gerente_general': item[16],
-                    'cedula': item[17]
+                    'cedula': item[17],
+                    'id_sucursal': item[18],
+                    'nombre_sucursal': item[19]
                 })
         return render_template(
             'index-funcionario.html',
@@ -63,7 +76,8 @@ def index_funcionarios():
             diccionario_funcionario=dicc_funcionario,
             diccionario_gerencia = dicc_gerencia,
             diccionario_persona = dicc_perso,
-            estados = estados
+            estados = estados,
+            diccionario_sucursal = dicc_sucursal  # ✅ nombre correcto aquí
         )
     except Exception as e:
         flash(f'Error en la ruta de funcionario index_funcionario: {str(e)}', 'error')
@@ -85,13 +99,14 @@ def agregar_funcionario():
         persona_id = request.form['persona_id']
         gerencia_id = request.form['gerencia_id']
         departamento_id = request.form['departamento_id']
+        sucursal_id = request.form['sucursal_id']
         cargo_id = request.form['cargo_id']
         nro_legajo = request.form['nro_legajo']
         fecha_ingreso_id = request.form['fecha_ingreso_id']
         estado = "activo"
 
         # Validación simple de campos vacíos
-        if not all([persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id]):
+        if not all([persona_id, gerencia_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso_id,sucursal_id]):
             flash('Todos los campos son obligatorios.', 'error')
             return redirect(url_for('funcionariomod.index_funcionarios'))
 
@@ -104,7 +119,8 @@ def agregar_funcionario():
             cargo_id, 
             nro_legajo, 
             fecha_ingreso_id, 
-            estado
+            estado,
+            sucursal_id,
         )
 
         # Manejo de respuesta
@@ -128,12 +144,13 @@ def editar_funcionario():
         persona_id = request.form.get('id_persona_edi')
         gerencia_id = request.form.get('id_gerencia_edi')  # lo agregaste al formulario también
         departamento_id = request.form.get('id_departamento_edi')
+        sucursal_id = request.form.get('id_sucursal_edi')
         cargo_id = request.form.get('id_cargo_edi')
         nro_legajo = request.form.get('nro_legajo_edi')
         fecha_ingreso = request.form.get('id_fecha_ingreso_edi')
         estado = request.form.get('estado_edi')
         # Validación simple de campos vacíos
-        if not all([id_funcionario, persona_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso]):
+        if not all([id_funcionario, persona_id, departamento_id, cargo_id, nro_legajo, fecha_ingreso, sucursal_id]):
             flash('Todos los campos son obligatorios.', 'error')
             return redirect(url_for('funcionariomod.index_funcionarios'))
 
@@ -147,7 +164,8 @@ def editar_funcionario():
             cargo_id, 
             nro_legajo, 
             fecha_ingreso, 
-            estado
+            estado,
+            sucursal_id
         )
 
         # Manejo de respuesta
