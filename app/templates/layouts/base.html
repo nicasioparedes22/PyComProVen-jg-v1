@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="icon" href="/static/assets/favicon.ico" type="image/x-icon">
   <link rel="canonical" href="https://appseed.us/adminlte"/>
@@ -9,10 +10,20 @@
   <title>
     AdminLTE Jinja - {% block title %}{% endblock %} | AppSeed
   </title> 
+    <!-- No Cache -->
+  <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
+  <meta http-equiv="Pragma" content="no-cache" />
+  <meta http-equiv="Expires" content="0" />
 
   {% block stylesheets %}{% endblock stylesheets %}
 
 </head>
+<script>
+  if (window.performance && window.performance.navigation.type === 2) {
+    location.reload(true);  // Fuerza recarga y vuelve a pasar por @before_request
+  }
+</script>
+</script>
 <body class="hold-transition {% block body_class %}{% endblock body_class %}">
 <div class="wrapper">
 
@@ -35,6 +46,12 @@
 
 <!-- Specific Page JS goes HERE  -->
 {% block javascripts %}{% endblock javascripts %}
-
+<script>
+  window.addEventListener("pageshow", function (event) {
+    if (event.persisted || (window.performance && window.performance.navigation.type === 2)) {
+      window.location.reload(true);  // Forzar recarga completa si es back/forward cache
+    }
+  });
+</script>
 </body>
 </html>

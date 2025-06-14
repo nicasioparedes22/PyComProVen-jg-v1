@@ -15,8 +15,8 @@ class ItemsModuloDao:
                 items_modulo i
             JOIN 
                 modulos m ON i.id_modulo = m.id_modulo
-            ORDER BY 
-                m.nombre, i.nombre;
+            ORDER BY  
+                id_item ;
         """
         conexion = Conexion()
         con = conexion.getConexion()

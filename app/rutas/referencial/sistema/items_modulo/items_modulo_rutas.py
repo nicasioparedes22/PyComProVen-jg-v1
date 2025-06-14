@@ -41,7 +41,6 @@ def index_items():
             modulos=modulos
         )
     except Exception as e:
-        
         flash(f"Error al cargar los items: {str(e)}", "error")
         return render_template('index-items.html', items=[], modulos=[], segment=segment)
 

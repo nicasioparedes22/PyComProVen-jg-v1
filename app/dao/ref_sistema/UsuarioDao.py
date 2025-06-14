@@ -123,3 +123,29 @@ class UsuarioDao:
         finally:
             cur.close()
             con.close()
+
+    @staticmethod
+    def obtener_por_username(username):
+        query = ''' SELECT us.id_usuario, us.username, us.funcionario_id, concat(p.nombres, ' ',p.apellidos) as nombre 
+        FROM usuarios us join funcionarios f on us.funcionario_id = us.funcionario_id  join personas p on p.id_persona = f.persona_id 
+        WHERE LOWER(username) = LOWER(%s);'''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(query, (username,))
+            row = cur.fetchone()
+            if row:
+                return {
+                    'id_usuario': row[0],
+                    'username': row[1],
+                    'funcionario_id': row[2],
+                    'nombre_funcionario': row[3]  # Asumiendo que el nombre del funcionario se obtiene de otra manera   
+                }
+            return None
+        except Exception as e:
+            print(f"Error al obtener usuario por username: {e}")
+            return None
+        finally:
+            cur.close()
+            con.close()

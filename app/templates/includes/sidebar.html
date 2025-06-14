@@ -14,7 +14,7 @@
           <img src="/static/assets/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
         </div>
         <div class="info">
-          <a href="#" class="d-block">Alexander Pierce</a>
+          <a href="#" class="d-block">{{ session.get('nombre_usuario', 'Invitado') }}</a>
         </div>
       </div>
 
@@ -29,6 +29,7 @@
           </div>
         </div>
       </div>
+
 
       <!-- Sidebar Menu -->
       <nav class="mt-2">
@@ -207,11 +208,44 @@
               </li>
             </ul>
           </li>
-            <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
+
+        
+          {% for modulo in menu_permisos if modulo["items"] %}
+            {% set is_active = false %}
+            {% for item in modulo["items"] %}
+              {% if item["url_item"] in request.path %}
+                {% set is_active = true %}
+              {% endif %}
+            {% endfor %}
+            <li class="nav-item has-treeview {% if is_active %}menu-open{% endif %}">
+              <a href="#" class="nav-link {% if is_active %}active{% endif %}">
+                <i class="nav-icon {{ modulo.icono | default('fas fa-folder') }}"></i>
+                <p>
+                  {{ modulo.nombre_modulo }}
+                  <i class="fas fa-angle-left right"></i>
+                </p>
+              </a>
+              <ul class="nav nav-treeview">
+                {% for item in modulo["items"] %}
+                  <li class="nav-item">
+                    <a href="{{ item['url_item'] }}" class="nav-link {% if item['url_item'] in request.path %}active{% endif %}">
+                      <i class="{{ item.icono | default('far fa-circle') }} nav-icon"></i>
+                      <p>{{ item.nombre_item }}</p>
+                    </a>
+                  </li>
+                {% endfor %}
+              </ul>
+            </li>
+          {% endfor %}
+
+
+
+
+          <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
             <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
               <i class="nav-icon fas fa-edit"></i>
               <p>
-                Ref. Sistema
+                Ref. Pruebas
                 <i class="fas fa-angle-left right"></i>
               </p>
             </a>
@@ -260,45 +294,53 @@
                   </a>
                 </li>
                </li>
-                <li class="nav-item">
-                  <a href="{{ url_for('rolesmod.index_roles') }}" 
-                    class="nav-link {% if 'roles' in segment %} active {% endif %}">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Roles</p>
-                  </a>
-                </li>
-               <li class="nav-item">
-                  <a href="{{ url_for('modulosmod.index_modulos') }}" 
-                    class="nav-link {% if 'modulos' in segment %} active {% endif %}">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Modulos-Sis</p>
-                  </a>
-                </li>
-               <li class="nav-item">
-                  <a href="{{ url_for('usuariosmod.index_usuarios') }}" 
-                    class="nav-link {% if 'usuarios' in segment %} active {% endif %}">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Usuarios-Sis</p>
-                  </a>
-                </li>
-                 <li class="nav-item">
-                  <a href="{{ url_for('usuario_roles_bp.index_asignar_roles') }}" 
-                    class="nav-link {% if 'asignar-rol' in segment %} active {% endif %}">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Asignar Roles</p>
-                  </a>
-                </li>
-                <li class="nav-item">
-                  <a href="{{ url_for('itemsmod.index_items') }}" 
-                    class="nav-link {% if 'items' in segment %} active {% endif %}">
-                    <i class="far fa-circle nav-icon"></i>
-                    <p>Ítems del Módulo</p>
-                  </a>
-                </li>
 
-          </ul>
+                  <li class="nav-item">
+                    <a href="{{ url_for('rolesmod.index_roles') }}" 
+                      class="nav-link {% if 'roles' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Roles</p>
+                    </a>
+                  </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('modulosmod.index_modulos') }}" 
+                      class="nav-link {% if 'modulos' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Modulos-Sis</p>
+                    </a>
+                  </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('usuariosmod.index_usuarios') }}" 
+                      class="nav-link {% if 'usuarios' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Usuarios-Sis</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{{ url_for('usuario_roles_bp.index_asignar_roles') }}" 
+                      class="nav-link {% if 'asignar-rol' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Asignar Roles</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{{ url_for('itemsmod.index_items') }}" 
+                      class="nav-link {% if 'items' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Ítems del Módulo</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                  <a href="{{ url_for('permisos_roles_bp.index_asignar_permisos') }}" 
+                    class="nav-link {% if 'permisos' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Permisos por Rol</p>
+                  </a>
+                </li>
+               </ul>
 
           </li>
+
           <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
             <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
               <i class="nav-icon fas fa-edit"></i>

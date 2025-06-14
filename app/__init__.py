@@ -2,12 +2,13 @@
 """
 Copyright (c) 2019 - present AppSeed.us
 """
-from flask import Flask
+from flask import Flask, session, request, redirect, url_for
 
 
 app = Flask(__name__)
 app.secret_key = b'12345'
-
+from app.dao.ref_sistema.PermisosItemDao import PermisosItemDao
+from collections import defaultdict
 
 #inicio proncipal
 from app.rutas.inicio.inicio_rutas import iniciomod
@@ -25,6 +26,9 @@ from app.rutas.referencial.sistema.modulo.modulo_rutas import modulosmod
 from app.rutas.referencial.sistema.usuario.usuarios_rutas import usuariosmod
 from app.rutas.referencial.sistema.usuario_rol.usuario_rol_rutas import usuario_roles_bp
 from app.rutas.referencial.sistema.items_modulo.items_modulo_rutas import itemsmod
+from app.rutas.referencial.sistema.permisos_roles.permiso_roles_rutas import permisos_roles_bp
+from app.rutas.referencial.sistema.auth.auth_rutas import  auth
+
 modulo_sistema = '/referencial/sistema'
 
 
@@ -42,6 +46,66 @@ app.register_blueprint(modulosmod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(usuariosmod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(usuario_roles_bp, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(itemsmod, url_prefix=f'{modulo_sistema}')
+app.register_blueprint(permisos_roles_bp, url_prefix=f'{modulo_sistema}')
+app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
+
+@app.before_request
+def verificar_login_global():
+    rutas_libres = [
+        '/auth/login',
+        '/static/',
+    ]
+
+    if any(request.path.startswith(r) for r in rutas_libres):
+        return
+
+    if 'id_usuario' not in session:
+        return redirect(url_for('auth.login'))
+    
+@app.after_request
+def add_no_cache_headers(response):
+    if request.path.startswith('/static/') or 'id_usuario' in session:
+        response.headers["Cache-Control"] = "no-store, no-cache, must-revalidate, max-age=0"
+        response.headers["Pragma"] = "no-cache"
+        response.headers["Expires"] = "0"
+    return response
+    
+@app.context_processor
+def inject_menu_permisos():
+    if 'id_usuario' not in session:
+        return dict(menu_permisos=[])
+
+    user_id = session['id_usuario']
+    PermisosItm = PermisosItemDao()
+    rwa_item = PermisosItm.obtener_menu_usuario(user_id)
+
+    modulos = defaultdict(list)
+    nombres_modulo = {}
+
+    for id_modulo, nombre_modulo, descripcion_modulo, id_item, nombre_item, url_item in rwa_item:
+        modulos[id_modulo].append({
+            'id_item': id_item,
+            'nombre_item': nombre_item,
+            'url_item': '/' + url_item.lstrip('/'),
+            "icono": "far fa-circle"
+        })
+        nombres_modulo[id_modulo] = nombre_modulo
+
+    menu = []
+    for id_modulo, items in modulos.items():
+        menu.append({
+            "nombre_modulo": nombres_modulo[id_modulo],
+            "icono": "fas fa-edit",
+            "items": items
+        })
+    return dict(menu_permisos=menu)
+
+
+@app.route('/')
+def raiz():
+    if 'id_usuario' in session:
+        return redirect(url_for('iniciomod.index'))
+    return redirect(url_for('auth.login'))
 
 # Si realmente NO tienes más vistas en views.py, puedes eliminar esta línea:
 # from app import views

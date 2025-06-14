@@ -1,0 +1,383 @@
+  <!-- Main Sidebar Container -->
+  <aside class="main-sidebar sidebar-dark-primary elevation-4">
+    <!-- Brand Logo -->
+    <a href="/" class="brand-link">
+      <img src="/static/assets/img/AdminLTELogo.png" alt="AdminLTE Logo" class="brand-image img-circle elevation-3" style="opacity: .8">
+      <span class="brand-text font-weight-light">AdminLTE 3</span>
+    </a>
+
+    <!-- Sidebar -->
+    <div class="sidebar">
+      <!-- Sidebar user panel (optional) -->
+      <div class="user-panel mt-3 pb-3 mb-3 d-flex">
+        <div class="image">
+          <img src="/static/assets/img/user2-160x160.jpg" class="img-circle elevation-2" alt="User Image">
+        </div>
+        <div class="info">
+          <a href="#" class="d-block">Alexander Pierce</a>
+        </div>
+      </div>
+
+      <!-- SidebarSearch Form -->
+      <div class="form-inline">
+        <div class="input-group" data-widget="sidebar-search">
+          <input class="form-control form-control-sidebar" type="search" placeholder="Buscar" aria-label="Buscar">
+          <div class="input-group-append">
+            <button class="btn btn-sidebar">
+              <i class="fas fa-search fa-fw"></i>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sidebar Menu -->
+      <nav class="mt-2">
+        <ul class="nav nav-pills nav-sidebar flex-column" data-widget="treeview" role="menu" data-accordion="false">
+          <!-- Add icons to the links using the .nav-icon class
+               with font-awesome or any other icon font library -->
+          <li class="nav-item has-treeview {% if 'index' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'index' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-tachometer-alt"></i>
+              <p>
+                Dashboard
+                <i class="right fas fa-angle-left"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="{{ url_for('iniciomod.index')}}" class="nav-link">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Panel de Control v1</p>
+                </a>
+              </li>
+   
+              <li class="nav-item">
+                <a  href="{{ url_for('estadomod.agregar_estado') }}"  class="nav-link">
+                  <i class="nav-icon fas fa-user-plus"></i>
+                  <p>
+                    Nuevo Usuario
+                  </p>
+                </a>
+              </li>
+
+            </ul>
+          </li>
+          <li class="nav-item">
+            <a href="widgets.html" class="nav-link {% if 'widgets' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-th"></i>
+              <p>
+                Componentes
+                <span class="right badge badge-danger">New</span>
+              </p>
+            </a>
+          </li>
+          <li class="nav-item has-treeview {% if 'layout' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'layout' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-copy"></i>
+              <p>
+                Opciones de Diseño
+                <i class="fas fa-angle-left right"></i>
+                <span class="badge badge-info right">6</span>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="/layout-top-nav-sidebar.html" class="nav-link {% if 'layout-top' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Navegación Superior + Barra Lateral</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/layout-boxed.html" class="nav-link {% if 'layout-boxed' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>En Caja</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/layout-fixed-sidebar.html" class="nav-link {% if 'layout-fixed-sidebar' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Barra Lateral Fija</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/layout-fixed-topnav.html" class="nav-link {% if 'layout-fixed-topnav' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Barra de Navegación Fija</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/layout-fixed-footer.html" class="nav-link {% if 'layout-fixed-footer' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Pie de Página Fijo</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/layout-collapsed-sidebar.html" class="nav-link {% if 'layout-collapsed' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Barra Lateral Colapsada</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item has-treeview {% if 'charts' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'charts' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-chart-pie"></i>
+              <p>
+                Gráficos
+                <i class="right fas fa-angle-left"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="/charts-chartjs.html" class="nav-link {% if 'charts-chartjs' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>ChartJS</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/charts-flot.html" class="nav-link {% if 'charts-flot' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Flot</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/charts-inline.html" class="nav-link {% if 'charts-inline' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Inline</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item has-treeview {% if 'ui-' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'ui-' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-tree"></i>
+              <p>
+                Elementos UI
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="/ui-general.html" class="nav-link {% if 'ui-general' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>General</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-icons.html" class="nav-link {% if 'ui-icons' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Iconos</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-buttons.html" class="nav-link {% if 'ui-buttons' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Botones</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-sliders.html" class="nav-link {% if 'ui-sliders' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Deslizadores</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-modals.html" class="nav-link {% if 'ui-modals' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Modales & Alertas</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-navbar.html" class="nav-link {% if 'ui-navbar' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Barra de Navegación & Pestañas</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-timeline.html" class="nav-link {% if 'ui-timeline' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Línea de Tiempo</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/ui-ribbons.html" class="nav-link {% if 'ui-ribbons' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Cintas</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+
+          <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-edit"></i>
+              <p>
+                Ref. Sistema
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+
+            <ul class="nav nav-treeview">
+                <li class="nav-item">
+                  <a href="{{ url_for('establemod.index_establecimiento') }}" 
+                    class="nav-link {% if 'establecimiento' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Establecimiento</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('paismod.index_paises') }}" 
+                    class="nav-link {% if 'paises' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>País</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('deparubimod.index_departamento_ubicacion') }}" 
+                    class="nav-link {% if 'departamento-ubicacion' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p class="text-wrap" style="white-space: normal;">Departamentos Ubicación</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('ciudadmod.index_ciudades') }}" 
+                    class="nav-link {% if 'ciudades' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Ciudades</p>
+                  </a>
+                </li>
+                <li class="nav-item">
+                  <a href="{{ url_for('personamod.index_personas') }}" 
+                    class="nav-link {% if 'personas' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Personas</p>
+                  </a>
+                </li>
+                  <li class="nav-item">
+                  <a href="{{ url_for('funcionariomod.index_funcionarios') }}" 
+                    class="nav-link {% if 'funcionario' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Funcionarios</p>
+                  </a>
+                </li>
+               </li>
+
+                  <li class="nav-item">
+                    <a href="{{ url_for('rolesmod.index_roles') }}" 
+                      class="nav-link {% if 'roles' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Roles</p>
+                    </a>
+                  </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('modulosmod.index_modulos') }}" 
+                      class="nav-link {% if 'modulos' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Modulos-Sis</p>
+                    </a>
+                  </li>
+                <li class="nav-item">
+                    <a href="{{ url_for('usuariosmod.index_usuarios') }}" 
+                      class="nav-link {% if 'usuarios' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Usuarios-Sis</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{{ url_for('usuario_roles_bp.index_asignar_roles') }}" 
+                      class="nav-link {% if 'asignar-rol' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Asignar Roles</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                    <a href="{{ url_for('itemsmod.index_items') }}" 
+                      class="nav-link {% if 'items' in segment %} active {% endif %}">
+                      <i class="far fa-circle nav-icon"></i>
+                      <p>Ítems del Módulo</p>
+                    </a>
+                  </li>
+                  <li class="nav-item">
+                  <a href="{{ url_for('permisos_roles_bp.index_asignar_permisos') }}" 
+                    class="nav-link {% if 'permisos' in segment %} active {% endif %}">
+                    <i class="far fa-circle nav-icon"></i>
+                    <p>Permisos por Rol</p>
+                  </a>
+                </li>
+               </ul>
+
+          </li>
+
+          <li class="nav-item has-treeview {% if 'forms-' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'forms-' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-edit"></i>
+              <p>
+                Formularios
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="/forms-general.html" class="nav-link {% if 'forms-general' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Elementos</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/forms-advanced.html" class="nav-link {% if 'forms-advanced' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Elementos Avanzados</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/forms-editors.html" class="nav-link {% if 'forms-editors' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Editores</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/forms-validation.html" class="nav-link {% if 'forms-validation' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Validación</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+          <li class="nav-item has-treeview {% if 'tables-' in segment %} menu-open {% endif %}">
+            <a href="#" class="nav-link {% if 'tables-' in segment %} active {% endif %}">
+              <i class="nav-icon fas fa-table"></i>
+              <p>
+                Tables
+                <i class="fas fa-angle-left right"></i>
+              </p>
+            </a>
+            <ul class="nav nav-treeview">
+              <li class="nav-item">
+                <a href="/tables-simple.html" class="nav-link {% if 'tables-simple' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Tablas Simples</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/tables-data.html" class="nav-link {% if 'tables-data' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Tablas de Datos</p>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a href="/tables-jsgrid.html" class="nav-link {% if 'tables-jsgrid' in segment %} active {% endif %}">
+                  <i class="far fa-circle nav-icon"></i>
+                  <p>Tabla jsGrid</p>
+                </a>
+              </li>
+            </ul>
+          </li>
+        </ul>
+
+      </nav>
+      <!-- /.sidebar-menu -->
+    </div>
+  
+    <!-- /.sidebar -->
+  </aside>
+  
