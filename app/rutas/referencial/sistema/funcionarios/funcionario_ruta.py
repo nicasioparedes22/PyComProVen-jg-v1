@@ -5,7 +5,7 @@ from app.dao.ref_sistema.GerenciaDao import GerenciaDao
 from app.dao.ref_sistema.DepartamentoDao import DepartamentoDao
 from app.dao.ref_sistema.CargoDao import CargoDao
 from app.dao.ref_sistema.PersonaDao import PersonaDao
-from app.dao.ref_sistema.SacursalDao import SacursalDao
+from app.dao.ref_sistema.SucursalDao import SucursalDao
 
 
 
@@ -17,7 +17,7 @@ def index_funcionarios():
     funcDao = FuncionarioDao()
     gerenciaDao = GerenciaDao()
     persoDao = PersonaDao()
-    sucurDao = SacursalDao()
+    sucurDao = SucursalDao()
     dicc_perso = []
     dicc_funcionario = []
     dicc_gerencia = []

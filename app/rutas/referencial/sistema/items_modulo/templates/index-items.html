@@ -146,7 +146,7 @@
     $('.select2').select2({ theme: 'bootstrap4', width: '100%', allowClear: true });
     $('#tablaItems').DataTable({ responsive: true });
 
-    $('.btn-editar').on('click', function () {
+    $(document).on('click', '.btn-editar', function () {
       const item = $(this).data('item');
       $('#edit_id_item').val(item.id_item);
       $('#edit_nombre').val(item.nombre);

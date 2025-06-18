@@ -1,0 +1,238 @@
+{% extends "home/index.html" %}
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Sucursales</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Sucursal
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+                        <table class="table table-bordered table-striped" id="tbl_sucursales">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Establecimiento</th>
+                                    <th>Nombre</th>
+                                    <th>Dirección</th>
+                                    <th>Ciudad</th>
+                                    <th>Teléfono</th>
+                                    <th>Correo</th>
+                                    <th>Activo</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for suc in dicc_sucursal %}
+                                <tr>
+                                    <td>{{ suc.id_sucursal }}</td>
+                                    <td>{{ suc.id_establecimiento }}</td>
+                                    <td>{{ suc.nombre_sucursal }}</td>
+                                    <td>{{ suc.direccion }}</td>
+                                    <td>{{ suc.ciudad }}</td>
+                                    <td>{{ suc.telefono }}</td>
+                                    <td>{{ suc.correo }}</td>
+                                    <td>{{ 'Sí' if suc.activo else 'No' }}</td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary" onclick="editarSucursal('{{ suc | tojson | safe }}')">
+                                            <i class="fas fa-edit"></i> Editar
+                                        </button>
+                                        <button class="btn btn-sm btn-danger" onclick="eliminarSucursal('{{ suc.id_sucursal }}', '{{ suc.nombre_sucursal }}')">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Agregar -->
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <form action="{{ url_for('sucursalmod.agregar_sucursal') }}" method="POST">
+        <div class="modal-header">
+          <h4 class="modal-title">Agregar Sucursal</h4>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+
+          <div class="form-group">
+            <label for="nombre_sucursal">Nombre de la Sucursal</label>
+            <input type="text" class="form-control" id="nombre_sucursal" name="nombre_sucursal" autocomplete="off" required>
+          </div>
+
+          <div class="form-group">
+            <label for="direccion">Dirección</label>
+            <input type="text" class="form-control" id="direccion" name="direccion" autocomplete="off" required>
+          </div>
+
+      <div class="form-group">
+            <label for="id_ciudad" class="form-label">Ciudad</label>
+            <select class="form-control select2" id="id_ciudad" name="selciudad" required>
+                <option selected>...</option>
+
+                    {% for ciudad in dicc_ciudad %}
+                         <option value="{{ ciudad.id_ciudad }}">{{ ciudad.nombre_ciudad }}</option>
+                    {% endfor %}
+                                           
+            </select>
+            
+            </div>
+          
+
+          <div class="form-group">
+            <label for="telefono">Teléfono</label>
+            <input type="text" class="form-control" id="telefono" name="telefono" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="correo">Correo</label>
+            <input type="email" class="form-control" id="correo" name="correo" autocomplete="off">
+          </div>
+
+          <div class="form-group">
+            <label for="activo">Estado</label>
+            <select name="activo" id="activo" class="form-control">
+              <option value="1">Activo</option>
+              <option value="0">Inactivo</option>
+            </select>
+          </div>
+
+        </div>
+        <div class="modal-footer justify-content-between">
+          <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+          <button type="submit" class="btn btn-primary">Guardar</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sucursalmod.editar_sucursal') }}" method="POST">
+                <div class="modal-header">
+                    <h4 class="modal-title">Editar Sucursal</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_sucursal" name="id_sucursal">
+                    <input type="text" id="edit_nombre" name="nombre_sucursal" class="form-control mb-2" placeholder="Nombre" required>
+                    <input type="text" id="edit_direccion" name="direccion" class="form-control mb-2" placeholder="Dirección" required>
+                    <input type="text" id="edit_ciudad" name="ciudad" class="form-control mb-2" placeholder="Ciudad">
+                    <input type="text" id="edit_telefono" name="telefono" class="form-control mb-2" placeholder="Teléfono">
+                    <input type="email" id="edit_correo" name="correo" class="form-control mb-2" placeholder="Correo">
+                    <select name="activo" id="edit_activo" class="form-control">
+                        <option value="1">Activo</option>
+                        <option value="0">Inactivo</option>
+                    </select>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<div class="modal fade" id="modal-eliminar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <form action="{{ url_for('sucursalmod.eliminar_sucursal') }}" method="POST">
+                <div class="modal-header">
+                    <h4 class="modal-title">Eliminar Sucursal</h4>
+                    <button type="button" class="close" data-dismiss="modal">&times;</button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="delete_id_sucursal" name="id_sucursal">
+                    <p>¿Está seguro que desea eliminar la sucursal <span id="delete_nombre_sucursal"></span>?</p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+       const extra_settings_select2 = {
+        theme: 'bootstrap4',
+        placeholder: 'Seleccione una opción',
+        allowClear: true,
+        width: '100%'
+    };
+    function editarSucursal(data) {
+        $('#edit_id_sucursal').val(data.id_sucursal);
+        $('#edit_nombre').val(data.nombre_sucursal);
+        $('#edit_direccion').val(data.direccion);
+        $('#edit_ciudad').val(data.ciudad);
+        $('#edit_telefono').val(data.telefono);
+        $('#edit_correo').val(data.correo);
+        $('#edit_activo').val(data.activo);
+        $('#modal-editar').modal('show');
+    }
+
+    function eliminarSucursal(id, nombre) {
+        $('#delete_id_sucursal').val(id);
+        $('#delete_nombre_sucursal').text(nombre);
+        $('#modal-eliminar').modal('show');
+    }
+
+    $(document).ready(function () {
+        $('#tbl_sucursales').DataTable({
+            responsive: true,
+            autoWidth: false,
+            language: {
+                search: "Buscar:",
+                lengthMenu: "Mostrar _MENU_ registros",
+                info: "Mostrando _START_ a _END_ de _TOTAL_ registros",
+                paginate: {
+                    first: "Primero",
+                    last: "Último",
+                    next: "Siguiente",
+                    previous: "Anterior"
+                },
+                zeroRecords: "No se encontraron resultados",
+            }
+        });
+
+        $('.select2').select2({
+            ...extra_settings_select2,
+            dropdownParent: $('#modal-agregar')
+        });
+  
+
+
+    });
+</script>
+{% endblock %}

@@ -172,3 +172,31 @@ class CiudadDao:
                     cur.close()
                 if con is not None:
                     con.close()
+
+
+    def getCiudadesCombinaDepartamento(self):
+            ''' Obtener las ciudades con su departamento '''
+            ciudadSQL = """
+                   select c.id as id_ciudad, 
+                 concat( ' Depar: ',du.nombre_departamento, ', Ciudad: ',c.descripcion ) as ciudad
+                from ciudades c 
+                inner join departamento_ubicacion du 
+                on du.id = c.id_depar_ubicacion 
+                inner join paises p 
+                on p.id = du.id_pais;
+            """
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(ciudadSQL)
+                lista_ciudad = cur.fetchall()
+                return lista_ciudad
+            except Exception as e:
+                print(f"Error al obtener las ciudades : {e}")
+                return []
+            finally:
+                if cur is not None:
+                    cur.close()
+                if  con is not None:
+                    con.close()

@@ -28,6 +28,7 @@ from app.rutas.referencial.sistema.usuario_roles.usuario_rol_rutas import usuari
 from app.rutas.referencial.sistema.items_modulo.items_modulo_rutas import itemsmod
 from app.rutas.referencial.sistema.permisos_roles.permiso_roles_rutas import permisos_roles_bp
 from app.rutas.referencial.sistema.auth.auth_rutas import  auth
+from app.rutas.referencial.sistema.sucursales.sucursal_ruta import sucursalmod
 
 modulo_sistema = '/referencial/sistema'
 
@@ -47,6 +48,7 @@ app.register_blueprint(usuariosmod,url_prefix=f'{modulo_sistema}')
 app.register_blueprint(usuario_roles_bp, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(itemsmod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(permisos_roles_bp, url_prefix=f'{modulo_sistema}')
+app.register_blueprint(sucursalmod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
 
 @app.before_request
