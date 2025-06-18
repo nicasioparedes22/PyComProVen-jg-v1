@@ -19,13 +19,13 @@
                             <thead>
                                 <tr>
                                     <th>ID</th>
-                                    <th>Establecimiento</th>
-                                    <th>Nombre</th>
+                                    <th>Sucursal</th>
                                     <th>Dirección</th>
                                     <th>Ciudad</th>
                                     <th>Teléfono</th>
                                     <th>Correo</th>
                                     <th>Activo</th>
+                                   <th>Establecimiento</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
@@ -33,16 +33,17 @@
                                 {% for suc in dicc_sucursal %}
                                 <tr>
                                     <td>{{ suc.id_sucursal }}</td>
-                                    <td>{{ suc.id_establecimiento }}</td>
                                     <td>{{ suc.nombre_sucursal }}</td>
                                     <td>{{ suc.direccion }}</td>
                                     <td>{{ suc.ciudad }}</td>
                                     <td>{{ suc.telefono }}</td>
                                     <td>{{ suc.correo }}</td>
                                     <td>{{ 'Sí' if suc.activo else 'No' }}</td>
+                                    <td>{{ suc.nombre_establecimiento }}</td>
                                     <td>
-                                        <button class="btn btn-sm btn-primary" onclick="editarSucursal('{{ suc | tojson | safe }}')">
-                                            <i class="fas fa-edit"></i> Editar
+                                        <button class="btn btn-sm btn-primary btn-editar m-1"
+                                                data-sucursal='{{ suc | tojson }}'>
+                                        <i class="fas fa-edit "></i> Editar
                                         </button>
                                         <button class="btn btn-sm btn-danger" onclick="eliminarSucursal('{{ suc.id_sucursal }}', '{{ suc.nombre_sucursal }}')">
                                             <i class="fas fa-trash"></i> Eliminar
@@ -60,11 +61,10 @@
 </section>
 
 <!-- Modal Agregar -->
-<!-- Modal Agregar -->
 <div class="modal fade" id="modal-agregar">
   <div class="modal-dialog">
     <div class="modal-content">
-      <form action="{{ url_for('sucursalmod.agregar_sucursal') }}" method="POST">
+      <form  id="altaSucursal" action="{{ url_for('sucursalmod.agregar_sucursal') }}" method="POST">
         <div class="modal-header">
           <h4 class="modal-title">Agregar Sucursal</h4>
           <button type="button" class="close" data-dismiss="modal" aria-label="Close">
@@ -75,12 +75,25 @@
 
           <div class="form-group">
             <label for="nombre_sucursal">Nombre de la Sucursal</label>
-            <input type="text" class="form-control" id="nombre_sucursal" name="nombre_sucursal" autocomplete="off" required>
+            <input type="text" class="form-control" id="nombre_sucursal" name="selnombre_sucursal" autocomplete="off" required>
           </div>
+                <div class="form-group">
+            <label for="id_establecimiento" class="form-label">Establecimiento</label>
+            <select class="form-control select2" id="id_establecimiento" name="selestablecimiento" required>
+                <option selected>...</option>
+
+                    {% for estable in dicc_establecimiento %}
+                         <option value="{{ estable.id_establecimiento }}">{{ estable.nombre_establecimiento }}</option>
+                    {% endfor %}
+                                           
+            </select>
+            
+         </div>
+          
 
           <div class="form-group">
             <label for="direccion">Dirección</label>
-            <input type="text" class="form-control" id="direccion" name="direccion" autocomplete="off" required>
+            <input type="text" class="form-control" id="direccion" name="seldireccion" autocomplete="off" required>
           </div>
 
       <div class="form-group">
@@ -94,22 +107,22 @@
                                            
             </select>
             
-            </div>
+         </div>
           
 
           <div class="form-group">
             <label for="telefono">Teléfono</label>
-            <input type="text" class="form-control" id="telefono" name="telefono" autocomplete="off">
+            <input type="text" class="form-control" id="telefono" name="seltelefono" autocomplete="off">
           </div>
 
           <div class="form-group">
             <label for="correo">Correo</label>
-            <input type="email" class="form-control" id="correo" name="correo" autocomplete="off">
+            <input type="email" class="form-control" id="correo" name="selcorreo" autocomplete="off">
           </div>
 
           <div class="form-group">
             <label for="activo">Estado</label>
-            <select name="activo" id="activo" class="form-control">
+            <select name="activo" id="activo" name="selactivo" class="form-control">
               <option value="1">Activo</option>
               <option value="0">Inactivo</option>
             </select>
@@ -118,7 +131,7 @@
         </div>
         <div class="modal-footer justify-content-between">
           <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-          <button type="submit" class="btn btn-primary">Guardar</button>
+          <button type="submit" class="btn btn-primary" form="altaSucursal" >Guardar</button>
         </div>
       </form>
     </div>
@@ -126,40 +139,88 @@
 </div>
 
 <!-- Modal Editar -->
-<div class="modal fade" id="modal-editar">
+
+<!-- Modal Editar -->
+    <div class="modal fade" id="modal-editar">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sucursalmod.editar_sucursal') }}" method="POST">
-                <div class="modal-header">
-                    <h4 class="modal-title">Editar Sucursal</h4>
-                    <button type="button" class="close" data-dismiss="modal">&times;</button>
-                </div>
-                <div class="modal-body">
-                    <input type="hidden" id="edit_id_sucursal" name="id_sucursal">
-                    <input type="text" id="edit_nombre" name="nombre_sucursal" class="form-control mb-2" placeholder="Nombre" required>
-                    <input type="text" id="edit_direccion" name="direccion" class="form-control mb-2" placeholder="Dirección" required>
-                    <input type="text" id="edit_ciudad" name="ciudad" class="form-control mb-2" placeholder="Ciudad">
-                    <input type="text" id="edit_telefono" name="telefono" class="form-control mb-2" placeholder="Teléfono">
-                    <input type="email" id="edit_correo" name="correo" class="form-control mb-2" placeholder="Correo">
-                    <select name="activo" id="edit_activo" class="form-control">
-                        <option value="1">Activo</option>
-                        <option value="0">Inactivo</option>
-                    </select>
-                </div>
-                <div class="modal-footer justify-content-between">
-                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
-                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
-                </div>
-            </form>
+        <form id="editarSucursal" action="{{ url_for('sucursalmod.editar_sucursal') }}" method="POST">
+            <div class="modal-header">
+            <h4 class="modal-title">Editar Sucursal</h4>
+            <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                <span aria-hidden="true">&times;</span>
+            </button>
+            </div>
+            <div class="modal-body">
+
+            <input type="hidden" id="edit_id_sucursal" name="id_sucursal">
+
+            <div class="form-group">
+                <label for="edit_nombre">Nombre de la Sucursal</label>
+                <input type="text" class="form-control" id="edit_nombre" name="sel_edi_nombre_sucursal" autocomplete="off" required>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_establecimiento" class="form-label">Establecimiento</label>
+                <select class="form-control select2" id="edit_establecimiento" name="sel_edi_establecimiento" required>
+                <option selected>...</option>
+                {% for estable in dicc_establecimiento %}
+                    <option value="{{ estable.id_establecimiento }}">{{ estable.nombre_establecimiento }}</option>
+                {% endfor %}
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_direccion">Dirección</label>
+                <input type="text" class="form-control" id="edit_direccion" name="sel_edi_direccion" autocomplete="off" required>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_ciudad" class="form-label">Ciudad</label>
+                <select class="form-control select2" id="edit_ciudad" name="sel_edi_ciudad" required>
+                <option selected>...</option>
+                {% for ciudad in dicc_ciudad %}
+                    <option value="{{ ciudad.id_ciudad }}">{{ ciudad.nombre_ciudad }}</option>
+                {% endfor %}
+                
+                </select>
+            </div>
+
+            <div class="form-group">
+                <label for="edit_telefono">Teléfono</label>
+                <input type="text" class="form-control" id="edit_telefono" name="sel_edi_telefono" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="edit_correo">Correo</label>
+                <input type="email" class="form-control" id="edit_correo" name="sel_edi_correo" autocomplete="off">
+            </div>
+
+            <div class="form-group">
+                <label for="edit_activo">Estado</label>
+                <select name="sel_edi_activo" id="edit_activo" class="form-control">
+                <option value="1">Activo</option>
+                <option value="0">Inactivo</option>
+                </select>
+            </div>
+
+            </div>
+            <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+            <button type="submit" class="btn btn-primary" form="editarSucursal">Guardar cambios</button>
+            </div>
+        </form>
         </div>
     </div>
-</div>
+    </div>
+
+
 
 <!-- Modal Eliminar -->
 <div class="modal fade" id="modal-eliminar">
     <div class="modal-dialog">
         <div class="modal-content">
-            <form action="{{ url_for('sucursalmod.eliminar_sucursal') }}" method="POST">
+            <form id="eliminarSucursal" action="{{ url_for('sucursalmod.eliminar_sucursal') }}" method="POST">
                 <div class="modal-header">
                     <h4 class="modal-title">Eliminar Sucursal</h4>
                     <button type="button" class="close" data-dismiss="modal">&times;</button>
@@ -170,7 +231,7 @@
                 </div>
                 <div class="modal-footer justify-content-between">
                     <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                    <button type="submit" form="eliminarSucursal" class="btn btn-danger">Eliminar</button>
                 </div>
             </form>
         </div>
@@ -191,16 +252,25 @@
         allowClear: true,
         width: '100%'
     };
+
     function editarSucursal(data) {
+        console.log(data);
         $('#edit_id_sucursal').val(data.id_sucursal);
         $('#edit_nombre').val(data.nombre_sucursal);
         $('#edit_direccion').val(data.direccion);
-        $('#edit_ciudad').val(data.ciudad);
         $('#edit_telefono').val(data.telefono);
         $('#edit_correo').val(data.correo);
-        $('#edit_activo').val(data.activo);
+        $('#edit_activo').val(data.activo ? '1' : '0'); // Convertir booleano a string
         $('#modal-editar').modal('show');
+
+            // Solo ejecutar seteo de valores cuando el modal esté visible
+        $('#modal-editar').one('shown.bs.modal', function () {
+            $('#edit_establecimiento').val(data.id_establecimiento).trigger('change'); // Nuevo
+            $('#edit_ciudad').val(data.ciudad_id).trigger('change'); // Actualizado
+
+            });
     }
+
 
     function eliminarSucursal(id, nombre) {
         $('#delete_id_sucursal').val(id);
@@ -230,7 +300,120 @@
             ...extra_settings_select2,
             dropdownParent: $('#modal-agregar')
         });
+        $('.select2').select2({
+            ...extra_settings_select2,
+            dropdownParent: $('#modal-editar')
+        });
+
+
+
+        // Validación de formularios
+        const validarFomulario = (formId) => {
+            const error = []
+
+            if(formId === 'altaSucursal') {
+                const nombre = $('#nombre_sucursal').val();
+                const direccion = $('#direccion').val();
+                const ciudad = $('#id_ciudad').val();
+                const telefono = $('#telefono').val();
+                const correo = $('#correo').val();
+                const activo = $('#activo').val();
+                const establecimiento = $('#selestablecimiento').val();
+
+
+                if(nombre.trim() === '') {
+                    error.push('El nombre de la sucursal es obligatorio.');
+                }
+                if(direccion.trim() === '') {
+                    error.push('La dirección es obligatoria.');
+                }
+                if(ciudad === '' || ciudad === null) {
+                    error.push('Debe seleccionar una ciudad.');
+                }
+                if(telefono.trim() === '') {
+                    error.push('El teléfono es obligatorio.');
+                }
+                if(correo.trim() === '') {
+                    error.push('El correo es obligatorio.');
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+                    error.push('El correo electrónico no es válido.');
+                }
+                if(activo !== '1' && activo !== '0') {
+                    error.push('El estado debe ser Activo o Inactivo.');
+                }
+                if(establecimiento === '' || establecimiento === null) {
+                    error.push('Debe seleccionar un establecimiento.');
+                }
+            } else if(formId === 'editarSucursal') {
+                const nombre = $('#edit_nombre').val();
+                const direccion = $('#edit_direccion').val();
+                const ciudad = $('#edit_ciudad').val();
+                const telefono = $('#edit_telefono').val();
+                const correo = $('#edit_correo').val();
+                const activo = $('#edit_activo').val();
+                const establecimiento = $('#edit_establecimiento').val();
+
+                if(nombre.trim() === '') {
+                    error.push('El nombre de la sucursal es obligatorio.');
+                }
+                if(direccion.trim() === '') {
+                    error.push('La dirección es obligatoria.');
+                }
+                if(ciudad === '' || ciudad === null) {
+                    error.push('Debe seleccionar una ciudad.');
+                }
+                if(telefono.trim() === '') {
+                    error.push('El teléfono es obligatorio.');
+                }
+                if(correo.trim() === '') {
+                    error.push('El correo es obligatorio.');
+                } else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) {
+                    error.push('El correo electrónico no es válido.');
+                }
+                if(activo !== '1' && activo !== '0') {
+                    error.push('El estado debe ser Activo o Inactivo.');
+                }
+                if(establecimiento === '' || establecimiento === null) {
+                    error.push('Debe seleccionar un establecimiento.');
+                }
+            }
+
+
+            if(error.length > 0) {
+                alert(error.join('\n'));
+                return false;
+            }
+            return true;
+
+
+        }
+
+
+    
+
   
+        // alta Sucursal
+        $('#altaSucursal').on('submit', function (event) {
+            if(!validarFormulario('altaSucursal')) {
+                event.preventDefault();
+            }
+
+        });
+        // Editar Sucursal
+        $('#editarSucursal').on('submit', function (event) {
+            if(!validarFormulario('editarSucursal')) {
+                event.preventDefault();
+            }
+        });
+
+
+        // Editar Sucursal
+        $(document).on('click', '.btn-editar', function () {
+            const sucursalData = $(this).data('sucursal');
+            editarSucursal(sucursalData);
+        });
+
+
 
 
     });
