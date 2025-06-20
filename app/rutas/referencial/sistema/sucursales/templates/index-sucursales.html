@@ -7,6 +7,7 @@
                 <div class="card card-primary">
                     <div class="card-header">
                         <h3 class="card-title">Lista de Sucursales</h3>
+                        
                         <div class="card-tools">
                             <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
                                 <i class="fas fa-plus"></i> Agregar Sucursal
@@ -20,6 +21,7 @@
                                 <tr>
                                     <th>ID</th>
                                     <th>Sucursal</th>
+                                    <th>Punto Expedición</th>
                                     <th>Dirección</th>
                                     <th>Ciudad</th>
                                     <th>Teléfono</th>
@@ -34,6 +36,7 @@
                                 <tr>
                                     <td>{{ suc.id_sucursal }}</td>
                                     <td>{{ suc.nombre_sucursal }}</td>
+                                    <td>{{ suc.punto_expedicion }}</td>
                                     <td>{{ suc.direccion }}</td>
                                     <td>{{ suc.ciudad }}</td>
                                     <td>{{ suc.telefono }}</td>
@@ -76,6 +79,11 @@
           <div class="form-group">
             <label for="nombre_sucursal">Nombre de la Sucursal</label>
             <input type="text" class="form-control" id="nombre_sucursal" name="selnombre_sucursal" autocomplete="off" required>
+          </div>
+          
+          <div class="form-group">
+            <label for="punto_expedicion">Punto Expedicion</label>
+            <input type="text" class="form-control" id="punto_expedicion"     pattern="\d{3}" name="selpunto_expedicion" autocomplete="off" required>
           </div>
                 <div class="form-group">
             <label for="id_establecimiento" class="form-label">Establecimiento</label>
@@ -159,6 +167,11 @@
                 <label for="edit_nombre">Nombre de la Sucursal</label>
                 <input type="text" class="form-control" id="edit_nombre" name="sel_edi_nombre_sucursal" autocomplete="off" required>
             </div>
+                 
+          <div class="form-group">
+            <label for="edit_punto_expedicion">Punto Expedicion</label>
+            <input type="text" class="form-control" id="edit_punto_expedicion"     pattern="\d{3}" name="sel_edi_punto_expedicion" autocomplete="off" required>
+          </div>
 
             <div class="form-group">
                 <label for="edit_establecimiento" class="form-label">Establecimiento</label>
@@ -256,6 +269,7 @@
     function editarSucursal(data) {
         console.log(data);
         $('#edit_id_sucursal').val(data.id_sucursal);
+        $('#edit_punto_expedicion').val(data.punto_expedicion);
         $('#edit_nombre').val(data.nombre_sucursal);
         $('#edit_direccion').val(data.direccion);
         $('#edit_telefono').val(data.telefono);
@@ -296,15 +310,15 @@
             }
         });
 
-        $('.select2').select2({
-            ...extra_settings_select2,
-            dropdownParent: $('#modal-agregar')
-        });
-        $('.select2').select2({
-            ...extra_settings_select2,
-            dropdownParent: $('#modal-editar')
-        });
+   $('#modal-agregar .select2').select2({
+        ...extra_settings_select2,
+        dropdownParent: $('#modal-agregar')
+    });
 
+    $('#modal-editar .select2').select2({
+        ...extra_settings_select2,
+        dropdownParent: $('#modal-editar')
+    });
 
 
         // Validación de formularios
@@ -319,6 +333,7 @@
                 const correo = $('#correo').val();
                 const activo = $('#activo').val();
                 const establecimiento = $('#selestablecimiento').val();
+                const puntoExpedicion = $('#punto_expedicion').val();
 
 
                 if(nombre.trim() === '') {
@@ -344,8 +359,14 @@
                 if(establecimiento === '' || establecimiento === null) {
                     error.push('Debe seleccionar un establecimiento.');
                 }
+                if (puntoExpedicion.trim() === '') {
+                    error.push('El punto de expedición es obligatorio.');
+                } else if (!/^\d{3}$/.test(puntoExpedicion)) {
+                    error.push('El punto de expedición debe contener exactamente 3 dígitos.');
+                }
             } else if(formId === 'editarSucursal') {
                 const nombre = $('#edit_nombre').val();
+                const puntoExpedicion = $('#edit_punto_expedicion').val();
                 const direccion = $('#edit_direccion').val();
                 const ciudad = $('#edit_ciudad').val();
                 const telefono = $('#edit_telefono').val();
@@ -353,6 +374,7 @@
                 const activo = $('#edit_activo').val();
                 const establecimiento = $('#edit_establecimiento').val();
 
+
                 if(nombre.trim() === '') {
                     error.push('El nombre de la sucursal es obligatorio.');
                 }
@@ -375,6 +397,11 @@
                 }
                 if(establecimiento === '' || establecimiento === null) {
                     error.push('Debe seleccionar un establecimiento.');
+                }
+                if (puntoExpedicion.trim() === '') {
+                    error.push('El punto de expedición es obligatorio.');
+                } else if (!/^\d{3}$/.test(puntoExpedicion)) {
+                    error.push('El punto de expedición debe contener exactamente 3 dígitos.');
                 }
             }
 

@@ -27,7 +27,8 @@ class SucursalDao:
                 correo,
                 activo,
                 e.nombre_establecimiento,
-                su.ciudad_id
+                su.ciudad_id,
+                punto_expedicion
                 FROM public.sucursales su
                 join ciudades c on c.id = su.ciudad_id
                 join departamento_ubicacion du on du.id = c.id_depar_ubicacion
@@ -47,23 +48,23 @@ class SucursalDao:
             if con is not None:
                 con.close()
 
-    def insert_sucursal(self,id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo):
-        sucurSQL_check = "SELECT id_sucursal FROM sucursales WHERE nombre_sucursal = %s AND direccion = %s"
+    def insert_sucursal(self,id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, punto_expedicion):
+        sucurSQL_check = "SELECT id_sucursal FROM sucursales WHERE nombre_sucursal = %s AND direccion = %s  AND punto_expedicion = %s"
         sucurSQL = """INSERT INTO public.sucursales
-        (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, activo)
-        VALUES(%s, %s, %s, %s, %s, %s, true) RETURNING id_sucursal;"""
+        (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, activo, punto_expedicion)
+        VALUES(%s, %s, %s, %s, %s, %s, true, %s) RETURNING id_sucursal;"""
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
         try:
             # Verificar si ya existe la sucursal con el mismo nombre y dirección
-            cur.execute(sucurSQL_check, (nombre_sucursal, direccion,))
+            cur.execute(sucurSQL_check, (nombre_sucursal, direccion,punto_expedicion,))
             existe = cur.fetchone()
             if existe:
                 return False
             
             # Insertar nueva sucursal
-            cur.execute(sucurSQL, (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo,))
+            cur.execute(sucurSQL, (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo,punto_expedicion,))
             id_sucursal = cur.fetchone()[0]
             con.commit()
             return id_sucursal
@@ -77,16 +78,25 @@ class SucursalDao:
                 con.close()
 
 
-    def update_sucursal(self, id_sucursal, id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo):
+    def update_sucursal(self, id_sucursal, id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, punto_expedicion):
+        # Verificar si la sucursal ya existe con el mismo nombre y dirección
+            sucurSQL_check = "SELECT id_sucursal FROM sucursales WHERE nombre_sucursal = %s AND direccion = %s AND punto_expedicion = %s AND id_sucursal != %s"
+            
+           
             updateSQL = """UPDATE public.sucursales
             SET id_establecimiento = %s, nombre_sucursal = %s, direccion = %s,
-                ciudad_id = %s, telefono = %s, correo = %s
+                ciudad_id = %s, telefono = %s, correo = %s,  punto_expedicion = %s
             WHERE id_sucursal = %s;"""
             conexion = Conexion()
             con = conexion.getConexion()
             cur = con.cursor()
             try:
-                cur.execute(updateSQL, (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, id_sucursal,))
+                # Verificar si ya existe la sucursal con el mismo nombre y dirección
+                cur.execute(sucurSQL_check, (nombre_sucursal, direccion, punto_expedicion, id_sucursal,))
+                existe = cur.fetchone()
+                if existe:
+                    return False
+                cur.execute(updateSQL, (id_establecimiento, nombre_sucursal, direccion, ciudad_id, telefono, correo, punto_expedicion, id_sucursal,))
                 con.commit()
                 return True
             except Exception as e:

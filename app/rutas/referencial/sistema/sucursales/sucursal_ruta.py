@@ -29,7 +29,8 @@ def index_sucursales():
                 'correo': item[6],
                 'activo': item[7],
                 'nombre_establecimiento': item[8],
-                'ciudad_id': item[9]
+                'ciudad_id': item[9],
+                'punto_expedicion': item[10]
             })
         for item in listar_establecimientos:
             diccionario_establecimientos.append({
@@ -70,9 +71,10 @@ def agregar_sucursal():
         ciudad = request.form.get('selciudad')
         telefono = request.form.get('seltelefono')
         correo = request.form.get('selcorreo')
+        punto_expedicion = request.form.get('selpunto_expedicion')
 
         sucursal_dao = SucursalDao()
-        id_sucursal = sucursal_dao.insert_sucursal(id_establecimiento, nombre_sucursal, direccion, ciudad, telefono, correo)
+        id_sucursal = sucursal_dao.insert_sucursal(id_establecimiento, nombre_sucursal, direccion, ciudad, telefono, correo,punto_expedicion)
         if  id_sucursal:
             flash('Sucursal agregada exitosamente', 'success')
         else:
@@ -90,6 +92,7 @@ def editar_sucursal():
     try:
         id_sucursal = request.form.get('id_sucursal')
         id_establecimiento = request.form.get('sel_edi_establecimiento')
+        punto_expedicion = request.form.get('sel_edi_punto_expedicion')
         nombre_sucursal = request.form.get('sel_edi_nombre_sucursal')
         direccion = request.form.get('sel_edi_direccion')
         ciudad = request.form.get('sel_edi_ciudad')
@@ -98,7 +101,7 @@ def editar_sucursal():
         activo = request.form.get('sel_edi_activo')
 
         sucursal_dao = SucursalDao()
-        if sucursal_dao.update_sucursal(id_sucursal, id_establecimiento, nombre_sucursal, direccion, ciudad, telefono, correo):
+        if sucursal_dao.update_sucursal(id_sucursal, id_establecimiento, nombre_sucursal, direccion, ciudad, telefono, correo, punto_expedicion):
             flash('Sucursal editada exitosamente', 'success')
         else:
             flash('Error al editar la sucursal', 'error')
