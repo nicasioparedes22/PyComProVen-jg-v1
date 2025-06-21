@@ -30,8 +30,14 @@ from app.rutas.referencial.sistema.permisos_roles.permiso_roles_rutas import per
 from app.rutas.referencial.sistema.auth.auth_rutas import  auth
 from app.rutas.referencial.sistema.sucursales.sucursal_ruta import sucursalmod
 
+
+
 modulo_sistema = '/referencial/sistema'
 
+#referenciales de compras 
+from app.rutas.referencial.ref_compras.unidad_medida.unidad_medida_ruta import unidadmod
+modulo_compras = '/referencial/ref_compras'
+#registrar el blueprint de unidad de medida
 
 #inicio 
 app.register_blueprint(iniciomod, url_prefix=f'/')
@@ -50,6 +56,8 @@ app.register_blueprint(itemsmod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(permisos_roles_bp, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(sucursalmod, url_prefix=f'{modulo_sistema}')
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
+#registrar el blueprint de unidad de medida
+app.register_blueprint(unidadmod, url_prefix=f'{modulo_compras}')
 
 @app.before_request
 def verificar_login_global():
