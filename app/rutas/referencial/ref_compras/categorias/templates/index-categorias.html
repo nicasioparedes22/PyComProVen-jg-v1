@@ -1,0 +1,110 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Categorias</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Categoria
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+                        <table class="table table-bordered table-striped" id="tbl">
+                            <thead>
+                                <tr>
+                                    <th>Id</th>
+                                    <th>Descripcion</th>
+                                    <th>Abreviatura</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for categoria in dicc_cate %}
+                                <tr>
+                                    <td>{{ categoria.id_cate }}</td>
+                                    <td>{{ categoria.descripcion }}</td>
+                                    <td>{{ categoria.abreviatura }}</td>
+                                    <td>
+                                        <button type="button" class="btn btn-sm btn-primary" onclick="edutarTipoInsumo('{{ categoria.id_cate }}', '{{ categoria.descripcion }}', '{{ categoria.abreviatura }}')">
+                                            <i class="fas fa-edit"></i> Editar
+                                        </button>
+                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarTipoInsumo('{{ categoria.id_cate }}', '{{ categoria.descripcion }}')">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                            </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+
+  
+    $(function() {
+        // Inicializar DataTable
+        $('#tbl').DataTable({
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "lengthMenu": "Mostrar _MENU_ registros por página",
+                "zeroRecords": "No se encontraron resultados",
+                "info": "Mostrando página _PAGE_ de _PAGES_",
+                "infoEmpty": "No hay registros disponibles",
+                "infoFiltered": "(filtrado de _MAX_ registros totales)",
+                "search": "Buscar:",
+                "paginate": {
+                    "first": "Primero",
+                    "last": "Último",
+                    "next": "Siguiente",
+                    "previous": "Anterior"
+                }
+            }
+        });
+
+        // Inicializar Select2 para el modal de agregar al mostrarse
+        $('#modal-agregar').on('shown.bs.modal', function() {
+            $('select[name="selpais"]').select2(extra_settings_select2);
+        });
+
+
+
+    });
+
+    
+    function edutarTipoInsumo(id_unidad, descripcion, abreviacion) {
+    
+
+        $('#modal-editar-ciudades').modal('show');
+    }
+
+    function eliminarTipoInsumo(id_unidad, descripcion) {
+       
+
+        $('#modal-eliminar').modal('show');
+
+    }
+</script>
+{% endblock %}

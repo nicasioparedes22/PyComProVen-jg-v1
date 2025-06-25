@@ -78,118 +78,117 @@
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
 <script>
-  const tabla = $('#tablaPermisos');
+ 
 
-  $(function () {
-    $('#id_rol').select2({ theme: 'bootstrap4', width: '100%' });
+const tabla = $('#tablaPermisos');
+const permisosMarcados = {};
 
-    tabla.DataTable({
-      responsive: true,
-      autoWidth: false,
-      scrollX: false,
-      language: {
-        lengthMenu: "Mostrar _MENU_ registros por página",
-        zeroRecords: "No se encontraron resultados",
-        info: "Mostrando página _PAGE_ de _PAGES_",
-        infoEmpty: "No hay registros disponibles",
-        infoFiltered: "(filtrado de _MAX_ registros totales)",
-        search: "Buscar:",
-        paginate: {
-          first: "Primero",
-          last: "Último",
-          next: "Siguiente",
-          previous: "Anterior"
-        }
+// Precarga permisos actuales (por si ya hay asignados en el backend)
+{% for item in items %}
+  permisosMarcados["{{ item.id_item }}"] = {
+    ver: {{ 'true' if permisos_asignados.get(item.id_item, {}).get('ver') else 'false' }},
+    crear: {{ 'true' if permisos_asignados.get(item.id_item, {}).get('crear') else 'false' }},
+    editar: {{ 'true' if permisos_asignados.get(item.id_item, {}).get('editar') else 'false' }},
+    eliminar: {{ 'true' if permisos_asignados.get(item.id_item, {}).get('eliminar') else 'false' }}
+  };
+{% endfor %}
+
+$(function () {
+  $('#id_rol').select2({ theme: 'bootstrap4', width: '100%' });
+
+  tabla.DataTable({
+    responsive: true,
+    autoWidth: false,
+    scrollX: false,
+    language: {
+      lengthMenu: "Mostrar _MENU_ registros por página",
+      zeroRecords: "No se encontraron resultados",
+      info: "Mostrando página _PAGE_ de _PAGES_",
+      infoEmpty: "No hay registros disponibles",
+      infoFiltered: "(filtrado de _MAX_ registros totales)",
+      search: "Buscar:",
+      paginate: {
+        first: "Primero",
+        last: "Último",
+        next: "Siguiente",
+        previous: "Anterior"
       }
+    }
+  });
+
+  // Marcar todos los permisos de todos los ítems (en todas las páginas)
+  $('#marcarTodoGeneral').on('change', function() {
+    const checked = $(this).is(':checked');
+    idsTodosLosItems.forEach(id => {
+      permisosMarcados[id] = {
+        ver: checked,
+        crear: checked,
+        editar: checked,
+        eliminar: checked
+      };
     });
+    // Marcar los visibles (DOM actual)
+    tabla.find('input[type="checkbox"]').prop('checked', checked);
+  });
 
-    $('#id_rol').on('change', function () {
-      const rolId = $(this).val();
-      if (!rolId) return;
+  // Marcar todos los permisos de una fila
+  tabla.on('change', '.check-all-row', function () {
+    const idItem = $(this).data('id');
+    const checked = $(this).is(':checked');
+    permisosMarcados[idItem] = permisosMarcados[idItem] || {};
+    ['ver', 'crear', 'editar', 'eliminar'].forEach(permiso => {
+      permisosMarcados[idItem][permiso] = checked;
+      $(`input[name="permisos[${idItem}][${permiso}]"]`).prop('checked', checked);
+    });
+  });
 
-      if ($.fn.DataTable.isDataTable('#tablaPermisos')) {
-        tabla.DataTable().destroy();
-      }
+  // Marcar/desmarcar un permiso individual de un ítem
+  tabla.on('change', 'input[type="checkbox"]', function () {
+    const name = $(this).attr('name');
+    if (!name || !name.includes('permisos[')) return;
 
-      tabla.find('tbody').empty();
+    const idItem = name.split('[')[1].split(']')[0];
+    const permiso = name.split('][')[1].replace(']', '');
+    const checked = $(this).is(':checked');
 
-      fetch(`/referencial/sistema/permisos-rol/${rolId}`)
-        .then(resp => resp.json())
-        .then(data => {
-          if (!data.items || data.items.length === 0) {
-            tabla.find('tbody').append(`<tr><td colspan="8" class="text-center text-muted">Sin ítems para este rol</td></tr>`);
-          } else {
-            data.items.forEach((item, index) => {
-              const allChecked = item.puede_ver && item.puede_crear && item.puede_editar && item.puede_eliminar;
-              const row = `
-                <tr class="text-center align-middle">
-                  <td>${index + 1}</td>
-                  <td class="text-left small text-truncate">${item.nombre}</td>
-                  <td class="small text-truncate">${item.url || '-'}</td>
-                  <td><input type="checkbox" class="check-all-row" data-id="${item.id_item}" ${allChecked ? 'checked' : ''}></td>
-                  <td><input type="checkbox" name="permisos[${item.id_item}][ver]" ${item.puede_ver ? 'checked' : ''}></td>
-                  <td><input type="checkbox" name="permisos[${item.id_item}][crear]" ${item.puede_crear ? 'checked' : ''}></td>
-                  <td><input type="checkbox" name="permisos[${item.id_item}][editar]" ${item.puede_editar ? 'checked' : ''}></td>
-                  <td><input type="checkbox" name="permisos[${item.id_item}][eliminar]" ${item.puede_eliminar ? 'checked' : ''}></td>
-                </tr>
-              `;
-              tabla.find('tbody').append(row);
-            });
-          }
+    permisosMarcados[idItem] = permisosMarcados[idItem] || {};
+    permisosMarcados[idItem][permiso] = checked;
 
-          tabla.DataTable({
-            responsive: true,
-            autoWidth: false,
-            scrollX: false,
-            language: {
-              lengthMenu: "Mostrar _MENU_ registros por página",
-              zeroRecords: "No se encontraron resultados",
-              info: "Mostrando página _PAGE_ de _PAGES_",
-              infoEmpty: "No hay registros disponibles",
-              infoFiltered: "(filtrado de _MAX_ registros totales)",
-              search: "Buscar:",
-              paginate: {
-                first: "Primero",
-                last: "Último",
-                next: "Siguiente",
-                previous: "Anterior"
-              }
-            }
-          });
-        })
-        .catch(err => {
-          console.error(' Error al cargar permisos:', err);
-          alert('No se pudo cargar los permisos.');
+    // Sincronizar el "Todo" de la fila
+    const all = ['ver', 'crear', 'editar', 'eliminar'].every(p =>
+      permisosMarcados[idItem][p] === true
+    );
+    $(`.check-all-row[data-id="${idItem}"]`).prop('checked', all);
+  });
+
+  // Sincronizar los checks al cambiar de página (redibujo DataTables)
+  tabla.on('draw.dt', function () {
+    idsTodosLosItems.forEach(id => {
+      if (permisosMarcados[id]) {
+        ['ver', 'crear', 'editar', 'eliminar'].forEach(permiso => {
+          $(`input[name="permisos[${id}][${permiso}]"]`).prop('checked', permisosMarcados[id][permiso]);
         });
-    });
-
-    tabla.on('change', '.check-all-row', function () {
-      const idItem = $(this).data('id');
-      const checked = $(this).is(':checked');
-      $(`input[name="permisos[${idItem}][ver]"]`).prop('checked', checked);
-      $(`input[name="permisos[${idItem}][crear]"]`).prop('checked', checked);
-      $(`input[name="permisos[${idItem}][editar]"]`).prop('checked', checked);
-      $(`input[name="permisos[${idItem}][eliminar]"]`).prop('checked', checked);
-    });
-
-    tabla.on('change', 'input[type="checkbox"]', function () {
-      const name = $(this).attr('name');
-      if (!name || !name.includes('permisos[')) return;
-
-      const idItem = name.split('[')[1].split(']')[0];
-      const all = ['ver', 'crear', 'editar', 'eliminar'].every(p => {
-        return $(`input[name="permisos[${idItem}][${p}]"]`).is(':checked');
-      });
-
-      $(`.check-all-row[data-id="${idItem}"]`).prop('checked', all);
-    });
-
-    $('#formPermisos').on('submit', function () {
-      if (!$('#id_rol').val()) {
-        alert('Seleccione un rol antes de guardar.');
-        return false;
+        // "Todo" de la fila
+        const all = ['ver', 'crear', 'editar', 'eliminar'].every(p => permisosMarcados[id][p]);
+        $(`.check-all-row[data-id="${id}"]`).prop('checked', all);
       }
     });
   });
+
+  // Antes de enviar el formulario, crea inputs ocultos para TODOS los permisos marcados
+  $('#formPermisos').on('submit', function (e) {
+    $(this).find('input[type="hidden"].permiso-hidden').remove();
+    Object.entries(permisosMarcados).forEach(([idItem, permisos]) => {
+      Object.entries(permisos).forEach(([permiso, checked]) => {
+        if (checked) {
+          $(this).append(`<input type="hidden" class="permiso-hidden" name="permisos[${idItem}][${permiso}]" value="on">`);
+        }
+      });
+    });
+  });
+});
 </script>
+
+
+
 {% endblock %}
