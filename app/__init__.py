@@ -34,6 +34,7 @@ from app.rutas.referencial.ref_compras.tipo_insumos.tipo_insumos_ruta import tip
 from app.rutas.referencial.ref_compras.categorias.categoria_rutas import categoria_mod
 from app.rutas.referencial.ref_compras.marcas.marcas_ruta import marca_mod
 from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto_mod
+from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
 
 modulo_sistema = '/referencial/sistema'
 modulo_compras = '/referencial/ref_compras'
@@ -66,6 +67,7 @@ app.register_blueprint(tipo_insumo_mod, url_prefix=f'{modulo_compras}' )
 app.register_blueprint(categoria_mod, url_prefix=f'{modulo_compras}')
 app.register_blueprint(marca_mod, url_prefix=f'{modulo_compras}')
 app.register_blueprint(impuesto_mod, url_prefix=f'{modulo_compras}')
+app.register_blueprint(items_insu_pro_pt, url_prefix=f'{modulo_compras}')
 
 @app.before_request
 def verificar_login_global():
