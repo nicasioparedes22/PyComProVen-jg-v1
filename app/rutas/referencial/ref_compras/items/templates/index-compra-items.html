@@ -1,0 +1,154 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-md-12">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Lista de Items</h3>
+            <div class="card-tools">
+  
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                onclick="window.location.href='{{ url_for('items_insu_pro_pt.alta_items') }}';">
+                <i class="fas fa-plus"></i> Agregar Item
+              </button>
+            </div>
+          </div>
+          <div class="card-body">
+            {% include 'includes/flash_messages.html' %}
+            <table class="table table-bordered table-striped" id="tbl-items">
+              <thead>
+                <tr>
+                  <th>Código</th>
+                  <th>Descripción</th>
+                  <th>Código de Barras</th>
+                  <th>Stock Mínimo</th>
+                  <th>Stock Máximo</th>
+                  <th>Fecha Vencimiento</th>
+                  <th>Tipo Insumo</th>
+                  <th>Unidad Medida</th>
+                  <th>Categoría</th>
+                  <th>Marca</th>
+                  <th>Estado</th>
+                  <th>Costo</th>
+                  <th>Impuesto</th>
+                  <th>Observaciones</th>
+                  <th>Fecha Alta</th>
+                  <th>Acciones</th>
+                </tr>
+              </thead>
+              <tbody>
+                {% for item in diccionario_items %}
+                <tr>
+                  <td>{{ item.codigo_item }}</td>
+                  <td>{{ item.descripcion }}</td>
+                  <td>{{ item.codigo_de_barras }}</td>
+                  <td>{{ item.stock_minimo }}</td>
+                  <td>{{ item.stock_maximo }}</td>
+                  <td>{{ item.fecha_vecimiento }}</td>
+                  <td>{{ item.tipo_insumo  }}</td>
+                  <td>{{ item.unidad_medida }}</td>
+                  <td>{{ item.categoria }}</td>
+                  <td>{{ item.marca }}</td>
+                  <td>{{ item.estado }}</td>
+                  <td>{{ item.costo }}</td>
+                  <td>{{ item.impuesto_descripcion }}</td>
+                  <td>{{ item.observaciones }}</td>
+                  <td>{{ item.fecha_alta }}</td>
+                  <td>
+                    <button type="button" class="btn btn-sm btn-primary"
+                      onclick="editarItem(
+                        '{{ item.codigo_item }}',
+                        '{{ item.descripcion|e }}',
+                        '{{ item.costo }}',
+                        '{{ item.codigo_de_barras }}',
+                        '{{ item.stock_minimo }}',
+                        '{{ item.stock_maximo }}',
+                        '{{ item.fecha_vecimiento }}',
+                        '{{ item.tipo_insumo }}',
+                        '{{ item.unidad_medida }}',
+                        '{{ item.impuesto_descripcion }}',
+                        '{{ item.categoria }}',
+                        '{{ item.marca }}',
+                        '{{ item.estado }}',
+                        '{{ item.observaciones|e }}'
+                      )">
+                      <i class="fas fa-edit"></i> Editar
+                    </button>
+                    <button type="button" class="btn btn-sm btn-danger"
+                      onclick="eliminarItem('{{ item.codigo_item }}', '{{ item.descripcion|e }}')">
+                      <i class="fas fa-trash"></i> Eliminar
+                    </button>
+                  </td>
+                </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+  $(function() {
+    $('#tbl-items').DataTable({
+      responsive: true,
+      autoWidth: false,
+      language: {
+        lengthMenu: "Mostrar _MENU_ registros por página",
+        zeroRecords: "No se encontraron resultados",
+        info: "Mostrando página _PAGE_ de _PAGES_",
+        infoEmpty: "No hay registros disponibles",
+        infoFiltered: "(filtrado de _MAX_ registros totales)",
+        search: "Buscar:",
+        paginate: {
+          first: "Primero",
+          last: "Último",
+          next: "Siguiente",
+          previous: "Anterior"
+        }
+      }
+    });
+  });
+
+  function editarItem(codigo, descripcion, costo, barras, min, max, venc, tipo, unidad, impuesto, categoria, marca, estado, obs) {
+    // Asigna valores en el formulario de edición
+    $('#edit_codigo_item').val(codigo);
+    $('#edit_descripcion').val(descripcion);
+    $('#edit_costo').val(costo);
+    $('#edit_codigo_de_barras').val(barras);
+    $('#edit_stock_minimo').val(min);
+    $('#edit_stock_maximo').val(max);
+    $('#edit_fecha_vecimiento').val(venc);
+    $('#edit_id_tipo_insumo').val(tipo).trigger('change');
+    $('#edit_id_unidad_medida').val(unidad).trigger('change');
+    $('#edit_id_impuesto').val(impuesto).trigger('change');
+    $('#edit_id_categoria').val(categoria).trigger('change');
+    $('#edit_id_marca').val(marca).trigger('change');
+    $('#edit_id_estado').val(estado).trigger('change');
+    $('#edit_observaciones').val(obs);
+    $('#modal-editar-item').modal('show');
+  }
+
+  function eliminarItem(codigo, descripcion) {
+    $('#delete_codigo_item').val(codigo);
+    $('#delete_descripcion_item').text(descripcion);
+    $('#modal-eliminar-item').modal('show');
+  }
+</script>
+{% endblock %}
