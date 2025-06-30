@@ -42,7 +42,58 @@ class ItemDao:
                 cur.close()
             if con is not None:
                 con.close()
-  
+
+    def getItemsById(self,codigo_item):
+            '''obtener isnumo'''
+            sqlItems = '''
+            SELECT
+                    i.codigo_item,
+                    i.descripcion,
+                    i.costo,
+                    i.codigo_de_barra  as codigo_de_barras,
+                    i.stock_minimo,
+                    i.stock_maximo,
+                    i.fecha_vecimiento,
+                    i.id_tipo_insumo,
+                    ti.descripcion as tipo_insumo,
+                    i.id_unidad_medida,
+                    um.descripcion as unidad_medida,
+                    i.id_impuesto,
+                    im.descripcion as impuesto,
+                    im.porcentaje,
+                    i.id_categoria,
+                    ca.descripcion as categoria,
+                    i.id_marca,
+                    ma.descripcion  as marca,
+                    i.id_estado,
+                    es.descripcion as estado ,
+                    i.observaciones,
+                    i.fecha_alta
+                FROM
+                    items i
+                LEFT JOIN tipo_insumo ti ON ti.id = i.id_tipo_insumo
+                LEFT JOIN unidad_medida um ON um.id = i.id_unidad_medida
+                LEFT JOIN impuestos  im ON im.id = i.id_impuesto
+                LEFT JOIN categorias  ca ON ca.id = i.id_categoria
+                LEFT JOIN marcas ma ON ma.id = i.id_marca
+                LEFT JOIN estados es ON es.id = i.id_estado
+                where codigo_item = %s;
+            '''
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(sqlItems, (codigo_item,))
+                return cur.fetchall()
+            except Exception as e:
+                print(f"Error al obtener los items: {e}")
+                return []
+            finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
+    
     def agregarItem(self, codigo_de_barra, descripcion, costo, stock_minimo, stock_maximo, fecha_vecimiento, tipo_insumo_id, unidad_medida_id, imp_id, categoria_id,  marca_id,  estado_id, sel_observaciones):
         # SQL para insertar un nuevo item
 
@@ -86,3 +137,63 @@ class ItemDao:
                 cur.close()
             if con is not None:
                 con.close()
+
+
+    def updateItem(self, codigo_item, descripcion, codigo_de_barras, fecha_vecimiento,
+                    stock_minimo, stock_maximo, id_tipo_insumo, id_unidad_medida,
+                    id_impuesto, id_categoria, id_marca, id_estado, observaciones):
+           sqlUpdate = '''
+            UPDATE public.items
+            SET descripcion = %s,
+                codigo_de_barra = %s,
+                stock_minimo = %s,
+                stock_maximo = %s,
+                fecha_vecimiento = %s,
+                id_tipo_insumo = %s,
+                id_unidad_medida = %s,
+                id_impuesto = %s,
+                id_categoria = %s,
+                id_marca = %s,
+                id_estado = %s,
+                observaciones = %s
+            WHERE codigo_item = %s
+            RETURNING codigo_item;
+        '''
+           conexion = Conexion()
+           con = conexion.getConexion()
+           cur = con.cursor()
+           try:
+                # Chequeo de duplicados para descripción y código de barra, excluyendo el propio registro
+                sqlCheck = """
+                    SELECT 
+                    EXISTS (
+                        SELECT 1 FROM public.items 
+                        WHERE upper(descripcion) = upper(%s) AND codigo_item <> %s
+                    ) as desc_dup,
+                    EXISTS (
+                        SELECT 1 FROM public.items
+                        WHERE upper(codigo_de_barra) = upper(%s) AND codigo_item <> %s
+                    ) as bar_dup;
+                """
+                cur.execute(sqlCheck, (descripcion, codigo_item, codigo_de_barras, codigo_item))
+                desc_dup, bar_dup = cur.fetchone()
+                if desc_dup:
+                    return {"status": "error", "message": "La descripción ya está registrada en otro ítem."}
+                if bar_dup:
+                    return {"status": "error", "message": "El código de barras ya existe en otro ítem."}
+                # Ejecutar el update
+                cur.execute(sqlUpdate, (
+                    descripcion,codigo_de_barras, stock_minimo, stock_maximo,
+                    fecha_vecimiento, id_tipo_insumo, id_unidad_medida,
+                    id_impuesto, id_categoria, id_marca, id_estado, observaciones, codigo_item
+                ))
+                updated_id = cur.fetchone()[0] if cur.rowcount else None
+                con.commit()
+                return {"status": "ok", "codigo_item": updated_id}
+           except Exception as e:
+            con.rollback()
+            return {"status": "error", "message": str(e)}
+           finally:
+            cur.close()
+            con.close()
+        

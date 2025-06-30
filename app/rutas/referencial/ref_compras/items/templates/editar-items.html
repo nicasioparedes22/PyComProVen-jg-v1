@@ -1,0 +1,256 @@
+{% extends "home/index.html" %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+  html, body, .wrapper, .content-wrapper {
+    overflow-x: hidden !important;
+  }
+  .select2-container--bootstrap4 {
+    width: 100% !important;
+    max-width: 100%;
+  }
+  .card-body {
+    overflow-x: hidden;
+  }
+  .agrupador {
+    color: #007bff;
+    font-weight: 600;
+    margin-bottom: 16px;
+    margin-top: 32px;
+    letter-spacing: 0.3px;
+  }
+  .select2-container--bootstrap4 .select2-results__options {
+    overflow-x: hidden !important;
+    scrollbar-width: thin;
+    scrollbar-color: rgba(0,0,0,0.2) transparent;
+  }
+  .select2-container--bootstrap4 .select2-results::-webkit-scrollbar {
+    width: 6px;
+  }
+  .select2-container--bootstrap4 .select2-results::-webkit-scrollbar-thumb {
+    background-color: rgba(0,0,0,0.2);
+    border-radius: 3px;
+  }
+</style>
+{% endblock %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-md-10">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">Editar Item</h3>
+          </div>
+          <form id="form-editar-item" action="{{ url_for('items_insu_pro_pt.editar_item') }}" method="POST">
+              <input type="hidden" name="codigo_item" value="{{ item_data.codigo_item if item_data else '' }}">
+
+            <div class="card-body">
+             {% include 'includes/flash_messages.html' %}
+
+              <!-- Agrupador: Datos principales -->
+              <h6 class="agrupador">Complete los datos principales</h6>
+              <div class="row">
+                <!-- Columna izquierda -->
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="descripcion">Descripción <small class="text-danger">*</small></label>
+                    <input type="text" 
+                        name="sel_descripcion" id="descripcion"
+                        class="form-control" required maxlength="255" 
+                        autocomplete="off" 
+                        placeholder="Descripción del item"
+                        value="{{ item_data.descripcion or '' }}">
+                  </div>
+                  <div class="form-group">
+                    <label for="codigo_de_barras">Código de Barras</label>
+                    <input type="text" 
+                           name="sel_codigo_de_barras" 
+                           id="codigo_de_barras" 
+                           class="form-control" 
+                           maxlength="100" 
+                           autocomplete="off" 
+                           placeholder="Código de barras"
+                           value="{{ item_data.codigo_de_barras or '' }}"
+                           >
+  
+                  </div>
+             
+          
+                </div>
+                <!-- Columna derecha -->
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="fecha_vecimiento">Fecha de Vencimiento <small class="text-danger">*</small></label>
+                      <input type="date" 
+                             name="sel_fecha_vecimiento" 
+                             id="fecha_vecimiento" 
+                             class="form-control" 
+                             value="{{ item_data.fecha_vecimiento or '' }}"
+                             required>
+                  </div>
+                       <div class="form-group row">
+                    <div class="col-md-6">
+                      <label for="stock_minimo">Stock Mínimo <small class="text-danger">*</small></label>
+                      <input type="number" 
+                             name="sel_stock_minimo" 
+                             id="stock_minimo" 
+                             class="form-control" 
+                             min="0" 
+                             required placeholder="Stock mínimo"
+                             value="{{ item_data.stock_minimo or 0 }}"
+                             >
+                    </div>
+                    <div class="col-md-6">
+                      <label for="stock_maximo">Stock Máximo <small class="text-danger">*</small></label>
+                      <input type="number" 
+                             name="sel_stock_maximo" 
+                             id="stock_maximo" 
+                             class="form-control" 
+                             min="0" 
+                            value="{{ item_data.stock_maximo or 0 }}"
+                             required 
+                             placeholder="Stock máximo">
+                    </div>
+                  </div>
+
+       
+                </div>
+              </div>
+
+              <hr>
+              <!-- Agrupador: Opciones correspondientes -->
+              <h6 class="agrupador">Seleccione las opciones correspondientes</h6>
+              <div class="row">
+                <!-- Llaves foráneas en 2 columnas -->
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="id_tipo_insumo">Tipo de Insumo <small class="text-danger">*</small></label>
+                    <select name="sel_id_tipo_insumo" id="id_tipo_insumo" class="form-control select2bs4" required>
+                      <option value="">Seleccione...</option>
+                      {% for tipo in dicc_tipo_insumos %}
+                        <option value="{{ tipo.id_tipo_insumo }}"
+                          {% if item_data and item_data.id_tipo_insumo == tipo.id_tipo_insumo %}selected{% endif %}>
+                          {{ tipo.tipo_insumo }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="id_unidad_medida">Unidad de Medida <small class="text-danger">*</small></label>
+                    <select name="sel_id_unidad_medida" id="id_unidad_medida" class="form-control select2bs4" required>
+                      <option value="">Seleccione...</option>
+                            {% for unidad in dicc_unidades_medida %}
+                            <option value="{{ unidad.id_unidad_medida }}"
+                              {% if item_data and item_data.id_unidad_medida == unidad.id_unidad_medida %}selected{% endif %}>
+                              {{ unidad.unidad_medida }}
+                            </option>
+                            {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="id_impuesto">Impuesto <small class="text-danger">*</small></label>
+                    <select name="sel_id_impuesto" id="id_impuesto" class="form-control select2bs4" required>
+                      <option value="">Seleccione...</option>
+                           {% for impuesto in dicc_impuestos %}
+                          <option value="{{ impuesto.id_impuesto }}"
+                            {% if item_data and item_data.id_impuesto == impuesto.id_impuesto %}selected{% endif %}>
+                            {{ impuesto.impuesto }} ({{ impuesto.porcentaje }}%)
+                          </option>
+                          {% endfor %}
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-6">
+                  <div class="form-group">
+                    <label for="id_categoria">Categoría <small class="text-danger">*</small></label>
+                    <select name="sel_id_categoria" id="id_categoria"
+                     class="form-control select2bs4" required>
+                     <option value="">Seleccione...</option>
+                           {% for categoria in dicc_categorias %}
+                            <option value="{{ categoria.id_categoria }}"
+                              {% if item_data and item_data.id_categoria == categoria.id_categoria %}selected{% endif %}>
+                              {{ categoria.categoria }}
+                            </option>
+                            {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="id_marca">Marca <small class="text-danger">*</small></label>
+                    <select name="sel_id_marca" id="id_marca" class="form-control select2bs4" required>
+                      <option value="">Seleccione...</option>
+                            {% for marca in dicc_marcas %}
+                              <option value="{{ marca.id_marca }}"
+                                {% if item_data and item_data.id_marca == marca.id_marca %}selected{% endif %}>
+                                {{ marca.marca }}
+                              </option>
+                          {% endfor %}
+                    </select>
+                  </div>
+                  <div class="form-group">
+                    <label for="id_estado">Estado <small class="text-danger">*</small></label>
+                    <select name="sel_id_estado" id="id_estado" class="form-control select2bs4" required>
+                      <option value="">Seleccione...</option>
+                       {% for estado in dicc_estados %}
+                        <option value="{{ estado.id_estado }}"
+                          {% if item_data and item_data.id_estado == estado.id_estado %}selected{% endif %}>
+                          {{ estado.estado }}
+                        </option>
+                      {% endfor %}
+                    </select>
+                  </div>
+                </div>
+              </div>
+
+              <hr>
+              <!-- Agrupador: Otros datos -->
+              <h6 class="agrupador">Otros datos</h6>
+              <div class="form-group">
+                <label for="observaciones">Observaciones</label>
+                <input type="text" 
+                       name="sel_observaciones" 
+                       id="observaciones" 
+                       class="form-control" 
+                       maxlength="20" 
+                       placeholder="Ej: Observaciones del item"
+                       value="{{ item_data.observaciones or '' }}"
+                       >
+              </div>
+
+            </div>
+            <div class="card-footer">
+              <button type="submit" class="btn btn-primary">Guardar Item</button>
+              <a href="{{ url_for('items_insu_pro_pt.index_compra_items') }}" class="btn btn-secondary">Cancelar</a>
+            </div>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<!-- Select2 -->
+<link rel="stylesheet" href="/static/assets/plugins/select2/css/select2.min.css">
+<link rel="stylesheet" href="/static/assets/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css">
+<script src="/static/assets/plugins/select2/js/select2.full.min.js"></script>
+<script>
+  $(function() {
+    $('.select2bs4').select2({
+      theme: 'bootstrap4',
+      placeholder: "Seleccione...",
+      allowClear: true,
+      dropdownParent: $('.content-wrapper')
+    }).on('select2:open', function (e) {
+      let selectId = $(this).attr('id');
+      let dropdown = $('.select2-container--bootstrap4[aria-labelledby="select2-' + selectId + '-container"]').find('.select2-dropdown');
+      let width = $(this).parent().width();
+      dropdown.css('width', width + 'px');
+    });
+  });
+</script>
+{% endblock %}

@@ -60,24 +60,11 @@
                   <td>{{ item.observaciones }}</td>
                   <td>{{ item.fecha_alta }}</td>
                   <td>
-                    <button type="button" class="btn btn-sm btn-primary"
-                      onclick="editarItem(
-                        '{{ item.codigo_item }}',
-                        '{{ item.descripcion|e }}',
-                        '{{ item.costo }}',
-                        '{{ item.codigo_de_barras }}',
-                        '{{ item.stock_minimo }}',
-                        '{{ item.stock_maximo }}',
-                        '{{ item.fecha_vecimiento }}',
-                        '{{ item.tipo_insumo }}',
-                        '{{ item.unidad_medida }}',
-                        '{{ item.impuesto_descripcion }}',
-                        '{{ item.categoria }}',
-                        '{{ item.marca }}',
-                        '{{ item.estado }}',
-                        '{{ item.observaciones|e }}'
-                      )">
-                      <i class="fas fa-edit"></i> Editar
+                         <button
+                      type="button"
+                      class="btn btn-primary btn-sm"
+                       onclick="window.location.href='{{ url_for('items_insu_pro_pt.get_editar_items', codigo_item=item.codigo_item) }}'">
+                       <i class="fas fa-edit"></i> Editar
                     </button>
                     <button type="button" class="btn btn-sm btn-danger"
                       onclick="eliminarItem('{{ item.codigo_item }}', '{{ item.descripcion|e }}')">
@@ -126,23 +113,9 @@
     });
   });
 
-  function editarItem(codigo, descripcion, costo, barras, min, max, venc, tipo, unidad, impuesto, categoria, marca, estado, obs) {
+  function editarItem(codigo) {
     // Asigna valores en el formulario de edición
-    $('#edit_codigo_item').val(codigo);
-    $('#edit_descripcion').val(descripcion);
-    $('#edit_costo').val(costo);
-    $('#edit_codigo_de_barras').val(barras);
-    $('#edit_stock_minimo').val(min);
-    $('#edit_stock_maximo').val(max);
-    $('#edit_fecha_vecimiento').val(venc);
-    $('#edit_id_tipo_insumo').val(tipo).trigger('change');
-    $('#edit_id_unidad_medida').val(unidad).trigger('change');
-    $('#edit_id_impuesto').val(impuesto).trigger('change');
-    $('#edit_id_categoria').val(categoria).trigger('change');
-    $('#edit_id_marca').val(marca).trigger('change');
-    $('#edit_id_estado').val(estado).trigger('change');
-    $('#edit_observaciones').val(obs);
-    $('#modal-editar-item').modal('show');
+    alert(codigo);
   }
 
   function eliminarItem(codigo, descripcion) {
