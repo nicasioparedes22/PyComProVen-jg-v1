@@ -66,10 +66,14 @@
                        onclick="window.location.href='{{ url_for('items_insu_pro_pt.get_editar_items', codigo_item=item.codigo_item) }}'">
                        <i class="fas fa-edit"></i> Editar
                     </button>
-                    <button type="button" class="btn btn-sm btn-danger"
-                      onclick="eliminarItem('{{ item.codigo_item }}', '{{ item.descripcion|e }}')">
-                      <i class="fas fa-trash"></i> Eliminar
-                    </button>
+                        <button type="button"
+                        class="btn btn-sm btn-warning"
+                        data-toggle="modal"
+                        data-target="#anularItemModal"
+                        data-codigo="{{ item.codigo_item }}"
+                        data-descripcion="{{ item.descripcion|e }}">
+                  <i class="fas fa-ban"></i> Anular
+                </button>
                   </td>
                 </tr>
                 {% endfor %}
@@ -81,6 +85,36 @@
     </div>
   </div>
 </section>
+
+  <div class="modal fade" id="anularItemModal" tabindex="-1">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+
+        <form id="formAnularItem"
+              method="POST"
+              action="{{ url_for('items_insu_pro_pt.anular_items') }}">
+    
+          <div class="modal-header bg-warning">
+            <h5 class="modal-title">
+              <i class="fas fa-ban mr-1"></i> Confirmar anulación
+            </h5>
+            <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+          </div>
+
+          <div class="modal-body">
+            <p id="anularItemTexto" class="mb-0"></p>
+            <input type="hidden" name="codigo" id="codigoHidden">
+          </div>
+
+          <div class="modal-footer justify-content-between">
+            <button type="button" class="btn btn-outline-secondary" data-dismiss="modal">Cancelar</button>
+            <button type="submit" class="btn btn-danger">Confirmar</button>
+          </div>
+        </form>
+
+      </div>
+    </div>
+  </div>
 
 
 {% endblock dynamic_content %}
@@ -123,5 +157,18 @@
     $('#delete_descripcion_item').text(descripcion);
     $('#modal-eliminar-item').modal('show');
   }
+
+    $('#anularItemModal').on('show.bs.modal', function (event) {
+    const button = $(event.relatedTarget);      // Botón que abrió el diálogo
+    const codigo = button.data('codigo');
+    const desc   = button.data('descripcion');
+
+    // Mensaje dinámico
+    $('#anularItemTexto')
+      .text(`¿Seguro que deseas anular el ítem "${desc}" (código ${codigo})?`);
+
+    // (B) Si lo recibe como parámetro POST:
+    $('#codigoHidden').val(codigo);
+  });
 </script>
 {% endblock %}

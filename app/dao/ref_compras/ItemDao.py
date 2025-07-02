@@ -138,6 +138,31 @@ class ItemDao:
             if con is not None:
                 con.close()
 
+    def AnularItem(self,codigo,id_inactivo):
+
+        sqlUpdate = '''
+                UPDATE public.items set id_estado = %s where codigo_item = %s  RETURNING codigo_item;
+                '''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlUpdate, (id_inactivo, codigo,))
+            updated_id = cur.fetchone()[0]
+            con.commit()
+
+
+            return {"status": "ok", "codigo_item": updated_id}
+        except Exception as e:
+            con.rollback()
+            return {"status": "error", "message": str(e)}
+        finally:
+            cur.close()
+            con.close()
+
+       
+        
+        
 
     def updateItem(self, codigo_item, descripcion, codigo_de_barras, fecha_vecimiento,
                     stock_minimo, stock_maximo, id_tipo_insumo, id_unidad_medida,

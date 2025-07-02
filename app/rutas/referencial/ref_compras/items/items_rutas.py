@@ -595,3 +595,38 @@ def editar_item():
     )
 
 
+@items_insu_pro_pt.route('/anular-items',  methods=['POST'])
+def anular_items():
+    codigo = request.form.get('codigo')
+    print(f"codigo a anula {codigo}")
+    itemDaoDelete = ItemDao()
+    estadoDao = EstadoDao()
+    id_inactivo = next(
+    (row[0]                       # ← devuelve el id
+        for row in estadoDao.getEstado()
+        if row[1].lower() == 'inactivo'),   # ← filtra descripción = 'inactivo'
+        None                               # ← valor por defecto si no existe
+    )
+
+
+    if not codigo:
+        flash(f'No se recibio el codigo   del item', 'error')
+        return redirect(url_for('items_insu_pro_pt.index_compra_items'))
+    
+    try:
+        resultado = itemDaoDelete.AnularItem(codigo, id_inactivo)
+
+        if resultado.get('status') == 'ok':
+            flash(f'Ítem {resultado["codigo_item"]} anulado correctamente.',
+                  'success')
+        elif resultado.get('status') == 'error':
+            flash(f'Error: {resultado["message"]}', 'danger')
+        else:  # 'not_found' u otro
+            flash(f'No se encontró el ítem {codigo}.', 'warning')
+
+    except Exception as e:
+        flash(f"Error: {e}", 'danger')
+
+    return redirect(url_for('items_insu_pro_pt.index_compra_items'))
+
+
