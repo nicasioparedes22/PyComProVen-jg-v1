@@ -35,39 +35,46 @@ from app.rutas.referencial.ref_compras.categorias.categoria_rutas import categor
 from app.rutas.referencial.ref_compras.marcas.marcas_ruta import marca_mod
 from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto_mod
 from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
+#movimeinto compras
+from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 
-modulo_sistema = '/referencial/sistema'
-modulo_compras = '/referencial/ref_compras'
-#referenciales de compras 
+#referenciales
+ref_modulo_sistema = '/referencial/sistema'
+ref_compras = '/referencial/ref_compras'
 
+#movimientos
+modulo_compras = '/compras' 
 
 
 
 #inicio 
 app.register_blueprint(iniciomod, url_prefix=f'/')
-app.register_blueprint(estadomod, url_prefix=f'{modulo_sistema}')
-app.register_blueprint(establemod, url_prefix=f'{modulo_sistema}' )
-app.register_blueprint(paismod,url_prefix=f'{modulo_sistema}' )
-app.register_blueprint(deparubimod,url_prefix=f'{modulo_sistema}' )
-app.register_blueprint(ciudadmod,url_prefix=f'{modulo_sistema}' )
-app.register_blueprint(personamod,url_prefix=f'{modulo_sistema}')
-app.register_blueprint(funcionariomod,url_prefix=f'{modulo_sistema}')
-app.register_blueprint(rolesmod,url_prefix=f'{modulo_sistema}')
-app.register_blueprint(modulosmod,url_prefix=f'{modulo_sistema}')
-app.register_blueprint(usuariosmod,url_prefix=f'{modulo_sistema}')
-app.register_blueprint(usuario_roles_bp, url_prefix=f'{modulo_sistema}')
-app.register_blueprint(itemsmod, url_prefix=f'{modulo_sistema}')
-app.register_blueprint(permisos_roles_bp, url_prefix=f'{modulo_sistema}')
-app.register_blueprint(sucursalmod, url_prefix=f'{modulo_sistema}')
+app.register_blueprint(estadomod, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(establemod, url_prefix=f'{ref_modulo_sistema}' )
+app.register_blueprint(paismod,url_prefix=f'{ref_modulo_sistema}' )
+app.register_blueprint(deparubimod,url_prefix=f'{ref_modulo_sistema}' )
+app.register_blueprint(ciudadmod,url_prefix=f'{ref_modulo_sistema}' )
+app.register_blueprint(personamod,url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(funcionariomod,url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(rolesmod,url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(modulosmod,url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(usuariosmod,url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(usuario_roles_bp, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(itemsmod, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(permisos_roles_bp, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(sucursalmod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
 
 #registrar referenciales de compras
-app.register_blueprint(unidadmod, url_prefix=f'{modulo_compras}')
-app.register_blueprint(tipo_insumo_mod, url_prefix=f'{modulo_compras}' )
-app.register_blueprint(categoria_mod, url_prefix=f'{modulo_compras}')
-app.register_blueprint(marca_mod, url_prefix=f'{modulo_compras}')
-app.register_blueprint(impuesto_mod, url_prefix=f'{modulo_compras}')
-app.register_blueprint(items_insu_pro_pt, url_prefix=f'{modulo_compras}')
+app.register_blueprint(unidadmod, url_prefix=f'{ref_compras}')
+app.register_blueprint(tipo_insumo_mod, url_prefix=f'{ref_compras}' )
+app.register_blueprint(categoria_mod, url_prefix=f'{ref_compras}')
+app.register_blueprint(marca_mod, url_prefix=f'{ref_compras}')
+app.register_blueprint(impuesto_mod, url_prefix=f'{ref_compras}')
+app.register_blueprint(items_insu_pro_pt, url_prefix=f'{ref_compras}')
+
+#movimiento de compras
+app.register_blueprint(pedidointmod, url_prefix=f'{modulo_compras}')
 
 @app.before_request
 def verificar_login_global():
