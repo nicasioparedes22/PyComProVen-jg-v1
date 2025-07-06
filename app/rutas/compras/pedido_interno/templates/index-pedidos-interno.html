@@ -32,29 +32,30 @@
                     <label for="funcionario">Funcionario Solicitante <span class="text-danger">*</span></label>
                     <select class="form-control select2bs4" id="funcionario" name="funcionario" required>
                       <option value="">Seleccione...</option>
-                      {% for fun in funcionarios %}
-                        <option value="{{ fun.id_funcionario }}"
-                          {% if solicitud and solicitud.id_funcionario == fun.id_funcionario %}selected{% endif %}>
-                          {{ fun.nombre }}
-                        </option>
-                      {% endfor %}
+                        {% for fun in dicc_funcionarios %}
+                          <option value="{{ fun.funcionario_id }}"
+                                  {% if solicitud and solicitud.id_funcionario == fun.funcionario_id %}selected{% endif %}>
+                          Nro°Legajo: {{ fun.nro_legajo }} {{ fun.nombres }} {{ fun.apellidos }}  {{ fun.nombre_gerencia }}
+                          </option>
+                        {% endfor %}
                     </select>
                   </div>
                 </div>
                 <div class="col-md-4">
                   <div class="form-group">
-                    <label for="prioridad">Prioridad <span class="text-danger">*</span></label>
-                    <select class="form-control select2bs4" id="prioridad" name="prioridad" required>
+                    <label for="estado">Estado <span class="text-danger">*</span></label>
+                    <select class="form-control select2bs4" id="estado" name="estado" required>
                       <option value="">Seleccione...</option>
-                      {% for p in prioridades %}
-                        <option value="{{ p.id_prioridad }}"
-                          {% if solicitud and solicitud.id_prioridad == p.id_prioridad %}selected{% endif %}>
-                          {{ p.prioridad }}
-                        </option>
-                      {% endfor %}
+                        {% for e in estados %}
+                            <option value="{{ e.id_estado }}"
+                                    {% if solicitud and solicitud.id_estado == e.id_estado %}selected{% endif %}>
+                              {{ e.estado }}
+                            </option>
+                          {% endfor %}
                     </select>
                   </div>
                 </div>
+
               </div>
               <div class="row">
                 <div class="col-md-4">
@@ -64,20 +65,7 @@
                       value="{{ solicitud.fechaEntrega if solicitud else '' }}" required>
                   </div>
                 </div>
-                <div class="col-md-4">
-                  <div class="form-group">
-                    <label for="estado">Estado <span class="text-danger">*</span></label>
-                    <select class="form-control select2bs4" id="estado" name="estado" required>
-                      <option value="">Seleccione...</option>
-                      {% for e in estados %}
-                        <option value="{{ e.id_estado }}"
-                          {% if solicitud and solicitud.id_estado == e.id_estado %}selected{% endif %}>
-                          {{ e.estado }}
-                        </option>
-                      {% endfor %}
-                    </select>
-                  </div>
-                </div>
+           
               </div>
 
               <hr>
@@ -104,10 +92,17 @@
               </div>
             </div>
             <div class="card-footer text-right">
-              <button type="submit" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
-              <button type="button" class="btn btn-info"><i class="fas fa-check"></i> Aprobar</button>
-              <button type="button" class="btn btn-danger"><i class="fas fa-ban"></i> Anular</button>
-              <button type="button" class="btn btn-secondary" id="btnLimpiar"><i class="fas fa-broom"></i> Limpiar</button>
+              <button type="submit"  name="alta" class="btn btn-success">
+                <i class="fas fa-save"></i> Guardar
+              </button>
+              <button type="button" class="btn btn-info" {% if modo =='alta' %} disabled {% endif %} >
+                <i class="fas fa-check"></i> Aprobar</button>
+              <button type="button" class="btn btn-danger"
+              {% if modo == 'alta' %} disabled {% endif %}>
+                <i class="fas fa-ban"></i> Anular
+              </button>
+              <button type="button" class="btn btn-secondary" id="btnLimpiar">
+                <i class="fas fa-broom"></i> Limpiar</button>
             </div>
           </form>
         </div>
@@ -162,104 +157,251 @@
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
 <script>
 $(function () {
-  // Inicializa select2 para todos los selects
-  $('.select2bs4').select2({
-    theme: 'bootstrap4',
-    placeholder: "Seleccione...",
-    allowClear: true,
-    dropdownParent: $('.content-wrapper')
-  });
-
-  // Inicializa datatables para el buscador modal
-  $('#tablaSolicitudes').DataTable({
-    language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' }
-  });
-
-  // Select de insumos y estructura para detalleTable
-const insumos = [
-  { id: 10, text: 'Prueba' }
-];
-
-  const detalleTable = $('#detalleTable').DataTable({
-    paging: true, searching: true, info: true, ordering: false,
-    columnDefs: [{
-      targets: 0,
-      render: (data, type, row, meta) => meta.row + 1
-    }],
-    language: { emptyTable: 'No hay insumos agregados.' }
-  });
-
-  function crearSelect2Insumo(selectedId) {
-    let html = `<select class="form-control select2-insumo" required>
-      <option value="">Seleccione...</option>`;
-    insumos.forEach(ins => {
-      html += `<option value="${ins.id}"${ins.id === selectedId ? ' selected' : ''}>${ins.text}</option>`;
-    });
-    html += `</select>`;
-    return html;
-  }
-
-  function agregarFila(insumoId = '', cantidad = '') {
-    detalleTable.row.add([
-      '', // N°
-      crearSelect2Insumo(insumoId),
-      `<input type="number" class="form-control cantidad-insumo" min="1" required value="${cantidad || ''}">`,
-      '<button type="button" class="btn btn-danger btn-sm btnEliminarFila"><i class="fas fa-trash"></i></button>'
-    ]).draw(false);
-  }
-
-  // Fila inicial vacía
-  agregarFila();
-
-  // Re-aplica select2 al redibujar
-  $('#detalleTable').on('draw.dt', function () {
-    $('#detalleTable .select2-insumo').each(function () {
-      if (!$(this).hasClass("select2-hidden-accessible")) {
-        $(this).select2({
+        // Inicializa select2 para todos los selects
+        $('.select2bs4').select2({
           theme: 'bootstrap4',
-          width: '100%',
-          placeholder: 'Seleccione...'
+          placeholder: "Seleccione...",
+          allowClear: true,
+          dropdownParent: $('.content-wrapper')
         });
-      }
-    });
-  });
 
-  // Botón limpiar formulario
-  $('#btnLimpiar').click(function() {
-    $('#formSolicitud')[0].reset();
-    $('.select2bs4').val('').trigger('change');
-    detalleTable.clear().draw();
-    agregarFila();
-  });
+        // Inicializa datatables para el buscador modal
+        $('#tablaSolicitudes').DataTable({
+          language: { url: '//cdn.datatables.net/plug-ins/1.13.6/i18n/es-ES.json' }
+        });
 
-  // Eliminar fila detalle insumo
-  $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
-    detalleTable.row($(this).closest('tr')).remove().draw();
-    if (detalleTable.rows().count() === 0) agregarFila();
-  });
+        // Select de insumos y estructura para detalleTable
+        const insumos = {{ insumos_js | tojson }};
 
-  // Al presionar Enter en cantidad, agregar nueva fila (solo si es la última)
-  $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function(e) {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      const $tr = $(this).closest('tr');
-      const $select = $tr.find('.select2-insumo');
-      const insumoId = $select.val();
-      const cantidad = $(this).val();
-      if (insumoId && cantidad && $tr.is(':last-child')) {
+      const detalleTable = $('#detalleTable').DataTable({
+        paging: true,
+        searching: true,
+        info: true,
+        ordering: false,
+        language: { emptyTable: 'No hay insumos agregados.' },
+
+        // ► Renumera siempre que DataTables haga draw
+        drawCallback: function () {
+          const api = this.api();
+          api.column(0, { page: 'current' }).nodes().each(function (cell, i) {
+            cell.innerHTML = i + 1;          // 1, 2, 3, …
+          });
+        }
+      });
+      
+
+        function crearSelect2Insumo(selectedId) {
+          let html = `<select class="form-control select2-insumo" required>
+            <option value="">Seleccione...</option>`;
+          insumos.forEach(ins => {
+            html += `<option value="${ins.id}"${ins.id === selectedId ? ' selected' : ''}>${ins.text}</option>`;
+          });
+          html += `</select>`;
+          return html;
+        }
+
+      function agregarFila(insumoId = '', cantidad = '') {
+
+          
+          // ① Añadimos la fila al DataTable
+          detalleTable.row.add([
+            '',                              // N°
+            crearSelect2Insumo(insumoId),    // <select>
+            `<input type="number"
+                    class="form-control cantidad-insumo"
+                    min="0.001" required
+                    step="any"
+                    value="${cantidad || ''}">`,
+            '<button type="button" class="btn btn-danger btn-sm btnEliminarFila">' +
+              '<i class="fas fa-trash"></i></button>'
+          ]).draw(false);
+
+          // ②-A  Inicializamos el Select2 que acaba de aparecer  // ► nuevo
+          const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
+          $newSelect.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            placeholder: 'Seleccione…',
+            dropdownParent: $('.content-wrapper')
+          });
+
+          // ②-B  Si no se pasó insumoId ⇒ es una fila nueva → abrir menú   // ► nuevo
+          if (!insumoId) {
+            setTimeout(() => $newSelect.select2('open'), 0);   // focus + despliega
+          }
+        }
+        // Fila inicial vacía
         agregarFila();
+
+        // Re-aplica select2 al redibujar
+        $('#detalleTable').on('draw.dt', function () {
+          $('#detalleTable .select2-insumo').each(function () {
+            if (!$(this).hasClass("select2-hidden-accessible")) {
+              $(this).select2({
+                theme: 'bootstrap4',
+                width: '100%',
+                placeholder: 'Seleccione...'
+              });
+            }
+          });
+        });
+
+        // Botón limpiar formulario
+        $('#btnLimpiar').click(function() {
+          $('#formSolicitud')[0].reset();
+          $('.select2bs4').val('').trigger('change');
+          detalleTable.clear().draw();
+          agregarFila();
+        });
+
+        // Eliminar fila detalle insumo
+        $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
+          detalleTable.row($(this).closest('tr')).remove().draw();
+          if (detalleTable.rows().count() === 0) agregarFila();
+        });
+
+        // Al presionar Enter en cantidad, agregar nueva fila (solo si es la última)
+      $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+
+          const $tr      = $(this).closest('tr');
+          const insumoId = $tr.find('.select2-insumo').val();
+          const cantidad = $(this).val();
+
+          // Si es la última fila y ambos campos tienen valor
+          if (insumoId && cantidad && $tr.is(':last-child')) {
+            agregarFila();        // ← SIN argumentos: insertará fila vacía y abrirá Select2
+          }
+        }
+      });
+        // Modal: seleccionar solicitud
+        $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
+          const fila = $(this).parents('tr');
+          const nro = fila.find('td:eq(0)').text();
+          $('#nroSolicitud').val(nro);
+          $('#modalBuscarSolicitud').modal('hide');
+          // Aquí puedes cargar más datos si necesitas
+        });
+
+        //validar formulario e enviar fecht
+
+
+
+    const validarFomulario = (formId, accion) => {
+      const errores = [];
+
+      if (formId === "formSolicitud") {
+          const funcionarioId = $('#funcionario').val();
+          const estadoId = $('#estado').val();
+          const fechaEntrega = $('#fechaEntrega').val();
+          const nroSolicitud = $('#nroSolicitud').val();
+          const idPedidoInterno = $('#id_pedido_interno').val();
+
+          // Validar nro y id en editar, aprobar o anular
+          if (accion === 'editar' || accion === 'aprobar' || accion === 'anular') {
+              if (!nroSolicitud) errores.push("Debe tener un número de solicitud válido.");
+              if (!idPedidoInterno) errores.push("Debe tener un ID de pedido interno válido.");
+          }
+
+          if (!funcionarioId) errores.push("Debe seleccionar un funcionario solicitante.");
+          if (!estadoId) errores.push("Debe seleccionar un estado.");
+          if (!fechaEntrega) errores.push("Debe ingresar la fecha de entrega.");
+
+          // Validar detalle (solo en alta o editar)
+          if (accion === 'alta' || accion === 'editar') {
+              let filasValidas = 0;
+              $('#detalleTable tbody tr').each(function() {
+                  const insumo = $(this).find('.select2-insumo').val();
+                  const cantidad = $(this).find('.cantidad-insumo').val();
+                  if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                      filasValidas++;
+                  }
+              });
+
+              if (filasValidas === 0) {
+                  errores.push("Debe agregar al menos un insumo con cantidad válida en el detalle.");
+              }
+          }
       }
-    }
+
+      if (errores.length > 0) {
+          alert(errores.join('\n'));
+          return false;
+      }
+
+      return true;
+  };
+
+  const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
+
+  let botonPresionado = null;
+  const savePedidoInterno = () => `/compras/save_pedido_interno`;
+
+  $('button[type="submit"]').on('click', function() {
+    botonPresionado = $(this).attr('name');
   });
 
-  // Modal: seleccionar solicitud
-  $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
-    const fila = $(this).parents('tr');
-    const nro = fila.find('td:eq(0)').text();
-    $('#nroSolicitud').val(nro);
-    $('#modalBuscarSolicitud').modal('hide');
-    // Aquí puedes cargar más datos si necesitas
+    $('#formSolicitud').on('submit', function(e) {
+      e.preventDefault();
+
+        if (botonPresionado === 'alta') {
+            if (!validarFomulario("formSolicitud",botonPresionado)) {
+                botonPresionado = null;
+                return;
+            }
+
+            // Armar detalle
+            const filasDetalle = [];
+            $('#detalleTable tbody tr').each(function() {
+                const insumo = $(this).find('.select2-insumo').val();
+                const cantidad = $(this).find('.cantidad-insumo').val();
+                if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                    filasDetalle.push({
+                        id_insumo: insumo,
+                        cantidad: parseFloat(cantidad)
+                    });
+                }
+            });
+
+            // Armar objeto JSON
+            const datos = {
+                nroSolicitud: $('#nroSolicitud').val(),
+                id_funcionario: $('#funcionario').val(),
+                id_estado: $('#estado').val(),
+                fechaEntrega: $('#fechaEntrega').val(),
+                detalle: filasDetalle,
+                accion: botonPresionado,  
+                id_usuario: usuarioLogueado       
+            };
+
+            // Enviar
+            fetch(savePedidoInterno(), {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(datos)
+            })
+            .then(response => {
+                if (!response.ok) throw new Error('Error en el servidor');
+                return response.json();
+            })
+            .then(data => {
+                alert('Guardado con éxito ✅');
+                $('#btnLimpiar').click();
+            })
+            .catch(error => {
+                console.error(error);
+                alert('Error al guardar ❌');
+            });
+        }
+
+      // Reset botón
+      botonPresionado = null;
   });
+
+
 });
 </script>
 {% endblock %}
