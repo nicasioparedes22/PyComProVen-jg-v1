@@ -19,7 +19,8 @@ class ItemDao:
             m.descripcion  AS marca,
             e.descripcion  AS estado,
             i.observaciones,
-            i.fecha_alta
+            i.fecha_alta,
+            um.abreviatura as uni_abre
             FROM public.items AS i
             INNER JOIN public.tipo_insumo ti ON i.id_tipo_insumo = ti.id
             INNER JOIN public.unidad_medida um ON i.id_unidad_medida = um.id

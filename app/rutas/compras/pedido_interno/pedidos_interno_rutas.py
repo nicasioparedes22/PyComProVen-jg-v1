@@ -33,7 +33,6 @@ def index_pedidos_interno():
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in [ 'pendiente']]
         lista_items = itemDao.getItems()
-        lista_items = itemDao.getItems()
         if lista_items:
             for item in lista_items:
                 diccionario_item.append({
@@ -52,26 +51,27 @@ def index_pedidos_interno():
                     'marca': item[12],
                     'estado': item[13],
                     'observaciones': item[14],
-                    'fecha_alta': item[15]
+                    'fecha_alta': item[15],
+                    'uni_abre': item[16]
                     })
         insumos_js = [to_option(i) for i in diccionario_item]   # «diccionario_item» es tu lista
 
         if lista_items:
             for item in lista_items:
                 diccionario_item.append({
-                    'codigo_item': item[0],
-                    'descripcion': item[1],
+                    'codigo_item': item[0].strip() if isinstance(item[0], str) else item[0],
+                    'descripcion':  item[1].strip() if isinstance(item[1], str) else item[1],
                     'costo': item[2],
-                    'codigo_de_barras': item[3],
+                    'codigo_de_barras': item[3].strip() if isinstance(item[3], str) else item[3],
                     'stock_minimo': item[4],
                     'stock_maximo': item[5],
-                    'fecha_vecimiento': item[6],
+                    'fecha_vecimiento': item[6].strip() if isinstance(item[6], str) else item[6],
                     'tipo_insumo': item[7],
                     'unidad_medida': item[8],
                     'impuesto_descripcion': item[9],
                     'impuesto_porcentaje': item[10],
                     'categoria': item[11],
-                    'marca': item[12],
+                    'marca': item[12].strip() if isinstance(item[12], str) else item[6],
                     'estado': item[13],
                     'observaciones': item[14],
                     'fecha_alta': item[15]
@@ -112,9 +112,12 @@ def index_pedidos_interno():
             for item in lista_pedido:
                 dicc_pedido_interno.append({
                     'id_solicitud': item[0],
-                    'nro_solicitud': item[1]
+                    'nro_solicitud': item[1],
+                    'fecha': item[2],
+                    'nombres': item[3],
+                    'estado': item[4],
                 })
-        print(insumos_js)
+
         return render_template('index-pedidos-interno.html',
                            segment = segment,
                            dicc_pedido_interno = dicc_pedido_interno,
@@ -132,7 +135,6 @@ def index_pedidos_interno():
                            estados = [],
                            modo = modo,
                            insumos_js  = insumos_js,
-
                            )
 
 
@@ -140,12 +142,13 @@ def to_option(i):
     """Convierte un registro de la BD en un dict apto para el <select>."""
     return {
         "id":   i["codigo_item"],
-        "text": f'{i["descripcion"]} ({i["marca"]})'
+        "text": f'{i["descripcion"]} ({i["marca"]})',
+        "uni_abre": f'({i["uni_abre"]}) {i["unidad_medida"]}'  # Correcto
     }
 
 
-##esto es para gaurdar pedido
-@pedidointmod.route('/save_pedido_interno', methods=['POST'])
+##esto es para guardar pedido
+@pedidointmod.route('/save-pedido-interno', methods=['POST'])
 def save_pedido_interno():
     try:
         data = request.get_json()
@@ -181,10 +184,25 @@ def save_pedido_interno():
             if errores:
                 return jsonify({'error': 'Validacion fallido', 'detalle':errores}), 400
             
-            return jsonify({'status': 'ok', 'msg': 'Validación correcta, listo para guardar'}), 200
-        
+            dao = PedidosInternosDAO()
+            res = dao.insertarPedidoInterno(
+                id_funcionario,
+                id_estado,
+                fechaEntrega,
+                id_usuario,
+                "PED-INT",  # Código de documento para pedidos internos
+                detalle
+            )
+
+            if res["status"] == "ok":
+                return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
+            else:
+                if res.get("type") == "negocio":
+                    return jsonify({'status': 'error', 'msg': res["msg"]}), 409  # Conflicto de negocio
+                else:
+                    return jsonify({'status': 'error', 'msg': res["msg"]}), 500  # Error técnico
         else:
-            return jsonify({'error': 'Acción no soportada'}), 400
+                return jsonify({'status': 'error', 'msg': 'Acción no soportada'}), 400
 
     except Exception as e:
         print(f"Error en save_pedido_interno: {str(e)}")

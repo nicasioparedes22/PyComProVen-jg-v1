@@ -234,7 +234,7 @@ def agregar_item():
         costo             = 0
         fecha_vecimiento  = form.get('sel_fecha_vecimiento', None)
 
-        if sel_stock_minimo >= sel_stock_maximo:
+        if sel_stock_minimo <= sel_stock_maximo:
             flash('El stock mínimo debe ser menor que el stock máximo.', 'danger')
             return render_template(
                 'alta-items.html',

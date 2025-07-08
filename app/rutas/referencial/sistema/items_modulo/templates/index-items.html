@@ -16,35 +16,38 @@
           </div>
           <div class="card-body">
             {% include 'includes/flash_messages.html' %}
-            <table class="table table-bordered table-striped" id="tablaItems">
-              <thead>
-                <tr>
-                  <th>#</th>
-                  <th>Nombre</th>
-                  <th>Descripción</th>
-                  <th>URL</th>
-                  <th>Módulo</th>
-                  <th>Acciones</th>
-                </tr>
-              </thead>
-              <tbody>
-                {% for i in items %}
-                <tr>
-                  <td>{{ loop.index }}</td>
-                  <td>{{ i.nombre }}</td>
-                  <td>{{ i.descripcion }}</td>
-                  <td>{{ i.url }}</td>
-                  <td>{{ i.nombre_modulo }}</td>
-                  <td>
-                    <button class="btn btn-sm btn-info btn-editar"
-                            data-item='{{ i | tojson | safe }}'>
-                      <i class="fas fa-edit"></i> Editar
-                    </button>
-                  </td>
-                </tr>
-                {% endfor %}
-              </tbody>
-            </table>
+              <div class="table-responsive">
+
+                <table class="table table-bordered table-striped" id="tablaItems">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Nombre</th>
+                      <th>Descripción</th>
+                      <th>URL</th>
+                      <th>Módulo</th>
+                      <th>Acciones</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {% for i in items %}
+                    <tr>
+                      <td>{{ loop.index }}</td>
+                      <td>{{ i.nombre }}</td>
+                      <td>{{ i.descripcion }}</td>
+                      <td>{{ i.url }}</td>
+                      <td>{{ i.nombre_modulo }}</td>
+                      <td>
+                        <button class="btn btn-sm btn-info btn-editar"
+                                data-item='{{ i | tojson | safe }}'>
+                          <i class="fas fa-edit"></i> Editar
+                        </button>
+                      </td>
+                    </tr>
+                    {% endfor %}
+                  </tbody>
+                </table>
+              </div>
           </div>
         </div>
       </div>
@@ -137,6 +140,19 @@
 
 {% block javascripts %}
 {{ super() }}
+<style>
+
+  .table-responsive {
+    overflow-x: auto !important;
+  }
+  #tablaItems {
+    min-width: 1500px;
+  }
+  #tablaItems th, #tablaItems td {
+    white-space: nowrap;
+  }
+  </style>
+
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
@@ -144,7 +160,10 @@
 <script>
   $(function () {
     $('.select2').select2({ theme: 'bootstrap4', width: '100%', allowClear: true });
-    $('#tablaItems').DataTable({ responsive: true });
+    $('#tablaItems').DataTable({ 
+       responsive: false,
+       scrollX: true
+     });
 
     $(document).on('click', '.btn-editar', function () {
       const item = $(this).data('item');
