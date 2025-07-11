@@ -17,6 +17,8 @@
 
               <h6 class="agrupador">Datos de la Solicitud</h6>
               <div class="row">
+              <input type="text" class="form-control" id="id_solicitud" name="id_solicitud">
+
                 <div class="col-md-3">
                   <div class="form-group">
                     <label for="nroSolicitud">Nro. Solicitud</label>
@@ -91,9 +93,9 @@
               </div>
             </div>
             <div class="card-footer text-right sticky-form-footer">
-              <button type="submit" name="alta" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
-              <button type="button" class="btn btn-info" {% if modo =='alta' %}disabled{% endif %}><i class="fas fa-check"></i> Aprobar</button>
-              <button type="button" class="btn btn-danger" {% if modo == 'alta' %}disabled{% endif %}><i class="fas fa-ban"></i> Anular</button>
+              <button type="submit" name="alta" id="btnGuardar" class="btn btn-success"><i class="fas fa-save"></i> Guardar</button>
+              <button type="button" class="btn btn-info" id="btnAprobar"  {% if modo =='alta' %}disabled{% endif %}><i class="fas fa-check"></i> Aprobar</button>
+              <button type="button" class="btn btn-danger" id="btnAnular" {% if modo == 'alta' %}disabled{% endif %}><i class="fas fa-ban"></i> Anular</button>
               <button type="button" class="btn btn-secondary" id="btnLimpiar"><i class="fas fa-broom"></i> Limpiar</button>
             </div>
           </form>
@@ -124,15 +126,7 @@
               </tr>
             </thead>
             <tbody>
-              {% for s in dicc_pedido_interno %}
-                <tr>
-                  <td>{{ s.nro_solicitud }}</td>
-                  <td>{{ s.estado }}</td>
-                  <td>{{ s.estado }}</td>
-                  <td>{{ s.estado }}</td>
-                  <td><button class="btn btn-success btn-sm seleccionarSolicitudBtn">Seleccionar</button></td>
-                </tr>
-              {% endfor %}
+        
             </tbody>
           </table>
         </div>
@@ -210,18 +204,68 @@
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script>
+   let tablaSolicitudes;
+
   $(function () {
+
+     // Enviar
+
+        // proviene del servidor
+    const data_from_server = {
+          url_pedido_nterno: "{{ url_for('pedidointmod.save_pedido_interno') }}",
+          url_listar_pedido_interno: "{{ url_for('pedidointmod.list_pedidos_internos') }}",
+          url_get_pedido_interno:  "{{ url_for('pedidointmod.get_pedido_interno_by_id') }}"
+        }
+
+
+    function obtenerPedidosInternos(json) {
+      // Si tu endpoint devuelve directamente un array, basta con:
+      console.log(json);
+      return json;
+      // Si devolvieses { data: [...] }, sería:
+      // return json.data;
+    }
+
+    if ( ! $.fn.dataTable.isDataTable('#tablaSolicitudes') ) {
+      
+      tablaSolicitudes = $('#tablaSolicitudes').DataTable({
+            ajax: {
+              url: data_from_server.url_listar_pedido_interno,  // tu endpoint que devuelve JSON
+              dataSrc: ''
+            },
+            columns: [
+              { data: 'nro_solicitud' },
+              { data: 'fecha' },
+              { data: 'nombres' },
+              { data: 'estado' },
+              {
+                data: null,
+                orderable: false,
+                render: function(data, type, row) {
+                          // row sí está definido aquí
+                          return '<button '
+                              +   'class="btn btn-success btn-sm seleccionarSolicitudBtn" '
+                              +   'data-id="' + row.id_solicitud + '">'
+                              +   'Seleccionar'
+                              + '</button>';
+                        }
+              }
+            ],
+            language: { url: '/static/assets/plugins/datatables/es-ES.json' }
+          });
+    }else{
+         tablaSolicitudes = $('#tablaSolicitudes').DataTable();
+
+      }
+
     $('.select2bs4').select2({
-      theme: 'bootstrap4',
-      placeholder: "Seleccione...",
-      allowClear: true,
+        theme: 'bootstrap4',
+        placeholder: "Seleccione...",
+        allowClear: true,
       dropdownParent: $('.content-wrapper')
     });
 
-    $('#tablaSolicitudes').DataTable({
-      language: { url: '/static/assets/plugins/datatables/es-ES.json' }
-    });
-
+ 
     const detalleTable = $('#detalleTable').DataTable({
       paging: true,
       searching: true,
@@ -331,10 +375,55 @@
     });
 
     $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
-      const fila = $(this).parents('tr');
-      const nro = fila.find('td:eq(0)').text();
-      $('#nroSolicitud').val(nro);
+
+        const idSol = $(this).data('id');
+        $('#id_solicitud').val(idSol);
+        const fila = $(this).parents('tr');
+        const nro  = fila.find('td:eq(0)').text();
+        $('#nroSolicitud').val(nro);
+
+        // Construimos la URL con query string
+        const url = `${data_from_server.url_get_pedido_interno}?id_solicitud=${idSol}`;
+
+        fetch(url, {
+        method: 'GET',
+      })
+        .then(res => {
+          if (!res.ok) throw new Error('No se pudo cargar el pedido');
+          return res.json();
+        })
+        .then(json => {
+          // 1) Rellenar cabecera con los datos de "pedido"
+          const c = json.pedido;
+          $('#funcionario').val(c.id_funcionario_sol).trigger('change');
+          $('#estado').val(c.id_estado).trigger('change');
+          $('#fechaEntrega').val(c.fecha_entrega);
+
+          // 2) Rellenar detalle
+          detalleTable.clear().draw();
+          json.detalle.forEach(f => {
+            agregarFila(f.id_insumo, f.cantidad);
+          });
+
+          // 3) Ajustar botones según permisos y estado
+          // El usuario puede modificar si can_modify === true
+          $('#btnGuardar').prop('disabled', !json.can_modify);
+          console.log(!json.can_approve)
+          // El usuario puede aprobar/anular si can_approve === true
+          $('#btnAprobar, #btnAnular').prop('disabled', !json.can_approve);
+
+        
+        })
+        .catch(err => {
+          console.error(err);
+          mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+        });
+
+      // Y cerramos el modal de búsqueda
       $('#modalBuscarSolicitud').modal('hide');
+
+
+
     });
 
 
@@ -441,11 +530,10 @@
               id_usuario: usuarioLogueado       
           };
 
-          // Enviar
-         const savePedidoInterno =  `/compras/save-pedido-interno`;
+         
    
 
-        fetch(savePedidoInterno, {
+        fetch(data_from_server.url_pedido_nterno, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify(datos)
@@ -459,8 +547,11 @@
           return response.json();
       })
       .then(data => {
-          mostrarFlash('Guardado con éxito ✅', 'success');
+
+          mostrarFlash(data.msg, 'success');
           $('#btnLimpiar').click();
+          tablaSolicitudes.ajax.reload(null, false);
+
       })
       .catch(error => {
           // Nada: ya mostraste el flash arriba.

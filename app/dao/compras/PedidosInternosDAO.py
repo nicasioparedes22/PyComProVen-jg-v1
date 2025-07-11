@@ -4,6 +4,75 @@ import psycopg2
 
 
 class PedidosInternosDAO:
+    
+    def get_by_id(self, id_solicitud):
+        sqlPedidoInterno = """
+            SELECT
+            a.id_solicitud,
+            a.nro_solicitud,
+            a.creacion_fecha    AS fecha_entrega,
+            a.id_funcionario as id_funcionario_sol,
+            a.creacion_usuario as id_usuario_creador,
+            e.id                AS id_estado
+        FROM public.solicitud_pedidos_internos a
+        JOIN estados e          ON a.id_estado      = e.id
+        JOIN funcionarios f     ON f.id             = a.id_funcionario
+        JOIN personas p         ON p.id_persona     = f.persona_id
+        WHERE a.id_solicitud = %s
+    """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlPedidoInterno, (id_solicitud,))
+            row = cur.fetchone()
+            if not row:
+                return None
+            return {
+                'id_solicitud'    : row[0],
+                'nro_solicitud'   : row[1],
+                'fecha_entrega'   : row[2],
+                'id_funcionario_sol'  : row[3],
+                'id_usuario_creador'       : row[4],
+                'id_estado'       : row[5],
+
+            }
+        except Exception as e:
+            # Opcional: registrar el error en un log
+            print(f"Error al obtener pedido {id_solicitud}: {e}")
+            return None
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+        
+    def get_detalle(self, id_solicitud: int):
+            sql = """
+                SELECT id_insumo, cantidad
+                FROM detalle_solicitud
+                WHERE id_solicitud = %s
+            """
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute(sql, (id_solicitud,))
+                rows = cur.fetchall()
+                # Devolver lista de dicts
+                return [
+                    {'id_insumo': r[0], 'cantidad': float(r[1])}
+                    for r in rows
+                ]
+            except Exception as e:
+                print(f"Error al obtener detalle de {id_solicitud}: {e}")
+                return []
+            finally:
+                cur.close()
+                con.close()
+
+                    
+
     def insertarPedidoInterno(self,id_funcionario, id_estado, 
                                 fecha_entrega, id_usuario, documento_codigo, detalle):
         sqlPedidoInterno = """
@@ -59,7 +128,7 @@ class PedidosInternosDAO:
             dao_doc.actualizar_numero_documento(datos_doc["id_tipo_documento"], nuevo_nro, cur)
             con.commit()
 
-            return {"status": "ok", "msg": f"Pedido interno creado. ID: {id_solicitud}, Nro: {nro_documento}"}
+            return {"status": "ok", "msg": f"Pedido interno creado. Nro: {nro_documento}"}
 
         except psycopg2.IntegrityError as e:
                 con.rollback()
@@ -88,11 +157,12 @@ class PedidosInternosDAO:
 
     def getPedidoInternos(sef):
         sqlPedidoInterno = '''SELECT a.id_solicitud, a.nro_solicitud,a.creacion_fecha as fecha
-        ,p.nombres,e.descripcion as estado
+        ,concat(p.nombres,' ',p.apellidos) as funcionario,e.descripcion as estado
             FROM public.solicitud_pedidos_internos a
             join estados e on a.id_estado = e.id
             join funcionarios f on f.id = a.id_funcionario 
             join personas p on p.id_persona = f.persona_id 
+            order by a.id_solicitud desc
            ;'''
         conexion = Conexion()
         con = conexion.getConexion()
@@ -108,3 +178,4 @@ class PedidosInternosDAO:
                 cur.close()
             if con is not None:
                 con.close()
+

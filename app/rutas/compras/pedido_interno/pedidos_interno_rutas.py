@@ -1,4 +1,4 @@
-from flask import Blueprint, render_template, request, redirect, url_for, jsonify, flash
+from flask import Blueprint,session, render_template, request, redirect, url_for, jsonify, flash
 from app.router import get_segment
 from app.dao.ref_sistema.FuncionarioDao import FuncionarioDao
 from app.dao.ref_sistema.GerenciaDao import GerenciaDao
@@ -9,11 +9,15 @@ from app.dao.ref_sistema.SucursalDao import SucursalDao
 from app.dao.ref_sistema.EstadoDao import EstadoDao
 from app.dao.ref_compras.ItemDao import ItemDao
 from app.dao.compras.PedidosInternosDAO import PedidosInternosDAO
+from app.dao.ref_sistema.MatrizAprobadoresDAO import MatrizAprobadoresDAO
 
 
 
 
 pedidointmod = Blueprint('pedidointmod', __name__, template_folder='templates')
+
+ESTADO_PENDIENTE = 5
+TIPO_PROCESO = "sol_pedido_interno"
 
 @pedidointmod.route('index-pedidos-interno')
 def index_pedidos_interno():
@@ -146,8 +150,30 @@ def to_option(i):
         "uni_abre": f'({i["uni_abre"]}) {i["unidad_medida"]}'  # Correcto
     }
 
+##esto es para recuperar pedidos internos 
+@pedidointmod.route('/list-pedidos-internos', methods = ['GET'])
+def list_pedidos_internos():
+    dicc_pedido_interno = []
+    pedidoInterno = PedidosInternosDAO()
+    try:
+        lista_pedido = pedidoInterno.getPedidoInternos()
+        if lista_pedido:
+            for item in lista_pedido:
+                dicc_pedido_interno.append({
+                    'id_solicitud': item[0],
+                    'nro_solicitud': item[1],
+                    'fecha': item[2],
+                    'nombres': item[3],
+                    'estado': item[4],
+                })
+        return jsonify(dicc_pedido_interno), 200
+    except Exception as e:
+        print(f"Error en save_pedido_interno: {str(e)}")
+        return jsonify({'error': 'Error al procesar solicitud'}), 500
 
-##esto es para guardar pedido
+
+
+##esto es para guardar pedido formato api rest
 @pedidointmod.route('/save-pedido-interno', methods=['POST'])
 def save_pedido_interno():
     try:
@@ -164,6 +190,7 @@ def save_pedido_interno():
             fechaEntrega   = data.get("fechaEntrega")
             id_usuario     = data.get("id_usuario")
             detalle        = data.get("detalle", [])
+            
             
             errores = []
             if not id_funcionario:
@@ -207,4 +234,58 @@ def save_pedido_interno():
     except Exception as e:
         print(f"Error en save_pedido_interno: {str(e)}")
         return jsonify({'error': 'Error al procesar solicitud'}), 500
+
+
+@pedidointmod.route('/get-pedido-interno-by-id', methods=['GET'])
+def get_pedido_interno_by_id():
+    try:
+        # 1) Leer id_solicitud de la URL: /...?id_solicitud=123
+        id_solicitud = request.args.get('id_solicitud', type=int)
+        if not id_solicitud:
+            return jsonify(error='Falta id_solicitud'), 400
+
+        # 2) Instanciar DAOs y recuperar datos
+        pedDao = PedidosInternosDAO()
+        matDao = MatrizAprobadoresDAO()
+        pedido = pedDao.get_by_id(id_solicitud)
+        if not pedido:
+            return jsonify(error='No existe esa solicitud'), 404
+
+        detalle_rows = pedDao.get_detalle(id_solicitud)
+
+        # 3) Obtener lista de aprobadores para este solicitante y proceso
+        aprobadores = matDao.get_approvers(
+            pedido['id_funcionario_sol'],
+            TIPO_PROCESO
+        )
+
+        # 4) Calcular permisos modificar ver que utilizar el u
+        user_id     = session.get('funcionario_id')
+        is_pendiente = (pedido['id_estado'] == ESTADO_PENDIENTE)
+        can_modificar = is_pendiente
+        can_approve   = is_pendiente and (user_id in aprobadores)
+        print(user_id)
+        print(aprobadores)
+
+        # 5) Devolver todo en JSON
+        return jsonify({
+            'pedido'      : pedido,
+            'detalle'     : detalle_rows,
+            'aprobadores' : aprobadores,
+            'can_modify'  : can_modificar,
+            'can_approve' : can_approve
+        })
+
+    except Exception as e:
+        # Registrar el error y devolver un 500 genérico
+        print(f"Error en save_pedido_interno: {str(e)}")
+        return jsonify(error='Error interno del servidor'), 500
+
+
+
+
+    
+    
+    
+    
 

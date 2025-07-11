@@ -127,7 +127,7 @@ class UsuarioDao:
     @staticmethod
     def obtener_por_username(username):
         query = ''' SELECT us.id_usuario, us.username, us.funcionario_id, concat(p.nombres, ' ',p.apellidos) as nombre 
-        FROM usuarios us join funcionarios f on us.funcionario_id = us.funcionario_id  join personas p on p.id_persona = f.persona_id 
+        FROM usuarios us join funcionarios f on f.id = us.funcionario_id  join personas p on p.id_persona = f.persona_id 
         WHERE LOWER(username) = LOWER(%s);'''
         conexion = Conexion()
         con = conexion.getConexion()

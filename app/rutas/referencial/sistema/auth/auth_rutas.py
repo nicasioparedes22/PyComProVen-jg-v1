@@ -12,8 +12,9 @@ def login():
 
     if request.method == 'POST':
         username = request.form.get('username')
+        
         usuario = UsuarioDao.obtener_por_username(username)
-
+        
         if usuario:
             session['id_usuario'] = usuario['id_usuario']
             session['username'] = usuario['username']  # Asegúrate que tu consulta lo devuelve
