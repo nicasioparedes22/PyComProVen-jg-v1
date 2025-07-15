@@ -20,6 +20,7 @@ def login():
             session['username'] = usuario['username']  # Asegúrate que tu consulta lo devuelve
             session['funcionario_id'] = usuario['funcionario_id']  # Asegúrate que tu consulta lo devuelve
             session['nombre_usuario'] = usuario['nombre_funcionario']  # Asegúrate que tu consulta lo devuelve
+            session['sucursal_id'] = usuario['sucursal_id']  # Asegúrate que tu consulta lo devuelve
             return redirect(url_for('iniciomod.index'))
 
         return render_template('auth/login.html', error='Usuario no encontrado')

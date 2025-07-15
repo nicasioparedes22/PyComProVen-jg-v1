@@ -9,7 +9,7 @@ class TipoDocumentoDAO:
         sql_select = """
             SELECT id_tipo_documento, nro_actual, nro_fin
             FROM tipo_documento
-            WHERE tipo_documen = %s AND estado = true
+            WHERE tipo_documen = %s AND estado = true 
             FOR UPDATE
         """
 

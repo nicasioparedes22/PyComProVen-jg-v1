@@ -10,6 +10,7 @@ from app.dao.ref_sistema.EstadoDao import EstadoDao
 from app.dao.ref_compras.ItemDao import ItemDao
 from app.dao.compras.PedidosInternosDAO import PedidosInternosDAO
 from app.dao.ref_sistema.MatrizAprobadoresDAO import MatrizAprobadoresDAO
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
 
 
 
@@ -112,12 +113,18 @@ def index_pedidos_interno():
                 })
 
         lista_pedido = pedidoInterno.getPedidoInternos()
+
         if lista_pedido:
             for item in lista_pedido:
+                raw_fecha = item[2]
+                try:
+                    fecha_iso = to_iso_date(raw_fecha)
+                except (ValueError, TypeError) as e:
+                    fecha_iso = None  
                 dicc_pedido_interno.append({
                     'id_solicitud': item[0],
                     'nro_solicitud': item[1],
-                    'fecha': item[2],
+                    'fecha': fecha_iso,
                     'nombres': item[3],
                     'estado': item[4],
                 })
@@ -159,12 +166,18 @@ def list_pedidos_internos():
         lista_pedido = pedidoInterno.getPedidoInternos()
         if lista_pedido:
             for item in lista_pedido:
+                raw_fecha = item[2]
+                try:
+                    fecha_iso = to_iso_date(raw_fecha)
+                except (ValueError, TypeError) as e:
+                    fecha_iso = None  
                 dicc_pedido_interno.append({
                     'id_solicitud': item[0],
                     'nro_solicitud': item[1],
-                    'fecha': item[2],
+                    'fecha': fecha_iso,
                     'nombres': item[3],
                     'estado': item[4],
+                    'funcionario_registro': item[5]
                 })
         return jsonify(dicc_pedido_interno), 200
     except Exception as e:
@@ -180,17 +193,19 @@ def save_pedido_interno():
         data = request.get_json()
         accion = data.get("accion")
 
+
         if not accion:
             return jsonify({ 'error': 'Falta la acción' }), 400
         
         if accion == "alta":
+            
+            id_solicitud = data.get("id_solicitud", 0)
             nroSolcitud = data.get("nroSolicitud", "")
             id_funcionario =data.get("id_funcionario")
             id_estado      = data.get("id_estado")
             fechaEntrega   = data.get("fechaEntrega")
             id_usuario     = data.get("id_usuario")
             detalle        = data.get("detalle", [])
-            
             
             errores = []
             if not id_funcionario:
@@ -211,23 +226,47 @@ def save_pedido_interno():
             if errores:
                 return jsonify({'error': 'Validacion fallido', 'detalle':errores}), 400
             
+            ##obtener el el funcionario que creo el pedido 
+            funcionario_id  = session.get('funcionario_id')
+
+
             dao = PedidosInternosDAO()
-            res = dao.insertarPedidoInterno(
+            if id_solicitud == 0:
+                res = dao.insertarPedidoInterno(
                 id_funcionario,
                 id_estado,
                 fechaEntrega,
                 id_usuario,
                 "PED-INT",  # Código de documento para pedidos internos
-                detalle
-            )
-
-            if res["status"] == "ok":
-                return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
-            else:
-                if res.get("type") == "negocio":
-                    return jsonify({'status': 'error', 'msg': res["msg"]}), 409  # Conflicto de negocio
+                detalle,
+                funcionario_id)
+                if res["status"] == "ok":
+                    return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
                 else:
-                    return jsonify({'status': 'error', 'msg': res["msg"]}), 500  # Error técnico
+                    if res.get("type") == "negocio":
+                        return jsonify({'status': 'error', 'msg': res["msg"]}), 409  # Conflicto de negocio
+                    else:
+                        return jsonify({'status': 'error', 'msg': res["msg"]}), 500  # Error técnico
+            else:
+                   # Modificación
+                res = dao.updatePedidoInterno(
+                    id_solicitud,
+                    nroSolcitud,
+                    id_funcionario,
+                    id_estado,
+                    fechaEntrega,
+                    id_usuario,
+                    detalle
+                )
+                if res["status"] == "ok":
+                    return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
+                else:
+                    if res.get("type") == "negocio":
+                        return jsonify({'status': 'error', 'msg': res["msg"]}), 409
+                    else:
+                        return jsonify({'status': 'error', 'msg': res["msg"]}), 500
+                
+
         else:
                 return jsonify({'status': 'error', 'msg': 'Acción no soportada'}), 400
 
@@ -253,19 +292,25 @@ def get_pedido_interno_by_id():
 
         detalle_rows = pedDao.get_detalle(id_solicitud)
 
+         # Convertir fecha para el date-picker
+        try:
+            pedido['fecha_entrega'] = to_iso_date(pedido.get('fecha_entrega'))
+        except (ValueError, TypeError) as e:
+            return jsonify(status='error', msg=str(e)), 400
         # 3) Obtener lista de aprobadores para este solicitante y proceso
+        print(f" pedid funcionario credor id: { pedido['id_funcionario_creador_pedido']}")
+
         aprobadores = matDao.get_approvers(
-            pedido['id_funcionario_sol'],
+            pedido['id_funcionario_creador_pedido'],
             TIPO_PROCESO
         )
 
         # 4) Calcular permisos modificar ver que utilizar el u
         user_id     = session.get('funcionario_id')
+        print(f"funcionario id logeado: {user_id}")
         is_pendiente = (pedido['id_estado'] == ESTADO_PENDIENTE)
         can_modificar = is_pendiente
         can_approve   = is_pendiente and (user_id in aprobadores)
-        print(user_id)
-        print(aprobadores)
 
         # 5) Devolver todo en JSON
         return jsonify({
@@ -280,7 +325,72 @@ def get_pedido_interno_by_id():
         # Registrar el error y devolver un 500 genérico
         print(f"Error en save_pedido_interno: {str(e)}")
         return jsonify(error='Error interno del servidor'), 500
+    
+@pedidointmod.route('/pedido_interno/<int:id>/anular', methods=['PUT'])
+def anular_pedido_interno(id):
+    data = request.get_json() or {}
+    id_usuario = data.get('id_usuario')
+    user_id  = session.get('funcionario_id')
+    if not id_usuario:
+        return jsonify(msg='Falta id_usuario'), 400
+    
+    dao_pedido = PedidosInternosDAO()
+    matDao = MatrizAprobadoresDAO()
+    # 1) Verifico que exista y esté pendiente
 
+    pedido = dao_pedido.get_by_id(id)
+    if not pedido or pedido['id_estado'] != ESTADO_PENDIENTE:
+        return jsonify(msg='No se puede anular este pedido', type='negocio'), 400
+    # 2) Verifico que el usuario tenga permiso
+    aprobadores = matDao.get_approvers(pedido['id_funcionario_creador_pedido'], TIPO_PROCESO)
+    if user_id not in aprobadores:
+        return jsonify(msg='No tienes permiso para anular', type='negocio'), 403
+   # 3) Llamo al DAO que hace el UPDATE
+    res = dao_pedido.anularPedidoInterno(id, id_usuario,user_id)
+
+    if res["status"] == "ok":
+        return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
+    else:
+        if res.get("type") == "negocio":
+            return jsonify({'status': 'error', 'msg': res["msg"]}), 409
+        else:
+            return jsonify({'status': 'error', 'msg': res["msg"]}), 500
+
+
+
+@pedidointmod.route('/pedido_interno/<int:id>/aprobar', methods=['PUT'])
+def aprobar_pedido_interno(id):
+    data = request.get_json() or {}
+    id_usuario = data.get('id_usuario')
+    user_id  = session.get('funcionario_id')
+
+    if not id_usuario:
+        return jsonify(msg='Falta id_usuario'), 400
+      # 1) Verifico que exista y esté pendiente
+    dao_pedido = PedidosInternosDAO()
+    matDao = MatrizAprobadoresDAO()
+
+    pedido = dao_pedido.get_by_id(id)
+    print(pedido)
+    if not pedido or pedido['id_estado'] != ESTADO_PENDIENTE:
+        return jsonify(msg='No se puede aprobar este pedido', type='negocio'), 409
+    
+    # 2) Verifico que el usuario tenga permiso
+    aprobadores = matDao.get_approvers(pedido['id_funcionario_creador_pedido'], TIPO_PROCESO)
+
+    if user_id not in aprobadores:
+        return jsonify(msg='No tienes permiso para aprobar', type='negocio'), 403
+   
+   # 3) Llamo al DAO que hace el UPDATE
+    res = dao_pedido.aprobarPedidoInterno(id, id_usuario, user_id)
+
+    if res["status"] == "ok":
+        return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
+    else:
+        if res.get("type") == "negocio":
+            return jsonify({'status': 'error', 'msg': res["msg"]}), 409
+        else:
+            return jsonify({'status': 'error', 'msg': res["msg"]}), 500
 
 
 
