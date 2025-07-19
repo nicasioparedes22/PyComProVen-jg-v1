@@ -1,0 +1,853 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+
+<div class="container-fluid">
+  <div class="row justify-content-center">
+    <div class="col-md-12">
+      <div class="card card-primary">
+
+        <!-- Header de la tarjeta -->
+        <div class="card-header">
+          <h3 class="card-title">Pedido de Compra a Proveedor</h3>
+        </div>
+
+        <form id="formSolicitud" action="" method="POST">
+          <div class="card-body">
+
+            <!-- Flash messages -->
+            <div id="flash-messages">
+              {% include 'includes/flash_messages.html' %}
+            </div>
+
+            <h6 class="agrupador">Datos del Pedido a Proveedor</h6>
+
+            <!-- Hidden ID -->
+            <input
+              type="text"
+              id="id_pedido_externo"
+              name="id_pedido_externo">
+
+
+            <!-- Fila 1: 3 columnas con 2 campos cada una -->
+            <div class="form-row mb-3">
+              <!-- Columna 1: Sucursal / Tipo Documento -->
+              <div class="form-group col-md-3">
+                <label for="sucursal">Sucursal</label>
+                <div class="input-group">
+                 <select
+                  id="sucursal"
+                  name="sucursal"
+                  class="form-control select2bs4"
+                  required>
+                  <option value="">Seleccione...</option>
+                  {% for sucu in dicc_sucursales %}
+                    <option value="{{ sucu.id_sucursal }}">
+                      {{ sucu.nombre_sucursal }}
+                    </option>
+                  {% endfor %}
+                </select>
+           
+                </div>
+
+             <label for="tipo_docu" class="mt-2">Tipo Documento <span class="text-danger">*</span></label>
+            <input
+              type="text"
+              id="tipo_docu"
+              name="tipo_docu"
+              class="form-control"
+              required
+              disabled
+              placeholder="Ingrese tipo de documento">
+                     <input
+              type="text"
+              id="id_tipo_docu"
+              name="id_tipo_docu"
+              class="form-control"
+              required
+              disabled
+              placeholder="Ingrese tipo de documento">
+
+
+
+              </div>
+
+              <!-- Columna 2: Nro. Pedido / Proveedor -->
+              <div class="form-group col-md-3">
+                <label for="nroProveedor">Nro. de Pedido</label>
+                <div class="input-group">
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="nroProveedor"
+                    name="nroProveedor"
+                    readonly
+                    value="{{ solicitud.nroPedido if solicitud else '' }}">
+                  <div class="input-group-append">
+                    <button
+                      class="btn btn-outline-secondary"
+                      type="button"
+                      data-toggle="modal"
+                      data-target="#modalBuscarPedidoProveedor"
+                      title="Buscar pedido">
+                      <i class="fas fa-search"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <label for="id_proveedor" class="mt-2">Proveedor <span class="text-danger">*</span></label>
+                  <div class="input-group">
+                    <input
+                      type="text"
+                      class="form-control"
+                      id="id_proveedor"
+                      name="id_proveedor"
+                      readonly
+                      value="{{ solicitud.nroPedido if solicitud else '' }}">
+                    <div class="input-group-append">
+                      <button
+                        class="btn btn-outline-secondary"
+                        type="button"
+                        data-toggle="modal"
+                        data-target="#modalBuscarProveedor"
+                        title="Buscar Proveedor">
+                        <i class="fas fa-search"></i>
+                      </button>
+                    </div>
+                  </div>
+              </div>
+
+              <!-- Columna 3: Nro. Solicitud Interna / Estado -->
+              <div class="form-group col-md-3">
+                <label for="nroSolicitud">Nro. Solicitud Interna</label>
+                              <input type="text" class="form-control" value="0" id="id_solicitud" name="id_solicitud">
+
+                <div class="input-group">
+                  <input
+                    type="text"
+                    class="form-control"
+                    id="nroSolicitud"
+                    name="nroSolicitud"
+                    readonly
+                    value="{{ solicitud.nroSolicitud if solicitud else '' }}">
+                  <div class="input-group-append">
+                    <button
+                      class="btn btn-outline-secondary"
+                      type="button"
+                      data-toggle="modal"
+                      data-target="#modalBuscarSolicitud"
+                      title="Buscar solicitud">
+                      <i class="fas fa-search"></i>
+                    </button>
+                  </div>
+                </div>
+
+                <label for="estado" class="mt-2">Estado <span class="text-danger">*</span></label>
+                <select
+                  id="estado"
+                  name="estado"
+                  class="form-control select2bs4"
+                  required>
+                  <option value="">Seleccione...</option>
+                  {% for e in estados %}
+                    <option value="{{ e.id_estado }}"
+                      {% if solicitud and solicitud.id_estado == e.id_estado %}selected{% endif %}>
+                      {{ e.estado }}
+                    </option>
+                  {% endfor %}
+                </select>
+                
+              </div>
+
+                     <!-- Columna 4: Fecha-->
+              <div class="form-group col-md-3">
+        
+                  <label for="fechaEntrega" >Fecha de Entrega <span class="text-danger">*</span></label>
+                  <input
+                      type="date"
+                      class="form-control"
+                      id="fechaEntrega"
+                      name="fechaEntrega"
+                      required
+                      value="{{ solicitud.fechaEntrega if solicitud else '' }}">
+              </div>
+
+            </div>
+
+
+            <!-- Detalle del pedido -->
+            <div class="card card-info mb-2">
+              <div class="card-header">
+                <h3 class="card-title mb-0">Detalle Pedido</h3>
+              </div>
+              <div class="card-body p-3">
+                <div class="detalle-insumos-scroll">
+                  <table id="detalleTable" class="table table-bordered table-striped w-100">
+                    <thead>
+                      <tr>
+                        <th style="width: 2%">N°</th>
+                        <th style="width: 40%">Insumo</th>
+                        <th style="width: 20%">U.M.</th>
+                        <th style="width: 25%">Cantidad</th>
+                        <th style="width: 10%">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <!-- Filas dinámicas -->
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+            </div>
+
+          </div>
+          <!-- /card-body -->
+
+          <!-- Footer con botones -->
+          <div class="card-footer text-right sticky-form-footer">
+            <button
+              type="submit"
+              name="alta"
+              id="btnGuardar"
+              class="btn btn-success">
+              <i class="fas fa-save"></i> Guardar
+            </button>
+            <button
+              type="button"
+              id="btnAprobar"
+              class="btn btn-info"
+              {% if modo == 'alta' %}disabled{% endif %}>
+              <i class="fas fa-check"></i> Aprobar
+            </button>
+            <button
+              type="button"
+              id="btnAnular"
+              class="btn btn-danger"
+              {% if modo == 'alta' %}disabled{% endif %}>
+              <i class="fas fa-ban"></i> Anular
+            </button>
+            <button
+              type="button"
+              id="btnLimpiar"
+              class="btn btn-secondary">
+              <i class="fas fa-broom"></i> Limpiar
+            </button>
+          </div>
+          <!-- /card-footer -->
+
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+
+  <!-- Modal -->
+  <div class="modal fade" id="modalBuscarSolicitud" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header bg-primary">
+          <h5 class="modal-title">Buscar Solicitud</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <table id="tablaSolicitudes" class="table table-bordered table-striped w-100">
+            <thead>
+              <tr>
+                <th>Nro Solicitud</th>
+                <th>Fecha Alta</th>
+                <th>Solicitante.</th>
+                <th>Registrado por.</th> 
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+        
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<style>
+/* SCROLL SOLO VERTICAL EN LA TABLA DE INSUMOS */
+.detalle-insumos-scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  overflow-x: hidden;
+  width: 100%;
+}
+#flash-messages .alert {
+  margin-bottom: 12px;
+  margin-top: 0;
+}
+/* Que la tabla y sus celdas ocupen el ancho del contenedor */
+#detalleTable {
+  width: 100% !important;
+  table-layout: auto !important;
+}
+
+#detalleTable th, #detalleTable td {
+  min-width: 70px;
+  white-space: normal !important;
+  vertical-align: middle;
+  padding: 0.35rem 0.5rem !important;
+}
+
+/* Forzar select2 a ocupar toda la celda */
+#detalleTable .select2-container {
+  width: 100% !important;
+  min-width: 0 !important;
+  max-width: 100% !important;
+  display: block !important;
+}
+
+#detalleTable .form-control,
+#detalleTable .select2-container .select2-selection--single {
+  height: calc(1.5em + 0.5rem + 2px) !important;
+  font-size: 0.96rem !important;
+  padding: 0.15rem 0.45rem !important;
+  line-height: 1.2 !important;
+}
+
+#detalleTable .btn-danger {
+  padding: 2px 7px !important;
+  font-size: 0.95em !important;
+  border-radius: 3px;
+}
+
+/* Sin scroll horizontal DataTables */
+.dataTables_wrapper .dataTables_scroll,
+.dataTables_scrollBody {
+  overflow-x: hidden !important;
+  width: 100% !important;
+}
+
+.sticky-form-footer {
+  position: sticky;
+  bottom: 0;
+  background: #f8f9fa;
+  z-index: 1020;
+  border-top: 1px solid #e3e6f0;
+  box-shadow: 0 -1px 8px rgba(0,0,0,0.03);
+}
+</style>
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script>
+   let tablaSolicitudes;
+  const extra_settings_select2 = {
+        placeholder: "...",
+        theme: "bootstrap4",
+    };
+
+  $(function () {
+
+      $('#sucursal').select2({
+      ...extra_settings_select2,
+      placeholder: 'Seleccione sucursal...', // sobreescribe el genérico si quieres
+      allowClear: true
+    });
+
+
+
+     // Enviar
+
+        // proviene del servidor
+    const data_from_server = {
+          url_pedido_nterno: "{{ url_for('pedidointmod.save_pedido_interno') }}",
+          url_listar_pedido_interno: "{{ url_for('pedidointmod.list_pedidos_internos') }}",
+          url_get_pedido_interno: "{{ url_for('pedidointmod.get_pedido_interno_by_id') }}",
+          url_aprobar_pedido_interno: "{{ url_for('pedidointmod.aprobar_pedido_interno',  id=0) }}",
+        }
+
+
+
+    function obtenerPedidosInternos(json) {
+      // Si tu endpoint devuelve directamente un array, basta con:
+      console.log(json);
+      return json;
+      // Si devolvieses { data: [...] }, sería:
+      // return json.data;
+    }
+
+    if ( ! $.fn.dataTable.isDataTable('#tablaSolicitudes') ) {
+      
+      tablaSolicitudes = $('#tablaSolicitudes').DataTable({
+            ajax: {
+              url: data_from_server.url_listar_pedido_interno,  // tu endpoint que devuelve JSON
+              dataSrc: ''
+            },
+            columns: [
+              { data: 'nro_solicitud' },
+              { data: 'fecha' },
+              { data: 'nombres' },
+              {data: 'funcionario_registro' },
+              { data: 'estado' },
+              {
+                data: null,
+                orderable: false,
+                render: function(data, type, row) {
+                          // row sí está definido aquí
+                          return '<button '
+                              +   'class="btn btn-success btn-sm seleccionarSolicitudBtn" '
+                              +   'data-id="' + row.id_solicitud + '">'
+                              +   'Seleccionar'
+                              + '</button>';
+                        }
+              }
+            ],
+            language: { url: '/static/assets/plugins/datatables/es-ES.json' }
+          });
+    }else{
+         tablaSolicitudes = $('#tablaSolicitudes').DataTable();
+
+      }
+
+    $('.select2bs4').select2({
+        theme: 'bootstrap4',
+        placeholder: "Seleccione...",
+        allowClear: true,
+      dropdownParent: $('.content-wrapper')
+    });
+
+ 
+    const detalleTable = $('#detalleTable').DataTable({
+      paging: true,
+      searching: true,
+      info: true,
+      ordering: false,
+      autoWidth: true,
+      language: { emptyTable: 'No hay insumos agregados.' },
+      drawCallback: function () {
+        // PAGINACION GLOBAL: numera filas de forma absoluta (no por página)
+        const api = this.api();
+        const pageInfo = api.page.info();
+        api.column(0, { page: 'current' }).nodes().each(function (cell, i) {
+          cell.innerHTML = pageInfo.start + i + 1;
+        });
+      }
+    });
+
+    const insumos = {{ insumos_js | tojson }};
+
+    function crearSelect2Insumo(selectedId) {
+      let html = `<select class="form-control form-control-sm select2-insumo" required>
+        <option value="">Seleccione...</option>`;
+      insumos.forEach(ins => {
+        html += `<option value="${ins.id}"${ins.id === selectedId ? ' selected' : ''}>${ins.text}</option>`;
+      });
+      html += `</select>`;
+      return html;
+    }
+
+    function agregarFila(insumoId = '', cantidad = '') {
+
+         let unidad = '';
+        if (insumoId) {
+            const ins = insumos.find(x => x.id == insumoId);
+            unidad = ins ? ins.uni_abre : '';
+        }
+
+      detalleTable.row.add([
+        '',
+        crearSelect2Insumo(insumoId),
+         `<span class="unidad-medida">${unidad}</span>`, // <- columna de unidad
+        `<input type="number" class="form-control form-control-sm cantidad-insumo" min="0.001" required step="any" value="${cantidad || ''}">`,
+        '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
+      ]).draw(false);
+
+      // Ir automáticamente a la última página (donde está la nueva fila)
+      let pageInfo = detalleTable.page.info();
+      detalleTable.page(pageInfo.pages - 1).draw(false);
+
+      // Inicializar Select2 para el nuevo select
+      const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
+      $newSelect.select2({
+        theme: 'bootstrap4',
+        width: '100%',
+        placeholder: 'Seleccione…',
+        dropdownParent: $('.content-wrapper')
+      });
+          // Al cambiar el insumo, actualizá la U.M.
+           // Al cambiar el insumo, actualizá la U.M.
+        $newSelect.on('change', function () {
+            const val = $(this).val();
+            let unidad = '';
+            if (val) {
+                const ins = insumos.find(x => x.id == val);
+                unidad = ins ? ins.uni_abre : '';
+            }
+            $(this).closest('tr').find('.unidad-medida').text(unidad);
+        });
+
+      if (!insumoId) {
+        setTimeout(() => $newSelect.select2('open'), 0);
+      }
+    }
+
+    agregarFila();
+
+    $('#btnLimpiar').click(function() {
+      $('#formSolicitud')[0].reset();
+      $('.select2bs4').val('').trigger('change');
+      detalleTable.clear().draw();
+      agregarFila();
+    });
+
+    $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
+      detalleTable.row($(this).closest('tr')).remove().draw();
+      if (detalleTable.rows().count() === 0) agregarFila();
+    });
+    $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            const $tr = $(this).closest('tr');
+            const insumoId = $tr.find('.select2-insumo').val();
+            const cantidad = $(this).val();
+
+            // Solo si insumo y cantidad tienen valor y estamos en la última fila
+            if (insumoId && cantidad && $tr.is(':last-child')) {
+
+                // --- VALIDACIÓN DUPLICADO ---
+                if (hayInsumosDuplicados()) {
+                    mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
+                    return; // No agrega la fila
+                }
+
+                agregarFila();
+            }
+        }
+    });
+
+    $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
+
+        const idSol = $(this).data('id');
+        $('#id_solicitud').val(idSol);
+        const fila = $(this).parents('tr');
+        const nro  = fila.find('td:eq(0)').text();
+        $('#nroSolicitud').val(nro);
+
+        // Construimos la URL con query string
+        const url = `${data_from_server.url_get_pedido_interno}?id_solicitud=${idSol}`;
+
+        fetch(url, {
+        method: 'GET',
+      })
+        .then(res => {
+          if (!res.ok) throw new Error('No se pudo cargar el pedido');
+          return res.json();
+        })
+        .then(json => {
+          // 1) Rellenar cabecera con los datos de "pedido"
+          const c = json.pedido;
+          console.log(c);
+          $('#funcionario').val(c.id_funcionario_sol).trigger('change');
+          $('#estado').val(c.id_estado).trigger('change');
+
+          $('#fechaEntrega').val(c.fecha_entrega);
+
+          // 2) Rellenar detalle
+          detalleTable.clear().draw();
+          json.detalle.forEach(f => {
+            agregarFila(f.id_insumo, f.cantidad);
+          });
+
+          // 3) Ajustar botones según permisos y estado
+          // El usuario puede modificar si can_modify === true
+          $('#btnGuardar').prop('disabled', !json.can_modify);
+          console.log(!json.can_approve)
+          // El usuario puede aprobar/anular si can_approve === true
+          $('#btnAprobar, #btnAnular').prop('disabled', !json.can_approve);
+          
+        
+        })  
+        .catch(err => {
+          console.error(err);
+          mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+        });
+
+      // Y cerramos el modal de búsqueda
+      $('#modalBuscarSolicitud').modal('hide');
+
+
+
+    });
+
+
+      const validarFormulario = (formId, accion) => {
+      const errores = [];
+
+      if (formId === "formSolicitud") {
+          const funcionarioId = $('#funcionario').val();
+          const estadoId = $('#estado').val();
+          const fechaEntrega = $('#fechaEntrega').val();
+          const nroSolicitud = $('#nroSolicitud').val();
+          const idPedidoInterno = $('#id_pedido_interno').val();
+
+          // Validar nro y id en editar, aprobar o anular
+          if (accion === 'editar' || accion === 'aprobar' || accion === 'anular') {
+              if (!nroSolicitud) errores.push("Debe tener un número de solicitud válido.");
+              if (!idPedidoInterno) errores.push("Debe tener un ID de pedido interno válido.");
+          }
+
+          if (!funcionarioId) errores.push("Debe seleccionar un funcionario solicitante.");
+          if (!estadoId) errores.push("Debe seleccionar un estado.");
+          if (!fechaEntrega) errores.push("Debe ingresar la fecha de entrega.");
+
+          // Validar detalle (solo en alta o editar)
+          if (accion === 'alta' || accion === 'editar') {
+              let filasValidas = 0;
+              $('#detalleTable tbody tr').each(function() {
+                  const insumo = $(this).find('.select2-insumo').val();
+                  const cantidad = $(this).find('.cantidad-insumo').val();
+                  if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                      filasValidas++;
+                  }
+              });
+
+              if (filasValidas === 0) {
+                  errores.push("Debe agregar al menos un insumo con cantidad válida en el detalle.");
+              }
+          }
+      }
+
+      if (errores.length > 0) {
+          alert(errores.join('\n'));
+          return false;
+      }
+
+      return true;
+    };
+
+    // ------------------ SUBMIT FORMULARIO ------------------
+  let botonPresionado = null;
+ const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
+
+
+  function mostrarFlash(msg, category='info') {
+      // Ajusta la categoría si es "error"
+      if(category === 'error') category = 'danger';
+
+      const flashHtml = `
+        <div class="alert alert-${category} alert-dismissible fade show" role="alert">
+          ${msg}
+          <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+      `;
+      $('#flash-messages').html(flashHtml); // o .append(flashHtml) para acumular
+   }
+
+
+    $('button[type="submit"]').on('click', function() {
+      botonPresionado = $(this).attr('name');
+    });
+
+    $('#formSolicitud').on('submit', function(e) {
+          e.preventDefault();
+
+          if (botonPresionado === 'alta' ) {
+              if (!validarFormulario("formSolicitud",botonPresionado)) {
+                  botonPresionado = null;
+                  return;
+              }
+            
+              // Armar detalle
+              const filasDetalle = [];
+              $('#detalleTable tbody tr').each(function() {
+                  const insumo = $(this).find('.select2-insumo').val();
+                  const cantidad = $(this).find('.cantidad-insumo').val();
+                  if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                      filasDetalle.push({
+                          id_insumo: insumo,
+                          cantidad: parseFloat(cantidad)
+                      });
+                  }
+              });
+
+              // Armar objeto JSON
+              const datos = {
+                  id_solicitud  :parseInt($('#id_solicitud').val(), 10),      // 0 → creación, ≠0 → modificación
+                  nroSolicitud: $('#nroSolicitud').val(),
+                  id_funcionario: $('#funcionario').val(),
+                  id_estado: $('#estado').val(),
+                  fechaEntrega: $('#fechaEntrega').val(),
+                  detalle: filasDetalle,
+                  accion: botonPresionado,  
+                  id_usuario: usuarioLogueado       
+              };
+
+            
+      
+
+            fetch(data_from_server.url_pedido_nterno, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(datos)
+          })
+          .then(async response => {
+              if (!response.ok) {
+                  const errData = await response.json();
+                  mostrarFlash(errData.error || errData.msg || 'Error en el servidor', 'danger');
+                  throw new Error();
+              }
+              return response.json();
+          })
+          .then(data => {
+
+              mostrarFlash(data.msg, 'success');
+              $('#btnLimpiar').click();
+              tablaSolicitudes.ajax.reload(null, false);
+
+          })
+          .catch(error => {
+              // Nada: ya mostraste el flash arriba.
+          });
+
+          }
+
+          // Reset botón
+          botonPresionado = null;
+        });
+
+
+        function hayInsumosDuplicados() {
+        const insumos = [];
+        let duplicado = false;
+        $('#detalleTable tbody tr').each(function() {
+            const insumo = $(this).find('.select2-insumo').val();
+            if (insumo) {
+                if (insumos.includes(insumo)) {
+                    duplicado = true;
+                }
+                insumos.push(insumo);
+            }
+        });
+        return duplicado;
+    }
+
+
+
+
+    
+
+      $('#btnAprobar').on('click', function() {
+          const id = parseInt($('#id_solicitud').val(), 10);
+          if (!id) {
+            mostrarFlash('No hay pedido cargado para aprobar', 'warning');
+            return;
+          }
+          if (!confirm('¿Seguro que deseas aprobar este pedido?')) return;
+        const urlAprobar = data_from_server.url_aprobar_pedido_interno.replace('/0/', `/${id}/`);
+
+          fetch(urlAprobar, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_usuario: usuarioLogueado })
+          })
+          .then(async res => {
+            if (!res.ok) {
+              const err = await res.json();
+              mostrarFlash(err.msg || 'Error al aprobar', 'danger');
+              throw new Error();
+            }
+            return res.json();
+          })
+          .then(json => {
+            mostrarFlash(json.msg, 'success');
+            // Opcional: deshabilitar botones tras aprobar
+            $('#btnAprobar, #btnAnular, #Guardar').prop('disabled', true);
+            // Refrescar tabla
+            tablaSolicitudes.ajax.reload(null, false);
+          })
+          .catch(() => {});
+      });
+
+
+      $('#btnAnular').on('click', function() {
+          const id = parseInt($('#id_solicitud').val(), 10);
+          if (!id) {
+            mostrarFlash('No hay pedido cargado para aprobar', 'warning');
+            return;
+          }
+                
+          if (!confirm('¿Seguro que deseas anular este pedido?')) return;
+        const urlAular = data_from_server.url_anular_pedido_interno.replace('/0/', `/${id}/`);
+
+          fetch(urlAular, {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ id_usuario: usuarioLogueado })
+          })
+          .then(async res => {
+            if (!res.ok) {
+              const err = await res.json();
+              mostrarFlash(err.msg || 'Error al aprobar', 'danger');
+              throw new Error();
+            }
+            return res.json();
+          })
+          .then(json => {
+            mostrarFlash(json.msg, 'success');
+            // Opcional: deshabilitar botones tras aprobar
+            $('#btnAprobar, #btnAnular, #Guardar').prop('disabled', true);
+            // Refrescar tabla
+            tablaSolicitudes.ajax.reload(null, false);
+          })
+          .catch(() => {});
+      });
+
+
+
+      // Obtener tipo de documento por sucursal
+      $('#sucursal').on('change', function() {
+        const sucursalId = $(this).val();
+        if (!sucursalId) {
+          $('#tipo_docu').val('');
+          return;
+        }
+
+        fetch(`/compras/get-documento-by-sucursal/${sucursalId}`)
+          .then(r => {
+            if (!r.ok) throw new Error();
+            return r.json();
+          })
+          .then(resp => {
+            // Si el endpoint devolvía una lista, toma la primera o ajusta:
+            // Ej: resp = [{id: 5, descripcion: "FACTURA"}]
+            if (Array.isArray(resp) && resp.length) {
+              $('#id_tipo_docu').val(resp[0].id); // o resp[0].id según necesites
+              $('#tipo_docu').val(resp[0].descripcion); // o resp[0].id según necesites
+            } else {
+              $('#tipo_docu').val('');
+              $('#id_tipo_docu').val('');
+              mostrarFlash && mostrarFlash('No se encontró tipo de documento', 'warning');
+            }
+          })
+          .catch(() => {
+            $('#tipo_docu').val('');
+            mostrarFlash && mostrarFlash('Error al obtener tipo de documento', 'danger');
+          });
+      });
+
+
+
+
+      
+  });
+
+
+  
+</script>
+{% endblock %}

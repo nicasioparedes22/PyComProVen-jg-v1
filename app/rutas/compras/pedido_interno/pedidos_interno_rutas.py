@@ -1,11 +1,6 @@
 from flask import Blueprint,session, render_template, request, redirect, url_for, jsonify, flash
 from app.router import get_segment
 from app.dao.ref_sistema.FuncionarioDao import FuncionarioDao
-from app.dao.ref_sistema.GerenciaDao import GerenciaDao
-from app.dao.ref_sistema.DepartamentoDao import DepartamentoDao
-from app.dao.ref_sistema.CargoDao import CargoDao
-from app.dao.ref_sistema.PersonaDao import PersonaDao
-from app.dao.ref_sistema.SucursalDao import SucursalDao
 from app.dao.ref_sistema.EstadoDao import EstadoDao
 from app.dao.ref_compras.ItemDao import ItemDao
 from app.dao.compras.PedidosInternosDAO import PedidosInternosDAO

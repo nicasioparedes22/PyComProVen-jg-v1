@@ -37,6 +37,7 @@ from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto
 from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
 #movimeinto compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
+from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
@@ -75,7 +76,7 @@ app.register_blueprint(items_insu_pro_pt, url_prefix=f'{ref_compras}')
 
 #movimiento de compras
 app.register_blueprint(pedidointmod, url_prefix=f'{modulo_compras}')
-
+app.register_blueprint(pedidoprovemod, url_prefix=f'{modulo_compras}') 
 @app.before_request
 def verificar_login_global():
     rutas_libres = [

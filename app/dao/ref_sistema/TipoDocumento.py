@@ -28,6 +28,39 @@ class TipoDocumentoDAO:
             "nro_fin": nro_fin
         }
     
+
+    def obtener_datos_documento_by_sucursal(self,sucursal_id,tipo_docum):
+        """
+        Obtiene datos del documento: id, nro_actual, nro_fin.
+        Deja al llamador decidir cuándo actualizar.
+        """
+        sql_select = """
+            SELECT id_tipo_documento, nro_actual, nro_fin, tipo_documen
+            FROM tipo_documento
+            WHERE tipo_documen = %s AND estado = true  and id_sucursal = %s
+            FOR UPDATE
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
+        try:
+          cur.execute(sql_select, (tipo_docum, sucursal_id,))
+          return cur.fetchall()
+        except Exception as e:
+            print(f"Error al obtener los tipo documento: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
+   
+
+
+    
+    
     def actualizar_numero_documento(self,id_tipo_documento, nuevo_nro, cur):
         """
         Actualiza nro_actual del documento.
