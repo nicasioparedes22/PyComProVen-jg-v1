@@ -302,7 +302,6 @@ def get_pedido_interno_by_id():
 
         # 4) Calcular permisos modificar ver que utilizar el u
         user_id     = session.get('funcionario_id')
-        print(f"funcionario id logeado: {user_id}")
         is_pendiente = (pedido['id_estado'] == ESTADO_PENDIENTE)
         can_modificar = is_pendiente
         can_approve   = is_pendiente and (user_id in aprobadores)
@@ -366,7 +365,6 @@ def aprobar_pedido_interno(id):
     matDao = MatrizAprobadoresDAO()
 
     pedido = dao_pedido.get_by_id(id)
-    print(pedido)
     if not pedido or pedido['id_estado'] != ESTADO_PENDIENTE:
         return jsonify(msg='No se puede aprobar este pedido', type='negocio'), 409
     
