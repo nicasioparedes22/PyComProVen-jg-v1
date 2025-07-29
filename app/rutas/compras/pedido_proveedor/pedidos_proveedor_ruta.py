@@ -36,7 +36,7 @@ def index_pedidos_proveedor():
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_pedido = PedidoInterno.getPedidoInternos()
         lista_sucursales = sucursalDao.get_all_sucursales()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['generado','anular','aprobado'] ]
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','generado','anular','aprobado'] ]
         lista_items = itemDao.getItems()
         if lista_sucursales:
             for item in lista_sucursales:
@@ -76,26 +76,6 @@ def index_pedidos_proveedor():
                     })
         insumos_js = [comple_to_option(i) for i in diccionario_item]   # «diccionario_item» es tu lista
 
-        if lista_items:
-            for item in lista_items:
-                diccionario_item.append({
-                    'codigo_item': item[0].strip() if isinstance(item[0], str) else item[0],
-                    'descripcion':  item[1].strip() if isinstance(item[1], str) else item[1],
-                    'costo': item[2],
-                    'codigo_de_barras': item[3].strip() if isinstance(item[3], str) else item[3],
-                    'stock_minimo': item[4],
-                    'stock_maximo': item[5],
-                    'fecha_vecimiento': item[6].strip() if isinstance(item[6], str) else item[6],
-                    'tipo_insumo': item[7],
-                    'unidad_medida': item[8],
-                    'impuesto_descripcion': item[9],
-                    'impuesto_porcentaje': item[10],
-                    'categoria': item[11],
-                    'marca': item[12].strip() if isinstance(item[12], str) else item[6],
-                    'estado': item[13],
-                    'observaciones': item[14],
-                    'fecha_alta': item[15]
-                    })
         if lista_estados:
                     for item in lista_estados:
                         dicc_estados.append({
@@ -189,10 +169,8 @@ def get_pedido_proveedor():
     pedido_proveedor_dao = PedidoProveedorDAO()
     try:
         pedidos_proveedor = pedido_proveedor_dao.get_pedidos_proveedor()
-        if pedidos_proveedor:
-            return jsonify(pedidos_proveedor), 200
-        else:
-            return jsonify({'error': 'Pedido no obteneido'}), 404
+        return jsonify(pedidos_proveedor), 200
+
     except Exception as e:
         flash(f'Error al obtener proveedor por ID: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500
@@ -357,12 +335,15 @@ def registrar_pedido():
 @pedidoprovemod.route('/obtener-pedidos-proveedor')
 def obtener_pedidos_proveedor():
     pedido_proveedor_dao = PedidoProveedorDAO()
+    pedidos = []
     try:
         pedidos = pedido_proveedor_dao.get_pedidos_proveedor()
+        print(f"Pedidos obtenidos: {pedidos}")  # Debugging line
         if pedidos:
             return jsonify(pedidos), 200
         else:
-            return jsonify({'error': 'No se encontraron pedidos de proveedor'}), 404
+            return jsonify([]), 200
+        
     except Exception as e:
         flash(f'Error al obtener pedidos de proveedor: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500

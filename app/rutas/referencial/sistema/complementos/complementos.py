@@ -3,5 +3,6 @@ def comple_to_option(i):
     return {
         "id":   i["codigo_item"],
         "text": f'{i["descripcion"]} ({i["marca"]})',
-        "uni_abre": f'({i["uni_abre"]}) {i["unidad_medida"]}'  # Correcto
+        "uni_abre": f'({i["uni_abre"]}) {i["unidad_medida"]}',
+        "codigo_item": i["codigo_item"] # Correcto
     }

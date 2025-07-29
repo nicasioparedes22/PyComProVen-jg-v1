@@ -57,7 +57,7 @@
               disabled
               placeholder="Ingrese tipo de documento">
              <input
-              type="text"
+              type="hidden"
               id="id_tipo_docu"
               name="id_tipo_docu"
               class="form-control"
@@ -72,7 +72,7 @@
               <!-- Columna 2: Nro. Pedido / Proveedor -->
               <div class="form-group col-md-3">
                 <label for="nroPedido">Nro. de Pedido</label>
-                <input type="text" class="form-control" value="0" id="id_pedido" name="id_pedido">
+                <input type="hidden" class="form-control" value="0" id="id_pedido" name="id_pedido">
                 <div class="input-group">
                   <input
                     type="text"
@@ -94,7 +94,7 @@
                 </div>
 
                 <label for="proveedor" class="mt-2">Proveedor <span class="text-danger">*</span></label>
-                <input type="text"  value="0" id="id_proveedor" name="id_proveedor">
+                <input type="hidden"  value="0" id="id_proveedor" name="id_proveedor">
   
                 <div class="input-group">
                     <input
@@ -120,7 +120,7 @@
               <!-- Columna 3: Nro. Solicitud Interna / Estado -->
               <div class="form-group col-md-3">
                 <label for="nroSolicitud">Nro. Solicitud Interna</label>
-                  <input type="text" class="form-control" value="0" id="id_solicitud" name="id_solicitud">
+                  <input type="hidden" class="form-control" value="0" id="id_solicitud" name="id_solicitud">
 
                 <div class="input-group">
                   <input
@@ -150,7 +150,7 @@
                   <option value="">Seleccione...</option>
                   {% for e in estados %}
                     <option value="{{ e.id_estado }}"
-                      {% if e.id_estado == 7 %}selected{% endif %}>
+                      {% if e.id_estado == 9 %}selected{% endif %}>
                       {{ e.estado }}
                     </option>
                   {% endfor %}
@@ -184,7 +184,8 @@
                     <thead>
                       <tr>
                         <th style="width: 2%">N°</th>
-                        <th style="width: 40%">Insumo</th>
+                        <th style="width: 5%">Codigo</th>
+                        <th style="width: 40%">Items</th>
                         <th style="width: 20%">U.M.</th>
                         <th style="width: 25%">Cantidad</th>
                         <th style="width: 10%">Acción</th>
@@ -203,6 +204,12 @@
 
           <!-- Footer con botones -->
           <div class="card-footer text-right sticky-form-footer">
+            <button
+              type="button"
+              id="btnGenerarPDF"
+              class="btn btn-info">
+              <i class="fas fa-file-pdf"></i> Generar PDF
+            </button>
             <button
               type="submit"
               name="alta"
@@ -363,7 +370,7 @@
 
 /* SCROLL SOLO VERTICAL EN LA TABLA DE INSUMOS */
 .detalle-insumos-scroll {
-  max-height: 350px;
+  max-height: 400px;
   overflow-y: auto;
   overflow-x: hidden;
   width: 100%;
@@ -457,6 +464,8 @@
           url_pedido_registrar: "{{ url_for('pedidoprovemod.registrar_pedido') }}",
           url_get_peedido_proveedor_by_id: "{{ url_for('pedidoprovemod.get_pedido_proveedor_by_id', id=0) }}",
           url_anular_pedido_proveedor: "{{ url_for('pedidoprovemod.anular_pedido_proveedor',  id=0) }}",
+          url_generar_pdf_pedido_proveedor: "{{ url_for('pdfcomprasmod.generar_pdf_pedido_proveedor', id_pedido=0) }}",
+
 
         }
 
@@ -490,7 +499,7 @@
                     data: null,
                     orderable: false,
                     render: function(data, type, row) {
-                              console.log(row);
+                              console.log('tabla '+row);
                               // row sí está definido aquí
                               return '<button '
                                   +   'class="btn btn-success btn-sm seleccionarPedidoProevedorBtn" '
@@ -615,68 +624,111 @@
 
     const insumos = {{ insumos_js | tojson }};
 
-    function crearSelect2Insumo(selectedId) {
-      let html = `<select class="form-control form-control-sm select2-insumo" required>
-        <option value="">Seleccione...</option>`;
+      function crearSelect2Insumo(selectedId) {
+      let html = `
+        <select class="form-control form-control-sm select2-insumo" required>
+          <option value="" data-codigo="">Seleccione...</option>
+      `;
       insumos.forEach(ins => {
-        html += `<option value="${ins.id}"${ins.id === selectedId ? ' selected' : ''}>${ins.text}</option>`;
+        html += `
+          <option
+            value="${ins.id}"
+            data-codigo="${ins.codigo_item}"
+          ${ins.id === selectedId ? ' selected' : ''}>
+            ${ins.text}
+          </option>
+        `;
       });
       html += `</select>`;
       return html;
     }
 
+
+
     function agregarFila(insumoId = '', cantidad = '') {
+          let unidad      = '', 
+              codigo_item = '';
+          if (insumoId) {
+            const ins = insumos.find(x => x.id == insumoId) || {};
+            unidad      = ins.uni_abre     || '';
+            codigo_item = ins.codigo_item  || '';
+          }
 
-         let unidad = '';
-        if (insumoId) {
-            const ins = insumos.find(x => x.id == insumoId);
-            unidad = ins ? ins.uni_abre : '';
-        }
+          detalleTable.row.add([
+            '',
+            `<span class="codigo-item">${codigo_item}</span>`, // columna de código
+            crearSelect2Insumo(insumoId),
+            `<span class="unidad-medida">${unidad}</span>`,    // columna de unidad
+            `<input
+                type="number"
+                class="form-control form-control-sm cantidad-insumo"
+                min="0.001"
+                required
+                step="any"
+                value="${cantidad || ''}"
+            >`,
+            '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
+          ]).draw(false);
 
-      detalleTable.row.add([
-        '',
-        crearSelect2Insumo(insumoId),
-         `<span class="unidad-medida">${unidad}</span>`, // <- columna de unidad
-        `<input type="number" class="form-control form-control-sm cantidad-insumo" min="0.001" required step="any" value="${cantidad || ''}">`,
-        '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
-      ]).draw(false);
+          // Vamos a la última página
+          const pageInfo = detalleTable.page.info();
+          detalleTable.page(pageInfo.pages - 1).draw(false);
 
-      // Ir automáticamente a la última página (donde está la nueva fila)
-      let pageInfo = detalleTable.page.info();
-      detalleTable.page(pageInfo.pages - 1).draw(false);
+          // Inicializar Select2
+          const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
+          $newSelect.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            placeholder: 'Seleccione…',
+            dropdownParent: $('.content-wrapper')
+          });
 
-      // Inicializar Select2 para el nuevo select
-      const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
-      $newSelect.select2({
-        theme: 'bootstrap4',
-        width: '100%',
-        placeholder: 'Seleccione…',
-        dropdownParent: $('.content-wrapper')
-      });
-          // Al cambiar el insumo, actualizá la U.M.
-           // Al cambiar el insumo, actualizá la U.M.
-        $newSelect.on('change', function () {
+          // <-- Aquí el cambio: actualizamos U.M. y CÓDIGO al seleccionar un insumo
+          $newSelect.on('change', function () {
             const val = $(this).val();
-            let unidad = '';
-            if (val) {
-                const ins = insumos.find(x => x.id == val);
-                unidad = ins ? ins.uni_abre : '';
-            }
-            $(this).closest('tr').find('.unidad-medida').text(unidad);
-        });
+            const ins = insumos.find(x => x.id == val) || {};
 
-      if (!insumoId) {
-        setTimeout(() => $newSelect.select2('open'), 0);
-      }
-    }
+            // actualizamos las dos celdas
+            $(this).closest('tr')
+              .find('.unidad-medida').text(ins.uni_abre        || '')
+              .end()
+              .find('.codigo-item').text(ins.codigo_item       || '');
+          });
+
+          // Si es fila vacía, abrimos el dropdown
+          if (!insumoId) {
+            setTimeout(() => $newSelect.select2('open'), 0);
+          }
+        }
 
     agregarFila();
 
     $('#btnLimpiar').click(function() {
       $('#formPredidoProvedor')[0].reset();
       $('.select2bs4').val('').trigger('change');
+      $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
+
       detalleTable.clear().draw();
       agregarFila();
+    });
+
+    $('#btnGenerarPDF').on('click', function () {
+      const idPedido = $('#id_pedido').val();
+      if (!idPedido || parseInt(idPedido, 10) === 0) {
+        mostrarFlash('No hay pedido cargado para generar el PDF', 'warning');
+        return;
+      }
+
+
+      const url = data_from_server.url_generar_pdf_pedido_proveedor.replace('0', idPedido);
+      window.open(url, '_blank'); // Abre el PDF en una nueva pestaña
+      // Opcional: actualizar tabla después de generar PDF  una vez abierto el PDF 
+      
+     
+
+
+     $('#btnAnular,#btnGuardar').prop('disabled', true);
+
     });
 
     $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
@@ -754,13 +806,17 @@
           $('#estado').val(json.estado_id).trigger('change');
           $('#fechaEntrega').val(json.fecha_entrega_plazo_pedido);
                // habilitar el boton anular
-          console.log(json.estado_id);
+         
           if(json.estado_id === 4 ){
-            $('#btnAnular,#btnGuardar').prop('disabled', true);
+            $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
           }
-          if (json.estado_id === 7) {
-               $('#btnAnular,#btnGuardar').prop('disabled', false);
 
+          if (json.estado_id === 9) {
+               $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
+          }
+
+          if (json.estado_id === 7) {
+               $('#btnAnular,#btnGuardar').prop('disabled', true);
           }
 
           // 2) Rellenar detalle
@@ -782,6 +838,10 @@
 
 
     });
+      $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {
+        // recarga sin resetear la página ni el paging
+        tablaPedidoProveedores.ajax.reload(null, false);
+      });
 
     $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
 
@@ -866,35 +926,35 @@
       return true;
     };
 
-    // ------------------ SUBMIT FORMULARIO ------------------
-  let botonPresionado = null;
- const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
+        // ------------------ SUBMIT FORMULARIO ------------------
+      let botonPresionado = null;
+    const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
 
 
-  function mostrarFlash(msg, category='info') {
-      // Ajusta la categoría si es "error"
-      if(category === 'error') category = 'danger';
+      function mostrarFlash(msg, category='info') {
+          // Ajusta la categoría si es "error"
+          if(category === 'error') category = 'danger';
 
-      const flashHtml = `
-        <div class="alert alert-${category} alert-dismissible fade show" role="alert">
-          ${msg}
-          <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
-            <span aria-hidden="true">&times;</span>
-          </button>
-        </div>
-      `;
-      $('#flash-messages').html(flashHtml); // o .append(flashHtml) para acumular
-   }
-
-
-    $('button[type="submit"]').on('click', function() {
-      // Guardamos el nombre del botón presionado
-      if (parseInt($('#id_pedido').val()) === 0) {
-        botonPresionado = $(this).attr('name');
-      } else {
-        botonPresionado = 'editar';
+          const flashHtml = `
+            <div class="alert alert-${category} alert-dismissible fade show" role="alert">
+              ${msg}
+              <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                <span aria-hidden="true">&times;</span>
+              </button>
+            </div>
+          `;
+          $('#flash-messages').html(flashHtml); // o .append(flashHtml) para acumular
       }
-    });
+
+
+        $('button[type="submit"]').on('click', function() {
+          // Guardamos el nombre del botón presionado
+          if (parseInt($('#id_pedido').val()) === 0) {
+            botonPresionado = $(this).attr('name');
+          } else {
+            botonPresionado = 'editar';
+          }
+        });
 
 
     $('#formPredidoProvedor').on('submit', function(e) {
@@ -908,7 +968,7 @@
           botonPresionado = null;
           return;
         }
-// --- VALIDACIÓN DUPLICADO ---
+      // --- VALIDACIÓN DUPLICADO ---
         if (hayInsumosDuplicados()) {
                mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
                return; // No agrega la fila
@@ -924,7 +984,14 @@
           }
         });
 
-
+        // validada que si se el botonPresionado es alta debe validar el estado sea generado
+       if (botonPresionado === 'alta') {
+            const estadoText = $('#estado option:selected').text().trim();
+            if (estadoText !== 'Creado') {
+              mostrarFlash('El estado debe ser "Creado" para crear un nuevo pedido.', 'danger');
+              return;
+            }
+          }
 
         const datosBase = {
           sucursalId:   parseInt($('#sucursal').val(),   10),
@@ -983,7 +1050,8 @@
             mostrarFlash(data.msg, 'success');
             $('#btnLimpiar').click();
             tablaSolicitudes.ajax.reload(null, false);
-            tablaPedidoProveedores.ajax.reload(null, false);
+
+
           })
           .catch(err => {
             console.log('Proceso terminado con:', err);
@@ -1044,6 +1112,7 @@
             // Opcional: deshabilitar botones tras aprobar
             $('#btnAnular, #Guardar').prop('disabled', true);
             // Refrescar tabla
+            tablaPedidoProveedores.ajax.reload(null, false);
             tablaSolicitudes.ajax.reload(null, false);
           })
           .catch(() => {});
@@ -1076,8 +1145,10 @@
           .then(json => {
             mostrarFlash(json.msg, 'success');
             // Opcional: deshabilitar botones tras aprobar
-            $('#btnAprobar, #btnAnular, #Guardar').prop('disabled', true);
+           $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
+            
             // Refrescar tabla
+           tablaPedidoProveedores.ajax.reload(null, false);
             tablaSolicitudes.ajax.reload(null, false);
           })
           .catch(() => {});
@@ -1116,9 +1187,16 @@
           });
       });
 
+      // validar que la fecha 
 
-
-
+      $('#fechaEntrega').on('change', function() {
+        const fechaSeleccionada = $(this).val();                              // "YYYY-MM-DD"
+        const hoy = new Date().toISOString().split('T')[0];                   // "YYYY-MM-DD"
+        if (fechaSeleccionada < hoy) {
+          mostrarFlash('La fecha de entrega debe ser hoy o una fecha posterior', 'danger');
+          $(this).val(hoy);                                                   // opcional: forzar al menos hoy
+        }
+      });
       
   });
 

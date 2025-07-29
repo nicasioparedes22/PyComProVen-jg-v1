@@ -40,6 +40,8 @@ class PedidoProveedorDAO:
         try:
             cur.execute(sqlPedidoCabecera)
             pedidos = cur.fetchall()
+            if not pedidos:
+                return []
             for pedido in pedidos:
                 diccionario_pedido = {
                     'id_pedido_compra': pedido[0],
@@ -453,6 +455,39 @@ class PedidoProveedorDAO:
                 "status": "error",
                 "type": "tecnico",
                 "msg": f"Error al anular el pedido: {e.pgerror or str(e)}"
+            }
+        finally:
+            cur.close()
+            con.close()
+
+    def actualizar_estado_pedido(self, id_pedido, id_estado):
+        """
+        Actualiza el estado de un pedido de proveedor.
+        """
+        sql_update_estado = """
+            UPDATE public.pedido_compras_proveedores
+            SET estado_id = %s,
+                modificacion_fecha = CURRENT_DATE,
+                modificacion_hora = CURRENT_TIME
+            WHERE id_pedido_compra = %s;
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql_update_estado, (id_estado, id_pedido))
+            con.commit()  # Confirmar transacción
+            return {
+                "status": "ok",
+                "msg": "Estado del pedido actualizado correctamente."
+            }
+        except psycopg2.Error as e:
+            con.rollback()
+            print(f"Error al actualizar el estado del pedido: {e}")
+            return {
+                "status": "error",
+                "type": "tecnico",
+                "msg": f"Error al actualizar el estado del pedido: {e.pgerror or str(e)}"
             }
         finally:
             cur.close()

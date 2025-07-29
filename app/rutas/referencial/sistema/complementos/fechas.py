@@ -35,3 +35,21 @@ def from_iso_date(value):
     if not isinstance(value, str):
         raise TypeError(f"Se esperaba string YYYY-MM-DD, vino {type(value)}")
     return datetime.strptime(value, '%Y-%m-%d').date()
+
+def to_human_date(value):
+    """
+    Convierte date, datetime o cadena ISO 'YYYY-MM-DD' a formato 'DD/MM/YYYY'
+    """
+    if not value:
+        return ''
+    if isinstance(value, str):
+        try:
+            dt = datetime.strptime(value, '%Y-%m-%d')
+        except ValueError:
+            return value  # Si ya está en formato humano
+    elif isinstance(value, (datetime, date)):
+        dt = value
+    else:
+        return str(value)
+    return dt.strftime('%d/%m/%Y')
+

@@ -38,6 +38,7 @@ from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_p
 #movimeinto compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
+from app.rutas.compras.pdf.pdf_compra_rutas import pdfcomprasmod  # Importa la función de generación de PDF
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
@@ -76,7 +77,9 @@ app.register_blueprint(items_insu_pro_pt, url_prefix=f'{ref_compras}')
 
 #movimiento de compras
 app.register_blueprint(pedidointmod, url_prefix=f'{modulo_compras}')
-app.register_blueprint(pedidoprovemod, url_prefix=f'{modulo_compras}') 
+app.register_blueprint(pedidoprovemod, url_prefix=f'{modulo_compras}')
+app.register_blueprint(pdfcomprasmod, url_prefix=f'{modulo_compras}')
+
 @app.before_request
 def verificar_login_global():
     rutas_libres = [
