@@ -67,7 +67,6 @@ class PedidoProveedorDAO:
         finally:
             cur.close()
             con.close()
-
         return diccionario_pedidos
   
 
