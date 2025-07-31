@@ -111,8 +111,9 @@
     <thead>
         <tr>
             <th>N°</th>
-            <th>Insumo</th>
+            <th>Items</th>
             <th>U.M.</th>
+            <th>Impuesto</th>
             <th>Cantidad</th>
         </tr>
     </thead>
@@ -121,7 +122,8 @@
         <tr>
             <td>{{ loop.index }}</td>
             <td>{{ item.nombre }}</td>
-            <td>{{ item.unidad }}</td>
+            <td>{{ item.unidad_medida }}</td>
+            <td>{{ item.impuesto }}</td>
             <td>{{ "%.2f"|format(item.cantidad) }}</td>
         </tr>
         {% endfor %}

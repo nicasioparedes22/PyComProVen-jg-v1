@@ -11,29 +11,15 @@ from app.rutas.referencial.sistema.complementos.fechas import to_human_date
 def generar_pdf_pedido(id_pedido):
     # DAO para datos
     pedido_proveedor_dao = PedidoProveedorDAO()
-    insumo_dao = ItemDao()
 
     pedido = pedido_proveedor_dao.get_pedido_proveedor_completo_by_id(id_pedido)
 
-    columnas = [
-        'codigo_item', 'descripcion', 'costo', 'codigo_de_barras',
-        'stock_minimo', 'stock_maximo', 'fecha_vecimiento',
-        'id_tipo_insumo', 'tipo_insumo', 'id_unidad_medida',
-        'unidad_medida', 'id_impuesto', 'impuesto', 'porcentaje',
-        'id_categoria', 'categoria', 'id_marca', 'marca',
-        'id_estado', 'estado', 'observaciones', 'fecha_alta'
-    ]
-
-    # Procesar detalle
+    # Procesar detalle: ahora ya TIENES todo lo necesario, así que puedes armar los campos directo:
     for item in pedido['detalle']:
-        resultado = insumo_dao.getItemsById(item['id_insumo'])
-        if resultado and len(resultado) > 0:
-            fila_dict = dict(zip(columnas, resultado[0]))
-            item['nombre'] = f"({fila_dict['codigo_item']}) {fila_dict['descripcion']}"
-            item['unidad'] = fila_dict['unidad_medida']
-        else:
-            item['nombre'] = 'Desconocido'
-            item['unidad'] = '-'
+        item['nombre'] = f"({item['codigo_item']}) {item['descripcion']}"
+        item['unidad_medida'] = item['unidad_medida']
+        # Si tu consulta ya trae 'impuesto_descripcion' o 'impuesto', usa el que corresponda:
+        item['impuesto'] = item.get('impuesto_descripcion', '-')
 
     # Preparar datos para plantilla
     fecha_generacion = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
@@ -58,3 +44,4 @@ def generar_pdf_pedido(id_pedido):
     pdf_bytes.seek(0)
 
     return pdf_bytes
+

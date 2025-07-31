@@ -267,7 +267,7 @@ class PedidoProveedorDAO:
         Devuelve un diccionario con los datos del pedido y su detalle.
         """
         sql = """
-            SELECT 
+         SELECT 
                 a.id_pedido_compra,
                 a.fecha_entrega_plazo_pedido,
                 a.estado_id,
@@ -285,11 +285,17 @@ class PedidoProveedorDAO:
                 b.razon_social,
                 a.creacion_fecha as fecha_alta,
                 i.codigo_item,
-                i.descripcion,
-                dpdc.cantidad
+                i.descripcion, 
+                um.abreviatura as unidad_medida,            -- agrega unidad de medida del item
+                m.descripcion as  marca,                    -- marca si tienes
+                dpdc.cantidad,
+                i2.descripcion AS impuesto_descripcion
             FROM pedido_compras_proveedores a 
             JOIN detalle_pedido_de_compras dpdc ON dpdc.pedido_compra_id = a.id_pedido_compra 
-            JOIN items i ON i.codigo_item = dpdc.codigo_item 
+            JOIN items i ON i.codigo_item = dpdc.codigo_item
+            JOIN impuestos i2 on i.id_impuesto = i2.id 
+            join unidad_medida um on um.id = i.id_unidad_medida 
+            join marcas m on m.id = i.id_marca 
             JOIN proveedores b ON a.proveedor_id = b.id_proveedor 
             JOIN tipo_documento c ON a.documento_id = c.id_tipo_documento
             JOIN sucursales d ON a.sucursal_id = d.id_sucursal
@@ -298,7 +304,7 @@ class PedidoProveedorDAO:
             JOIN personas g ON g.id_persona = f.persona_id 
             JOIN estados h ON a.estado_id = h.id 
             LEFT JOIN solicitud_pedidos_internos spi 
-                ON a.solicitud_pedidos_internos_id = spi.id_solicitud
+            ON a.solicitud_pedidos_internos_id = spi.id_solicitud
             WHERE a.id_pedido_compra = %s
             ORDER BY id_pedido_compra DESC
         """
@@ -331,11 +337,14 @@ class PedidoProveedorDAO:
                 'fecha_alta': to_iso_date(first[15]),
                 'detalle': []
             }
-            # Agrega el detalle
             for row in rows:
                 detalle = {
-                    'id_insumo': row[16],
-                    'cantidad': float(row[18])
+                    'codigo_item': row[16],
+                    'descripcion': row[17],
+                    'unidad_medida': row[18],
+                    'marca': row[19],
+                    'cantidad': float(row[20]),
+                    'impuesto_descripcion': row[21]
                 }
                 pedido['detalle'].append(detalle)
             return pedido
@@ -363,7 +372,8 @@ class PedidoProveedorDAO:
                 sucursal_id = %s,
                 estado_id = %s,
                 modificacion_username = %s
-            WHERE id_pedido_compra = %s;
+            WHERE id_pedido_compra = %s
+             RETURNING nro_pedido;
         """
         sql_delete_detalle = """
             DELETE FROM public.detalle_pedido_de_compras
@@ -391,6 +401,9 @@ class PedidoProveedorDAO:
                 username_creado,
                 id_pedido
             ))
+            nro_pedido = cur.fetchone()[0]
+            nro_pedido_str = str(nro_pedido).zfill(6) 
+
             
             # Eliminar detalle existente
             cur.execute(sql_delete_detalle, (id_pedido,))
@@ -402,7 +415,7 @@ class PedidoProveedorDAO:
             con.commit()  # Confirmar transacción
             return {
                 "status": "ok",
-                "msg": f"Pedido a Proveedor editado. Nro:  {sucursal.upper()} - {tipo_docu}-{id_pedido:06d}"
+                "msg": f"Pedido a Proveedor editado. Nro:  {sucursal.upper()} - {tipo_docu}-{nro_pedido_str}"
             }
         except psycopg2.IntegrityError as e:
             con.rollback()

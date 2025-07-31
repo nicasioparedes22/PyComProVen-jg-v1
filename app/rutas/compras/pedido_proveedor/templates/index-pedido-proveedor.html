@@ -187,6 +187,7 @@
                         <th style="width: 5%">Codigo</th>
                         <th style="width: 40%">Items</th>
                         <th style="width: 20%">U.M.</th>
+                        <th style="width: 15%">Impuesto</th> <!-- <-- AÑADIDO -->
                         <th style="width: 25%">Cantidad</th>
                         <th style="width: 10%">Acción</th>
                       </tr>
@@ -645,13 +646,13 @@
 
 
 
-    function agregarFila(insumoId = '', cantidad = '') {
-          let unidad      = '', 
-              codigo_item = '';
+        function agregarFila(insumoId = '', cantidad = '') {
+          let unidad = '', codigo_item = '', impuesto = '';
           if (insumoId) {
             const ins = insumos.find(x => x.id == insumoId) || {};
             unidad      = ins.uni_abre     || '';
             codigo_item = ins.codigo_item  || '';
+            impuesto    = ins.impuesto_descripcion || '';
           }
 
           detalleTable.row.add([
@@ -659,6 +660,7 @@
             `<span class="codigo-item">${codigo_item}</span>`, // columna de código
             crearSelect2Insumo(insumoId),
             `<span class="unidad-medida">${unidad}</span>`,    // columna de unidad
+            `<span class="impuesto-descripcion">${impuesto}</span>`, // <-- IMPUESTO
             `<input
                 type="number"
                 class="form-control form-control-sm cantidad-insumo"
@@ -669,37 +671,34 @@
             >`,
             '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
           ]).draw(false);
+          // ... resto igual ...
+          
 
-          // Vamos a la última página
-          const pageInfo = detalleTable.page.info();
-          detalleTable.page(pageInfo.pages - 1).draw(false);
-
-          // Inicializar Select2
+          // Actualizar el impuesto cuando cambies el select:
           const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
-          $newSelect.select2({
-            theme: 'bootstrap4',
-            width: '100%',
-            placeholder: 'Seleccione…',
-            dropdownParent: $('.content-wrapper')
-          });
+              $newSelect.select2({
+                theme: 'bootstrap4',
+                placeholder: "Seleccione...",
+                width: 'resolve',
+                dropdownParent: $('.detalle-insumos-scroll') // ajusta si lo necesitas
+              });
 
-          // <-- Aquí el cambio: actualizamos U.M. y CÓDIGO al seleccionar un insumo
           $newSelect.on('change', function () {
             const val = $(this).val();
             const ins = insumos.find(x => x.id == val) || {};
-
-            // actualizamos las dos celdas
             $(this).closest('tr')
               .find('.unidad-medida').text(ins.uni_abre        || '')
               .end()
-              .find('.codigo-item').text(ins.codigo_item       || '');
+              .find('.codigo-item').text(ins.codigo_item       || '')
+              .end()
+              .find('.impuesto-descripcion').text(ins.impuesto_descripcion || '');
           });
-
-          // Si es fila vacía, abrimos el dropdown
-          if (!insumoId) {
-            setTimeout(() => $newSelect.select2('open'), 0);
-          }
+          // ...
         }
+
+
+
+
 
     agregarFila();
 
@@ -821,10 +820,10 @@
 
           // 2) Rellenar detalle
           detalleTable.clear().draw();
-          json.detalle.forEach(f => {
-            agregarFila(f.id_insumo, f.cantidad);
-          });
-
+       json.detalle.forEach(f => {
+          const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
+          agregarFila(insumoMatch ? insumoMatch.id : '', f.cantidad);
+        });
         })  
         .catch(err => {
           console.error(err);
@@ -839,8 +838,11 @@
 
     });
       $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {
-        // recarga sin resetear la página ni el paging
-        tablaPedidoProveedores.ajax.reload(null, false);
+           tablaPedidoProveedores.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarPedidoProveedor').modal('show');
+    }, false);
+
       });
 
     $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
@@ -864,15 +866,16 @@
         .then(json => {
           // 1) Rellenar cabecera con los datos de "pedido"
           const c = json.pedido;
-          console.log(c);
+          console.log(json.detalle);
 
           $('#fechaEntrega').val(c.fecha_entrega);
 
           // 2) Rellenar detalle
           detalleTable.clear().draw();
-          json.detalle.forEach(f => {
-            agregarFila(f.id_insumo, f.cantidad);
-          });
+            json.detalle.forEach(f => {
+            const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
+                  agregarFila(f.id_insumo, f.cantidad);
+                });
         })  
         .catch(err => {
           console.error(err);
