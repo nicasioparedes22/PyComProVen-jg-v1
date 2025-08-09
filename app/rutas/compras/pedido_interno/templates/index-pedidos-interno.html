@@ -123,6 +123,7 @@
                 <th>Solicitante.</th>
                 <th>Registrado por.</th> 
                 <th>Estado</th>
+                <th>Observación Saldo</th>
                 <th>Acción</th>
               </tr>
             </thead>
@@ -242,6 +243,7 @@
               { data: 'fecha' },
               { data: 'nombres' },
               {data: 'funcionario_registro' },
+              {data: 'observacion_saldo'},
               { data: 'estado' },
               {
                 data: null,
@@ -262,6 +264,8 @@
          tablaSolicitudes = $('#tablaSolicitudes').DataTable();
 
       }
+
+
 
     $('.select2bs4').select2({
         theme: 'bootstrap4',
@@ -433,6 +437,13 @@
 
     });
 
+       $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
+           tablaSolicitudes.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarPedidoProveedor').modal('show');
+    }, false);
+
+      });
 
       const validarFormulario = (formId, accion) => {
       const errores = [];

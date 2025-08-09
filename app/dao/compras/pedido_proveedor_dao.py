@@ -288,7 +288,12 @@ class PedidoProveedorDAO:
                 um.abreviatura as unidad_medida,            -- agrega unidad de medida del item
                 m.descripcion as  marca,                    -- marca si tienes
                 dpdc.cantidad,
-                i2.descripcion AS impuesto_descripcion
+                i2.descripcion AS impuesto_descripcion,
+                i2.porcentaje as por,
+                i2.divisor_incluido,
+                spi.id_solicitud,
+                i.id_unidad_medida,
+                i.id_impuesto
             FROM pedido_compras_proveedores a 
             JOIN detalle_pedido_de_compras dpdc ON dpdc.pedido_compra_id = a.id_pedido_compra 
             JOIN items i ON i.codigo_item = dpdc.codigo_item
@@ -334,6 +339,7 @@ class PedidoProveedorDAO:
                 'ruc': first[13],
                 'razon_social': first[14],
                 'fecha_alta': to_iso_date(first[15]),
+                'id_solicitud': first[24],
                 'detalle': []
             }
             for row in rows:
@@ -343,7 +349,12 @@ class PedidoProveedorDAO:
                     'unidad_medida': row[18],
                     'marca': row[19],
                     'cantidad': float(row[20]),
-                    'impuesto_descripcion': row[21]
+                    'impuesto_descripcion': row[21],
+                    'porcentaje': float(row[22]),
+                    'divisor_incluido': float(row[23]),
+                    'id_unidad_medida': row[25],
+                    'id_impuesto': row[26]
+
                 }
                 pedido['detalle'].append(detalle)
             return pedido

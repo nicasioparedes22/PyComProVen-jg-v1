@@ -13,7 +13,7 @@
           <h3 class="card-title">Cotización de Proveedor</h3>
         </div>
 
-        <form id="formCotizacionProveedor" action="" method="POST">
+        <form id="formCotizacionProveedor"  method="POST">
           <div class="card-body">
 
             <!-- Flash messages -->
@@ -25,38 +25,36 @@
 
             <!-- Fila 1: 3 columnas con 2 campos cada una -->
             <div class="form-row mb-3">
-              <!-- Columna 1: Nro. Cotización / Proveedor -->
+            
+                  <!-- Columna 2: Pedido Compra Relacionado / Estado -->
               <div class="form-group col-md-3">
-                <label for="nro_presupuesto">Nro. Presupuesto</label>
-                <input type="text" class="form-control" id="nro_presupuesto" name="nro_presupuesto" value="{{ cotizacion.nro_presupuesto if cotizacion else '' }}">
-
-                <label for="proveedor" class="mt-2">Proveedor <span class="text-danger">*</span></label>
-                <input type="hidden" id="proveedor_id" name="proveedor_id" value="{{ cotizacion.proveedor_id if cotizacion else '' }}">
-                <div class="input-group">
+                <label for="pedido_presupuesto_id">Nro Presupuesto</label>
+                <input type="hidden" id="pedido_presupuesto_id" name="pedido_presupuesto_id">
+                <div for="nro_presupuesto" class="input-group">
                   <input
                     type="text"
                     class="form-control"
-                    id="proveedor"
-                    name="proveedor"
-                    readonly
-                    value="{{ cotizacion.proveedor_nombre if cotizacion else '' }}">
+                    id="nro_presupuesto"
+                    name="nro_presupuesto"
+                    readonly value="0"
+              >
                   <div class="input-group-append">
                     <button
                       class="btn btn-outline-secondary"
                       type="button"
                       data-toggle="modal"
-                      data-target="#modalBuscarProveedor"
-                      title="Buscar Proveedor">
+                      data-target="#modalBuscarPresupuestoProveedor"
+                      title="Buscar Pedido de Compra">
                       <i class="fas fa-search"></i>
                     </button>
                   </div>
                 </div>
-              </div>
 
-              <!-- Columna 2: Pedido Compra Relacionado / Estado -->
-              <div class="form-group col-md-3">
-                <label for="pedido_compra_id">Pedido de Compra</label>
-                <input type="hidden" id="pedido_compra_id" name="pedido_compra_id" value="{{ cotizacion.pedido_compra_id if cotizacion else '' }}">
+            <label for="pedido_compra_id">Pedido de Compra</label>
+         
+                 <input type="text" id="id_solicitud" name="id_solicitud">
+
+                <input type="hidden" id="pedido_compra_id" name="pedido_compra_id">
                 <div class="input-group">
                   <input
                     type="text"
@@ -64,54 +62,91 @@
                     id="pedido_compra_texto"
                     name="pedido_compra_texto"
                     readonly
-                    value="{{ cotizacion.pedido_compra_texto if cotizacion else '' }}">
+                    >
                   <div class="input-group-append">
                     <button
                       class="btn btn-outline-secondary"
                       type="button"
                       data-toggle="modal"
-                      data-target="#modalBuscarPedidoCompra"
+                      data-target="#modalBuscarPedidoProveedor"
                       title="Buscar Pedido de Compra">
                       <i class="fas fa-search"></i>
                     </button>
                   </div>
                 </div>
+                
+                   <label for="fecha_pedido">Fecha Entrega Plazo <span class="text-danger">*</span></label>
+                <input
+                    type="date"
+                    class="form-control"
+                    id="fecha_pedido"
+                    name="fecha_pedido"
+                   >
 
-                <label for="estado" class="mt-2">Estado <span class="text-danger">*</span></label>
+                    
+              </div>
+
+
+              <!-- Columna 2: Pedido Compra Relacionado / Estado -->
+              <div class="form-group col-md-3">
+                
+                <label for="estado_id" class="mt-2">Estado Presupesto <span class="text-danger">*</span></label>
                 <select
-                  id="estado"
-                  name="estado"
-                  class="form-control select2bs4">
+                  id="estado_id"
+                  name="estado_id"
+                  class="form-control select2">
                   <option value="">Seleccione...</option>
                   {% for e in estados %}
-                    <option value="{{ e.id }}"
-                      {% if cotizacion and cotizacion.estado_id == e.id %}selected{% endif %}>
-                      {{ e.descripcion }}
+                    <option value="{{ e.id_estado }}" >
+                      {{ e.estado }}
                     </option>
                   {% endfor %}
                 </select>
+               <input type="hidden"
+                                class="form-control"
+                                id="id_proveedor"
+                                name="id_proveedor">
+                <label for="proveedor" class="mt-2">Proveedor <span class="text-danger">*</span></label>
+                            <input
+                                type="text"
+                                class="form-control"
+                                id="proveedor"
+                                name="proveedor"
+                                readonly>
+
+                              
               </div>
 
               <!-- Columna 3: Fecha Cotización / Usuario -->
               <div class="form-group col-md-3">
-                <label for="fecha_cotizacion">Fecha de Cotización <span class="text-danger">*</span></label>
+           
+       
+                
+                <label for="fecha_vigencia">Fecha Vigencia <span class="text-danger">*</span></label>
                 <input
                     type="date"
                     class="form-control"
-                    id="fecha_cotizacion"
-                    name="fecha_cotizacion"
-                    value="{{ cotizacion.fecha_cotizacion if cotizacion else '' }}">
+                    id="fecha_vigencia"
+                    name="fecha_vigencia"
+                    >
+
                 
-                <label for="usuario" class="mt-2">Usuario</label>
-                <input type="text" class="form-control" id="usuario" name="usuario"
-                       readonly value="{{ usuario_actual }}">
+
+                   <label for="fecha_vencimiento"> Fecha de vencimiento  <span class="text-danger">*</span></label>
+                <input
+                    type="date"
+                    class="form-control"
+                    id="fecha_vencimiento"
+                    name="fecha_vencimiento"
+                   >
+
               </div>
 
               <!-- Columna 4: Observación -->
               <div class="form-group col-md-3">
                 <label for="observacion">Observación</label>
                 <textarea class="form-control" id="observacion" name="observacion"
-                          rows="3">{{ cotizacion.observacion if cotizacion else '' }}</textarea>
+                          rows="3"></textarea>
               </div>
             </div>
 
@@ -127,14 +162,14 @@
                       <tr>
                         <th style="width: 2%">N°</th>
                         <th style="width: 8%">Código</th>
-                        <th style="width: 35%">Descripción</th>
+                        <th style="width: 25%">Descripción</th>
                         <th style="width: 10%">Unidad</th>
-                        <th style="width: 8%">Cantidad</th>
-                        <th style="width: 10%">Precio Unitario</th>
+                        <th style="width: 8%">Cantidad Pedido</th>
+                        <th style="width: 8%">Cantidad Proveedor</th>
+                        <th style="width: 8%">Precio Unitario (Iva)</th>
                         <th style="width: 8%">% Impuesto</th>
-                        <th style="width: 10%">Subtotal</th>
-                        <th style="width: 12%">Observación</th>
-                        <th style="width: 7%">Acción</th>
+                        <th style="width: 8%">Subtotal</th>
+                        <th style="width: 18%">Observación</th>
                       </tr>
                     </thead>
                     <tbody>
@@ -145,13 +180,11 @@
               </div>
             </div>
           </div>
+          
           <!-- /card-body -->
 
           <!-- Footer con botones -->
           <div class="card-footer text-right sticky-form-footer">
-            <button type="button" id="btnGenerarPDF" class="btn btn-info">
-              <i class="fas fa-file-pdf"></i> Generar PDF
-            </button>
             <button type="submit" name="alta" id="btnGuardar" class="btn btn-success">
               <i class="fas fa-save"></i> Guardar
             </button>
@@ -179,23 +212,852 @@
   </div>
 </div>
 
-<!-- Modal Pedido de Compra -->
-<div class="modal fade" id="modalBuscarPedidoCompra" tabindex="-1" aria-hidden="true">
-  <div class="modal-dialog modal-xl">
-    <div class="modal-content">
-      <!-- ... igual a tu otro modal ... -->
+
+
+  <!-- Modal Pedido de compra proveedor -->
+
+  <div class="modal fade" id="modalBuscarPresupuestoProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header bg-primary">
+          <h5 class="modal-title">Buscar Presupuesto a Proveedor</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <table id="tablaPresupuestoProveedores" class="table table-bordered table-striped w-100">
+            <thead>
+              <tr>
+                <th>Nro Presupuesto</th>
+                <th>Ruc</th>
+                <th>Razon Social</th>
+                <th>Fecha Alta</th>
+                <th>Fecha Entrega</th> 
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </div>
-</div>
+
+  <div class="modal fade" id="modalBuscarPedidoProveedor" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header bg-primary">
+          <h5 class="modal-title">Buscar Pedido a Proveedor</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <table id="tablaPedidoProveedores" class="table table-bordered table-striped w-100">
+            <thead>
+              <tr>
+                <th>Nro Pedido</th>
+                <th>Ruc</th>
+                <th>Razon Social</th>
+                <th>Fecha Alta</th>
+                <th>Fecha Entrega</th> 
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
 
 </section>
 {% endblock dynamic_content %}
 
 {% block javascripts %}
 {{ super() }}
-<!-- Agrega aquí el JS específico para la cotización, puedes reutilizar la lógica del detalle del pedido -->
+
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script>
-  // Lógica JS similar a la que ya tienes,
-  // solo cambia los nombres de variables y selects para adaptarlos a cotización.
+
+
+  let tablaPedidoProveedores;
+let tablaPresupuestoProveedores;
+let botonPresionado = null;
+
+const extra_settings_select2 = {
+    placeholder: "...",
+    theme: "bootstrap4",
+};
+
+// proviene del servidor
+const data_from_server = {
+    url_obtener_pedido: "{{ url_for('pedidoprovemod.get_pedido_proveedor') }}",
+    url_get_pedido_proveedor_by_id: "{{ url_for('presupuesto_proveedor.get_pedido_presu_proveedor_by_id', id=0) }}",
+    url_get_presupuesto_proveedor: "{{ url_for('presupuesto_proveedor.get_presupuesto_proveedor') }}",
+    url_cotizacion_guardar:"{{ url_for('presupuesto_proveedor.registrar_cotizacion') }}",
+};
+
+// ==================== FUNCIONES DE FORMATO DE MONEDA ====================
+
+function formatearGuaranies(numero) {
+    if (isNaN(numero) || numero === null || numero === undefined) {
+        return 'Gs. 0';
+    }
+    return 'Gs. ' + Math.round(numero).toLocaleString('es-PY', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    });
+}
+
+function formatearNumeroInput(numero) {
+    if (isNaN(numero) || numero === null || numero === undefined) {
+        return '0';
+    }
+    return Math.round(numero).toLocaleString('es-PY', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    });
+}
+
+function limpiarNumero(valorTexto) {
+    return parseFloat(valorTexto.toString().replace(/\./g, '').replace(/[^\d]/g, '')) || 0;
+}
+
+$(document).ready(function() {
+    // ==================== ESTILOS ====================
+ const estilos = `
+    <style>
+    .fila-calculada {
+        background-color: #e8f5e8 !important;
+        transition: background-color 0.5s ease;
+    }
+    .total-actualizado {
+        border-color: #28a745;
+        box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+        transition: all 0.5s ease;
+    }
+    .precio-item:focus {
+        background-color: #fff3cd;
+        border-color: #ffc107;
+    }
+    .precio-item {
+        font-family: 'Courier New', monospace;
+        font-weight: bold;
+        text-align: right;
+    }
+    .precio-item:focus, .cantidad-proveedor:focus {
+        background-color: #fff3cd;
+        border-color: #ffc107;
+        box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25);
+    }
+    .subtotal-item {
+        background-color: #f8f9fa !important;
+        font-weight: bold;
+        font-family: 'Courier New', monospace;
+    }
+    #resumen-totales {
+        border: 2px solid #dee2e6;
+        border-radius: 8px;
+    }
+    #resumen-totales .card-title {
+        color: #495057;
+        margin-bottom: 15px;
+    }
+    .moneda-guaranies {
+        color: #28a745;
+        font-weight: bold;
+        font-family: 'Courier New', monospace;
+    }
+    .input-group-text.gs {
+        background-color: #28a745;
+        color: white;
+        border-color: #28a745;
+        font-weight: bold;
+    }
+    .item-parcial {
+        background-color: #fffbea !important;
+        border-left: 4px solid #ffc107;
+    }
+    .item-no-disponible {
+        background-color: #f8d7da !important;
+        border-left: 4px solid #dc3545;
+    }
+    .badge {
+        font-size: 0.7em;
+    }
+
+    /* <<--- AGREGA ESTO ABAJO DE TUS OTROS ESTILOS --->> */
+    #total-impuestos,
+    #resumen-totales .text-warning {
+        color: #c0a200 !important;
+        font-weight: bold;
+        font-family: 'Montserrat', Arial, sans-serif;
+        letter-spacing: 0.5px;
+        background: none;
+        padding: 0;
+        border-radius: 0;
+    }
+    </style>
+`;
+    if (!$('#estilos-basicos').length) {
+        $('head').append('<div id="estilos-basicos">' + estilos + '</div>');
+    }
+
+    $('#estado_id').select2({
+        ...extra_settings_select2,
+        placeholder: 'Seleccione Estado...',
+        allowClear: true
+    });
+
+    // ==================== DATATABLES ====================
+
+    if (!$.fn.DataTable.isDataTable('#tablaPresupuestoProveedores')) {
+        tablaPresupuestoProveedores = $('#tablaPresupuestoProveedores').DataTable({
+            "responsive": true,
+            "autoWidth": false,
+            "lengthChange": true,
+            "searching": true,
+            "ordering": true,
+            "info": true,
+            "paging": true,
+            "language": {
+                "url": "/static/assets/plugins/datatables/es-ES.json"
+            },
+            "ajax": {
+                "url": data_from_server.url_get_presupuesto_proveedor,
+                "type": "GET",
+                "dataSrc": "data"
+            },
+            "columns": [
+                { data: 'nro_presupuesto' },
+                { data: 'ruc' },
+                { data: 'nombre_proveedor' },
+                { data: 'creacion_fecha' },
+                { data: 'fecha_vigencia' },
+                { data: 'descripcion_estado_cotizacion' },
+                {
+                    data: null,
+                    render: function(data, type, row) {
+                        console.log(row);
+                        return `<button class="btn btn-primary btn-sm" onclick="seleccionarPresupuesto(${row.id_cotizacion_proveedor})">Seleccionar</button>`;
+                    }
+                }
+            ]
+        });
+    }
+
+         
+    if (!$.fn.DataTable.isDataTable('#tablaPedidoProveedores')) {
+        tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable({
+            autoWidth: false,
+            ajax: {
+                url: data_from_server.url_obtener_pedido,
+                dataSrc: ''
+            },
+            columns: [
+                { data: 'nro_pedido' },
+                { data: 'ruc' },
+                { data: 'razon_social' },
+                { data: 'fecha_alta' },
+                { data: 'fecha_entrega_plazo_pedido' },
+                { data: 'estado_pedido' },
+                {
+                    data: null,
+                    orderable: false,
+                    render: function(data, type, row) {
+                        return '<button class="btn btn-success btn-sm seleccionarPedidoProevedorBtn" data-id="' + row.id_pedido_compra + '">Seleccionar</button>';
+                    }
+                }
+            ],
+            columnDefs: [
+                { width: '250px', targets: 0 },
+                { width: '80px', targets: 5 },
+                { width: '90px', targets: 6 }
+            ],
+            language: { url: '/static/assets/plugins/datatables/es-ES.json' }
+        });
+    }
+
+    // ==================== SELECCIONAR PEDIDO Y CARGAR DETALLE ====================
+
+    $('#tablaPedidoProveedores tbody').on('click', '.seleccionarPedidoProevedorBtn', function() {
+        const idPedido = $(this).data('id');
+        const fila = $(this).parents('tr');
+        const nro = fila.find('td:eq(0)').text();
+        $('#pedido_compra_texto').val(nro);
+        const url = data_from_server.url_get_pedido_proveedor_by_id.replace(/0$/, idPedido);
+
+        fetch(url, {
+            method: 'GET',
+        })
+        .then(res => {
+            if (!res.ok) throw new Error('No se pudo cargar el pedido');
+            return res.json();
+        })
+        .then(json => {
+            $('#id_proveedor').val(json.id_proveedor);
+            $('#proveedor').val("(" + json.ruc + ") " + json.razon_social);
+            $('#pedido_compra_id').val(json.id_pedido_compra);
+            $('#pedido_compra_texto').val(json.nro_pedido);
+            $('#fecha_pedido').val(json.fecha_entrega_plazo_pedido);
+            $('#id_solicitud').val(json.id_solicitud);
+
+            cargarDetalleEnTabla(json.detalle);
+            $('#modalBuscarPedidoProveedor').modal('hide');
+        })
+        .catch(err => {
+            mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+        });
+    });
+
+    // ==================== CARGAR DETALLE EN TABLA NUEVA LÓGICA ====================
+
+    function cargarDetalleEnTabla(detalle) {
+        const $tableBody = $('#detalleCotizacionTable tbody');
+        $tableBody.empty();
+
+        if (!Array.isArray(detalle) || detalle.length === 0) {
+            $tableBody.append('<tr><td colspan="11" class="text-center">No hay items para mostrar</td></tr>');
+            return;
+        }
+
+        detalle.forEach((item, index) => {
+            const fila = crearFilaItem(item, index);
+            $tableBody.append(fila);
+        });
+
+        configurarEventosCalculo();
+        calcularTotales();
+        enfocarPrimerCampoEditable();
+    }
+
+    function crearFilaItem(item, index) {
+        const cantidad = parseFloat(item.cantidad) || 0;
+        const precioUnitario = 0;
+        const impuesto = parseFloat(item.porcentaje) || 0;
+        const impuestoDescripcion = item.impuesto_descripcion || '';
+        return `
+            <tr data-index="${index}">
+                <td class="text-center align-middle">${index + 1}</td>
+                <td class="align-middle">
+                    <span class="codigo-display">${item.codigo_item || 'N/A'}</span>
+                    <input type="hidden" name="detalle[${index}][codigo_item]" value="${item.codigo_item || ''}">
+                </td>
+                <td class="align-middle">
+                    <div class="descripcion-tooltip" title="${item.descripcion || 'Sin descripción'}">
+                        ${item.descripcion || 'Sin descripción'}
+                        ${item.marca ? `<small class="text-muted d-block">Marca: ${item.marca}</small>` : ''}
+                    </div>
+                    <input type="hidden" name="detalle[${index}][descripcion]" value="${item.descripcion || ''}">
+                    <input type="hidden" name="detalle[${index}][marca]" value="${item.marca || ''}">
+                </td>
+                <td class="text-center align-middle">
+                    <span class="unidad-display">${item.unidad_medida || 'UND'}</span>
+                    <input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida || 'UND'}">
+                </td>
+                <td>
+                    <input type="number"
+                        class="form-control form-control-sm cantidad-pedido text-right"
+                        value="${cantidad}" readonly
+                        name="detalle[${index}][cantidad_pedido]">
+                </td>
+                <td>
+                    <input type="number"
+                        class="form-control form-control-sm cantidad-proveedor text-right"
+                        value="${cantidad}"
+                        min="0"
+                        step="0.01"
+                        name="detalle[${index}][cantidad_proveedor]"
+                        data-original="${cantidad}">
+                    <input type="hidden" name="detalle[${index}][estado_item]" value="disponible">
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text gs">Gs.</span>
+                        </div>
+                        <input type="text"
+                            class="form-control precio-item"
+                            name="detalle[${index}][precio_unitario]"
+                            value="0"
+                            placeholder="0"
+                            data-original="0"
+                            data-raw-value="0">
+                    </div>
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <input type="text"
+                            class="form-control impuesto-item text-center"
+                            value="${impuesto.toFixed(2)}%"
+                            readonly
+                            title="${impuestoDescripcion}"
+                            style="background-color: #e9ecef;">
+                        <input type="hidden" name="detalle[${index}][porcentaje]" value="${impuesto}">
+                        <input type="hidden" name="detalle[${index}][impuesto_descripcion]" value="${impuestoDescripcion}">
+                        <input type="hidden" name="detalle[${index}][divisor_incluido]" value="${item.divisor_incluido || ''}">
+                        <input type="hidden" name="detalle[${index}][id_unidad_medida]" value="${item.id_unidad_medida || ''}">
+                        <input type="hidden" name="detalle[${index}][id_impuesto]" value="${item.id_impuesto || ''}">
+                    </div>
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend">
+                            <span class="input-group-text gs">Gs.</span>
+                        </div>
+                        <input type="text"
+                            class="form-control subtotal-item"
+                            value="0"
+                            readonly
+                            tabindex="-1">
+                    </div>
+                </td>
+                <td>
+                    <input type="text"
+                        class="form-control form-control-sm observacion-item"
+                        name="detalle[${index}][observacion]"
+                        placeholder="Observaciones..."
+                        maxlength="255">
+                </td>
+            </tr>
+        `;
+    }
+
+    // ==================== EVENTOS Y CÁLCULOS ====================
+
+    function configurarEventosCalculo() {
+        const $tableBody = $('#detalleCotizacionTable tbody');
+        $tableBody.off('input focus blur keydown', '.cantidad-proveedor, .precio-item');
+
+        // Automático: actualiza estado según cantidad proveedor
+        $tableBody.on('input', '.cantidad-proveedor', function() {
+            const $input = $(this);
+            const $fila = $input.closest('tr');
+            const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
+            const cantidadProveedor = parseFloat($input.val()) || 0;
+
+            // Limpia badges viejos
+            $fila.find('.badge').remove();
+            $fila.find('.descripcion-tooltip').parent().find('.text-warning').remove();
+
+            if (cantidadProveedor === 0) {
+                marcarItemComoNoDisponible($fila);
+            } else if (cantidadProveedor < cantidadPedido) {
+                marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
+            } else {
+                marcarItemComoDisponible($fila);
+            }
+            calcularSubtotalFila($fila);
+            calcularTotales();
+        });
+
+        // Precio editable
+        $tableBody.on('input', '.precio-item', function() {
+            const $input = $(this);
+            let valor = $input.val();
+            valor = valor.replace(/[^\d]/g, '');
+            if (valor === '') {
+                $input.val('0');
+                $input.attr('data-raw-value', '0');
+            } else {
+                const numeroLimpio = parseInt(valor) || 0;
+                $input.attr('data-raw-value', numeroLimpio);
+                $input.val(formatearNumeroInput(numeroLimpio));
+            }
+            const $fila = $input.closest('tr');
+            calcularSubtotalFila($fila);
+            calcularTotales();
+        });
+
+        // Enter para navegación
+        $tableBody.on('keydown', '.cantidad-proveedor, .precio-item', function(e) {
+            if (e.key === 'Enter') {
+                e.preventDefault();
+                navegarSiguienteCampo($(this));
+            }
+        });
+    }
+
+    // ==================== ESTADOS ====================
+
+    function marcarItemComoDisponible($fila) {
+        $fila.removeClass('item-parcial item-no-disponible');
+        $fila.find('input[name*="[estado_item]"]').val('disponible');
+        $fila.css('opacity', '1');
+    }
+    function marcarItemComoParcial($fila, diferencia) {
+        $fila.removeClass('item-no-disponible').addClass('item-parcial');
+        $fila.find('input[name*="[estado_item]"]').val('parcial');
+        $fila.css('opacity', '1');
+        $fila.find('.codigo-display').parent().append(`<br><span class="badge badge-warning">PARCIAL</span>`);
+        $fila.find('.descripcion-tooltip').parent().append(
+            `<small class="text-warning d-block" style="color: #b3890b !important;">` +
+            `<i class="fas fa-exclamation-triangle"></i> Faltante: ${diferencia} unidades` +
+            `</small>`
+        );
+    }
+    function marcarItemComoNoDisponible($fila) {
+        $fila.removeClass('item-parcial').addClass('item-no-disponible');
+        $fila.find('input[name*="[estado_item]"]').val('no_disponible');
+        $fila.css('opacity', '0.6');
+        $fila.find('.codigo-display').parent().append(`<br><span class="badge badge-danger">NO DISPONIBLE</span>`);
+    }
+
+    // ==================== CALCULO DE SUBTOTALES Y TOTALES ====================
+
+    function calcularSubtotalFila($fila) {
+        const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+        const precioRaw = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+        const subtotal = cantidad * precioRaw;
+        $fila.find('.subtotal-item').val(formatearNumeroInput(subtotal));
+        $fila.addClass('fila-calculada');
+        setTimeout(() => $fila.removeClass('fila-calculada'), 1000);
+    }
+
+    function calcularTotales() {
+        let subtotalGeneral = 0;
+        let impuestoGeneral = 0;
+        let totalItems = 0;
+
+        $('#detalleCotizacionTable tbody tr').each(function() {
+            const $fila = $(this);
+            const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+            const precioRaw = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+            const divisor_incluido = parseFloat($fila.find('input[name*="[divisor_incluido]"]').val()) || 0;
+
+
+            const subtotal = cantidad * precioRaw;
+         
+            const impuestoMonto = (subtotal / divisor_incluido);
+
+     
+            subtotalGeneral += subtotal;
+            impuestoGeneral += impuestoMonto;
+        
+
+            if (cantidad > 0) {
+                totalItems++;
+            }
+        });
+
+        const totalGeneral = subtotalGeneral;
+        mostrarResumenTotales(subtotalGeneral, impuestoGeneral, totalGeneral, totalItems);
+    }
+
+    // ==================== RESUMEN DE TOTALES ====================
+
+    function mostrarResumenTotales(subtotal, impuesto, total, items) {
+        let $resumen = $('#resumen-totales');
+        if ($resumen.length === 0) {
+            const panelHtml = `
+                <div id="resumen-totales" class="card mt-3">
+                    <div class="card-body">
+                        <h6 class="card-title">
+                            <i class="fas fa-calculator"></i> Resumen de Totales
+                        </h6>
+                        <div class="row">
+                            <div class="col-md-3">
+                                <strong>Items:</strong>
+                                <div class="text-primary h6" id="total-items">0</div>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Impuestos:</strong>
+                                <div class="text-warning h6 moneda-guaranies" id="total-impuestos">Gs. 0</div>
+                            </div>
+                            <div class="col-md-3">
+                                <strong>Total con Iva:</strong>
+                                <div class="text-success h5 moneda-guaranies" id="total-general">Gs. 0</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            $('#detalleCotizacionTable').after(panelHtml);
+            $resumen = $('#resumen-totales');
+        }
+        $('#total-items').text(items);
+        $('#total-subtotal').text(formatearGuaranies(subtotal));
+        $('#total-impuestos').text(formatearGuaranies(impuesto));
+        $('#total-general').text(formatearGuaranies(total));
+        $resumen.addClass('total-actualizado');
+        setTimeout(() => $resumen.removeClass('total-actualizado'), 500);
+    }
+
+    // ==================== NAVEGACION ENTER ====================
+
+    function navegarSiguienteCampo($campoActual) {
+        const $filaActual = $campoActual.closest('tr');
+        const esCantidad = $campoActual.hasClass('cantidad-proveedor');
+        const esPrecio = $campoActual.hasClass('precio-item');
+        if (esCantidad) {
+            const $precio = $filaActual.find('.precio-item');
+            if ($precio.length) {
+                $precio.focus().select();
+                return;
+            }
+        }
+        if (esPrecio) {
+            const $siguienteFila = $filaActual.next('tr');
+            if ($siguienteFila.length && !$siguienteFila.hasClass('tabla-vacia')) {
+                const $siguienteCantidad = $siguienteFila.find('.cantidad-proveedor');
+                if ($siguienteCantidad.length) {
+                    $siguienteCantidad.focus().select();
+                } else {
+                    const $siguientePrecio = $siguienteFila.find('.precio-item');
+                    if ($siguientePrecio.length) {
+                        $siguientePrecio.focus().select();
+                    }
+                }
+            } else {
+                $('#btnGuardar').focus();
+            }
+        }
+    }
+
+    function enfocarPrimerCampoEditable() {
+        const $primerCantidadProv = $('.cantidad-proveedor').first();
+        if ($primerCantidadProv.length) {
+            setTimeout(() => {
+                $primerCantidadProv.focus().select();
+            }, 300);
+        }
+    }
+
+    // ==================== MENSAJE FLASH SIMPLE ====================
+
+    function mostrarFlash(msg , category) {
+          // Ajusta la categoría si es "error"
+    if (category === 'error') category = 'danger';
+    const flashHtml = `
+      <div class="alert alert-${category} alert-dismissible fade show" role="alert">
+        ${msg}
+        <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+    `;
+    $('#flash-messages').html(flashHtml);
+    }
+
+    // Seleccionar presupuesto (placeholder)
+    window.seleccionarPresupuesto = function(id) {
+        console.log('Seleccionando presupuesto:', id);
+        // Implementar según necesidades
+    };
+
+
+        $('#btnGuardar').on('click', function(e) {
+            botonPresionado = 'alta';  // O 'editar', según lógica
+        });
+
+    $('#formCotizacionProveedor').on('submit', function(e) {
+    e.preventDefault();
+
+    // Por si usás botonPresionado (alta, editar, etc)
+    if ( botonPresionado !== 'alta' && botonPresionado !== 'editar') {
+        console.log(botonPresionado);
+        botonPresionado = null;
+        return;
+    }
+    if (!validarFormularioCotizacion(botonPresionado)) {
+        botonPresionado = null;
+        return;
+    }
+
+    // Armado del detalle
+    const filasDetalle = [];
+
+    $('#detalleCotizacionTable tbody tr').each(function() {
+            const $tr = $(this);
+
+            const codigo = $tr.find('input[name*="[codigo_item]"]').val();
+            const descripcion = $tr.find('input[name*="[descripcion]"]').val();
+            const marca = $tr.find('input[name*="[marca]"]').val();
+            const unidad_medida = $tr.find('input[name*="[unidad_medida]"]').val();
+            const cantidad_pedido = $tr.find('.cantidad-pedido').val();
+            const cantidad_proveedor = $tr.find('.cantidad-proveedor').val();
+            const precio_unitario = $tr.find('.precio-item').attr('data-raw-value');
+            const porcentaje = $tr.find('input[name*="[porcentaje]"]').val();
+            const impuesto_descripcion = $tr.find('input[name*="[impuesto_descripcion]"]').val();
+            const divisor_incluido = $tr.find('input[name*="[divisor_incluido]"]').val();
+            const observacion = $tr.find('.observacion-item').val() || "";
+            const estado_item = $tr.find('input[name*="[estado_item]"]').val();
+            const id_unidad_medida = $tr.find('input[name*="[id_unidad_medida]"]').val();
+            const id_impuesto = $tr.find('input[name*="[id_impuesto]"]').val();
+
+
+
+
+            // Solo pushea si hay código y cantidad válida
+            if (codigo && cantidad_proveedor && parseFloat(cantidad_proveedor) >= 0) {
+                filasDetalle.push({
+                    codigo_item: codigo,
+                    descripcion: descripcion,
+                    marca: marca,
+                    unidad_medida: unidad_medida,
+                    cantidad_pedido: parseFloat(cantidad_pedido),
+                    cantidad_proveedor: parseFloat(cantidad_proveedor),
+                    precio_unitario: parseFloat(precio_unitario) || 0,
+                    porcentaje: parseFloat(porcentaje) || 0,
+                    impuesto_descripcion: impuesto_descripcion,
+                    divisor_incluido: divisor_incluido,
+                    observacion: observacion,
+                    estado_item: estado_item,
+                    id_unidad_medida: id_unidad_medida,
+                    id_impuesto: id_impuesto
+                });
+            }
+        });
+
+    // Validar Estado en alta
+    if (typeof botonPresionado !== 'undefined' && botonPresionado === 'alta') {
+        const estadoText = $('#estado_id option:selected').text().trim();
+        if (estadoText !== 'Creado') {
+            mostrarFlash('El estado debe ser "Creado" para crear una nueva cotización.', 'danger');
+            return;
+        }
+    }
+
+    // Armá el objeto con los datos de la cabecera
+    const datosBase = {
+        pedido_presupuesto_id: $('#pedido_presupuesto_id').val(),
+        id_proveedor: $('#id_proveedor').val(),
+        nro_presupuesto: $('#nro_presupuesto').val(),
+        pedido_compra_id: $('#pedido_compra_id').val(),
+        estado_id: $('#estado_id').val(),
+        fecha_vigencia: $('#fecha_vigencia').val(),
+        fecha_vencimiento: $('#fecha_vencimiento').val(),
+        fecha_entrega: $('#fecha_pedido').val(),
+        observacion: $('#observacion').val(),
+        id_solicitud: $('#id_solicitud').val(),
+        detalle: filasDetalle,
+        accion: typeof botonPresionado !== 'undefined' ? botonPresionado : 'alta'
+        // Otros datos que necesites
+    };
+
+    // Envío por AJAX
+    async function enviarCotizacion(datosBase) {
+        try {
+            const response = await fetch(data_from_server.url_cotizacion_guardar, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datosBase)
+            });
+    
+            const payload = await response.json();
+    
+            if (!response.ok) {
+                // Si la respuesta no es OK, la tratamos como un error.
+                // Pasamos el payload y el status al bloque catch.
+                const error = new Error(payload.error || payload.msg || 'Error en el servidor');
+                error.payload = payload;
+                error.status = response.status;
+                throw error;
+            }
+    
+            // --- Caso de éxito ---
+            mostrarFlash(payload.msg, 'success');
+            $('#btnLimpiar').click();
+            // Ejemplo para recargar una tabla si la tienes
+            // if (tablaPresupuestoProveedores) tablaPresupuestoProveedores.ajax.reload();
+    
+        } catch (error) {
+            // --- Caso de error ---
+            console.error('Error al enviar cotización:', error);
+    
+            // Manejo específico para el caso 409 (necesita confirmación)
+            if (error.status === 409 && error.payload && error.payload.status === 'confirm') {
+                 Swal.fire({
+                    title: 'Confirmar Guardado',
+                    html: error.payload.msg || `Se encontraron cotizaciones existentes para este pedido y proveedor. ¿Desea continuar y crear una nueva?`,
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, guardar de todas formas',
+                    cancelButtonText: 'Cancelar'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        enviarCotizacion({ ...datos, forzar_guardado: true });
+                    }
+                });
+            } else {
+                // Manejo de errores genérico
+                const mensajeError = error.message || 'Ocurrió un error inesperado. Revise la consola.';
+                mostrarFlash(mensajeError, 'danger');
+            }
+        }
+    }
+    enviarCotizacion(datosBase);
+
+    if (typeof botonPresionado !== 'undefined') botonPresionado = null;
+});
+
+ function validarFormularioCotizacion(botonPresionado) {
+    let errores = [];
+
+    // 1) Nro Presupuesto solo obligatorio si NO es alta
+    if (botonPresionado !== 'alta') {
+        if (!$('#nro_presupuesto').val().trim()) errores.push('El campo "Nro Presupuesto" es obligatorio.');
+    }
+    // Estado obligatorio siempre
+    if (!$('#estado_id').val()) errores.push('Debe seleccionar un Estado de Presupuesto.');
+    // Proveedor (tanto id como nombre)
+    if (!$('#id_proveedor').val() || !$('#proveedor').val().trim()) errores.push('Debe seleccionar un Proveedor.');
+    // Fechas obligatorias
+    if (!$('#fecha_vigencia').val()) errores.push('La Fecha de Vigencia es obligatoria.');
+    if (!$('#fecha_vencimiento').val()) errores.push('La Fecha de Vencimiento es obligatoria.');
+
+    let detalleVacio = true;
+
+    $('#detalleCotizacionTable tbody tr').each(function(index) {
+        const $fila = $(this);
+        const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
+        const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+        const precio = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+        const porcentajeImpuesto = parseFloat($fila.find('input[name*="[porcentaje]"]').val()) || 0;
+
+        // Limpia resaltado viejo
+        $fila.removeClass('table-danger');
+
+        if (cantidad > 0) {
+            detalleVacio = false;
+
+            // 1. Si NO es exento (porcentajeImpuesto != 0) y precio es 0: Error
+            if (porcentajeImpuesto !== 0 && precio === 0) {
+                $fila.addClass('table-danger');
+                errores.push(`Debe cargar precio mayor a 0 para ítems gravados (fila ${index + 1}).`);
+            }
+
+            // 2. Cantidad proveedor NO puede ser mayor que pedido
+            if (cantidad > cantidadPedido) {
+                $fila.addClass('table-danger');
+                errores.push(`La cantidad del proveedor no puede superar la cantidad pedida (fila ${index + 1}).`);
+            }
+        }
+    });
+
+    if (detalleVacio) {
+        errores.push('Debe cargar al menos un ítem válido en el detalle.');
+    }
+
+    if (errores.length > 0) {
+        mostrarFlash(errores.join('<br>'), 'danger');
+        return false;
+    }
+    return true;
+}
+
+
+});
+
+
 </script>
 {% endblock %}

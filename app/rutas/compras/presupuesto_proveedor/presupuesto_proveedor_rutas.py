@@ -4,6 +4,7 @@ from app.dao.ref_sistema.EstadoDao import EstadoDao
 from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option
 from app.dao.compras.presupuesto_proveedor_dao import PresupuestoProveedorDAO
+from app.dao.compras.pedido_proveedor_dao import PedidoProveedorDAO
 
 presupuesto_proveedor_blueprint = Blueprint('presupuesto_proveedor', __name__, template_folder='templates')
 
@@ -15,7 +16,7 @@ def index_presupuesto_proveedor():
     estadoDao = EstadoDao()
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','generado','anular','aprobado'] ]
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','anular','aprobado'] ]
         if lista_estados:
                for item in lista_estados:
                    dicc_estados.append({
@@ -35,3 +36,91 @@ def index_presupuesto_proveedor():
                            estados = dicc_estados,
                            modo = modo,
                         )
+   
+
+#obtener todos los presupuestos proveedores
+@presupuesto_proveedor_blueprint.route('/get-presupuesto-proveedor')
+def get_presupuesto_proveedor():
+     try:
+          presupuesto_dao = PresupuestoProveedorDAO()
+          lista = presupuesto_dao.obtener_presupuesto_proveedor()
+          return jsonify({'data': lista}), 200
+     except Exception as e:
+          flash(f'Error presupuestos : {str(e)}', 'error')
+          return jsonify({'error': str(e)}), 500
+     
+@presupuesto_proveedor_blueprint.route('/get-pedido-presu-proveedor-by-id/<int:id>')
+def get_pedido_presu_proveedor_by_id(id):
+     if not id:
+        return jsonify({'error': 'ID de pedido no proporcionado'}), 400
+     pedido_proveedor_dao = PedidoProveedorDAO()
+     try:
+        pedido = pedido_proveedor_dao.get_pedido_proveedor_completo_by_id(id)
+        if pedido:
+            return jsonify(pedido), 200
+        else:
+            return jsonify({'error': 'Pedido no encontrado'}), 404
+     except Exception as e:
+        flash(f'Error al obtener pedido por ID: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+
+@presupuesto_proveedor_blueprint.route('/registrar-cotizacion', methods=['POST'])
+def registrar_cotizacion():
+    try:
+        pedido_proveedor_dao = PresupuestoProveedorDAO()
+        if request.method == 'POST':
+            datos = request.get_json()
+            accion = datos.get('accion')
+            username_creado = session.get('username')
+            id_usuario = session.get('id_usuario', 0)
+            print(datos)
+            if not accion:
+                return jsonify({ 'error': 'Falta la acción' }), 400
+            if accion == "alta":
+                pedido_presupuesto_id = datos.get('pedido_presupuesto_id', 0)
+                nro_presupuesto = datos.get('nro_presupuesto', 0)
+                id_proveedor = datos.get('id_proveedor', 0)
+                pedido_compra_id = datos.get('pedido_compra_id', 0)
+                estado_id = datos.get('estado_id', '')
+                fecha_vigencia = datos.get('fecha_vigencia', '')
+                fecha_vencimiento = datos.get('fecha_vencimiento', '')
+                fecha_entrega = datos.get('fecha_entrega', '')
+                observacion = datos.get('observacion', '')
+                id_solicitud = datos.get('id_solicitud', '')
+                detalle = datos.get('detalle', [])
+
+                pedido_presu = pedido_proveedor_dao.registrar_cotizacion(
+                    pedido_presupuesto_id,
+                    nro_presupuesto,
+                    id_proveedor,
+                    pedido_compra_id,
+                    estado_id,
+                    fecha_vigencia,
+                    fecha_vencimiento,
+                    fecha_entrega,
+                    observacion,
+                    id_solicitud,
+                    detalle,
+                    username_creado,
+                    id_usuario
+                )
+                if pedido_presu:
+                    return jsonify({'message': 'Cotización registrada correctamente'}), 200
+                else:
+                    return jsonify({'error': 'Pedido no encontrado'}), 404
+                
+                ## return {
+                ##"status": "ok",
+                ##"msg": f"Pedido a Proveedor editado. Nro:  {sucursal.upper()} - {tipo_docu}-{nro_pedido_str}"
+            #}
+
+    except Exception as e:
+        flash(f'Error al registrar cotización: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+    
+
+
+
+         
+    
+

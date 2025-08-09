@@ -172,7 +172,8 @@ def list_pedidos_internos():
                     'fecha': fecha_iso,
                     'nombres': item[3],
                     'estado': item[4],
-                    'funcionario_registro': item[5]
+                    'funcionario_registro': item[5],
+                    'observacion_saldo': item[6] if item[6] else ''
                 })
         return jsonify(dicc_pedido_interno), 200
     except Exception as e:

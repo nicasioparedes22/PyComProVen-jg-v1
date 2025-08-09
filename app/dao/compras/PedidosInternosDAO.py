@@ -261,7 +261,7 @@ class PedidosInternosDAO:
     def getPedidoInternos(sef):
         sqlPedidoInterno = '''SELECT a.id_solicitud, a.nro_solicitud,a.creacion_fecha as fecha
         ,concat(p.nombres,' ',p.apellidos) as funcionario,e.descripcion as estado,
-        concat(pers_regi.nombres,' ',pers_regi.apellidos) as funcionario_registro
+        concat(pers_regi.nombres,' ',pers_regi.apellidos) as funcionario_registro,observacion_saldo
             FROM public.solicitud_pedidos_internos a
             join estados e on a.id_estado = e.id
             join funcionarios f on f.id = a.id_funcionario 
