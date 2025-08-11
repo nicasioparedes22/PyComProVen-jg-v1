@@ -595,7 +595,16 @@
          tablaSolicitudes = $('#tablaSolicitudes').DataTable();
 
       }
+       $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
+           tablaSolicitudes.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarSolicitud').modal('show');
+    }, false);
 
+      });
+
+
+      
     $('.select2bs4').select2({
         theme: 'bootstrap4',
         placeholder: "Seleccione...",

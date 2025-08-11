@@ -174,7 +174,19 @@ def get_pedido_proveedor():
     except Exception as e:
         flash(f'Error al obtener proveedor por ID: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500
-    
+
+#esto trar los pedido que no estan vinculado a un presupuesto
+
+@pedidoprovemod.route('/get-pedido-proveedor-sin-presupuesto')
+def get_pedido_proveedor_sin_presupuesto():
+    pedido_proveedor_dao = PedidoProveedorDAO()
+    try:
+        pedidos_proveedor = pedido_proveedor_dao.get_pedidos_proveedor_sin_presupuesto()
+        return jsonify(pedidos_proveedor), 200
+
+    except Exception as e:
+        flash(f'Error al obtener proveedor por ID: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
 
 ##esto es para guardar pedido formato api rest
 @pedidoprovemod.route('/registrar-pedido', methods=['POST'])

@@ -300,7 +300,7 @@ const extra_settings_select2 = {
 
 // proviene del servidor
 const data_from_server = {
-    url_obtener_pedido: "{{ url_for('pedidoprovemod.get_pedido_proveedor') }}",
+    url_obtener_pedido: "{{ url_for('pedidoprovemod.get_pedido_proveedor_sin_presupuesto') }}",
     url_get_pedido_proveedor_by_id: "{{ url_for('presupuesto_proveedor.get_pedido_presu_proveedor_by_id', id=0) }}",
     url_get_presupuesto_proveedor: "{{ url_for('presupuesto_proveedor.get_presupuesto_proveedor') }}",
     url_cotizacion_guardar:"{{ url_for('presupuesto_proveedor.registrar_cotizacion') }}",
@@ -455,6 +455,15 @@ $(document).ready(function() {
         });
     }
 
+    $('#modalBuscarPresupuestoProveedor').on('shown.bs.modal', function() {
+           tablaPresupuestoProveedores.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarPresupuestoProveedor').modal('show');
+    }, false);
+
+      });
+
+
          
     if (!$.fn.DataTable.isDataTable('#tablaPedidoProveedores')) {
         tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable({
@@ -486,6 +495,15 @@ $(document).ready(function() {
             language: { url: '/static/assets/plugins/datatables/es-ES.json' }
         });
     }
+
+       $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {
+           tablaPedidoProveedores.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarPedidoProveedor').modal('show');
+    }, false);
+
+      });
+
 
     // ==================== SELECCIONAR PEDIDO Y CARGAR DETALLE ====================
 

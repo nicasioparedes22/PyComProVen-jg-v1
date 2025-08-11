@@ -7,7 +7,69 @@ class PresupuestoProveedorDAO:
     def obtener_presupuesto_proveedor(self):
         diccionario_presup = []
         sqlPedidoCabecera = """ 
-        SELECT
+        SELECT distinct
+                    cp.id_cotizacion_proveedor,
+                    cp.nro_presupuesto,
+                    cp.fecha_vigencia ,
+                    cp.fecha_entrega ,
+                    cp.fecha_vencimiento,
+                    cp.creacion_fecha,
+                   cp.observacion AS observacion_cotizacion,
+                      p.ruc_nro_identificador AS ruc,
+                    p.razon_social AS nombre_proveedor,
+                    u.username AS nombre_usuario, 
+                    e_cot.descripcion AS descripcion_estado_cotizacion
+                FROM
+                    public.cotizacion_proveedor AS cp
+                LEFT JOIN
+                    public.cotizacion_proveedor_detalle AS cpd ON cp.id_cotizacion_proveedor = cpd.id_cotizacion_proveedor
+                LEFT JOIN
+                    public.proveedores AS p ON cp.proveedor_id = p.id_proveedor
+                LEFT JOIN
+                    public.usuarios AS u ON cp.usuario_id = u.id_usuario
+                LEFT JOIN
+                    public.estados AS e_cot ON cp.estado_id = e_cot.id
+                LEFT JOIN
+                    public.pedido_compras_proveedores AS pcp ON cp.pedido_compra_id = pcp.id_pedido_compra
+                LEFT JOIN
+                    public.unidad_medida AS um ON cpd.unidad_medida_id = um.id;
+            """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlPedidoCabecera)
+            pedidos = cur.fetchall()
+            if not pedidos:
+                return []
+            for pedido in pedidos:
+                diccionario_presu = {
+                        'id_cotizacion_proveedor': pedido[0],
+                        'nro_presupuesto': pedido[1],
+                        'fecha_vigencia': to_iso_date(pedido[2]),
+                        'fecha_entrega': to_iso_date(pedido[3]),
+                        'fecha_vencimiento': to_iso_date(pedido[4]),
+                        'creacion_fecha': to_iso_date(pedido[5]),
+                        'observacion_cotizacion': pedido[6],
+                        'ruc': pedido[7],
+                        'nombre_proveedor': pedido[8],
+                        'nombre_usuario': pedido[9],
+                        'descripcion_estado_cotizacion': pedido[10],
+                    }
+         
+           
+                diccionario_presup.append(diccionario_presu)
+        except psycopg2.Error as e:
+            print(f"Error al obtener pedidos de proveedores: {e}")
+            diccionario_presup =[]
+        finally:
+            cur.close()
+            con.close()
+        return diccionario_presup
+    def obtener_presupuesto_proveedor(self):
+        diccionario_presup = []
+        sqlPedidoCabecera = """ 
+        SELECT distinct
                     cp.id_cotizacion_proveedor,
                     cp.nro_presupuesto,
                     cp.fecha_vigencia ,
@@ -200,8 +262,10 @@ class PresupuestoProveedorDAO:
             # 6) Actualizar correlativo en la MISMA transacción
             dao_doc.actualizar_numero_documento(id_tipo_documento, nuevo_nro, cur)
         
-            
-            # 7) Commit
+            # 7) Commit actualizar el estado del presupuesto a utilizado
+            actualizar_estado_pedido = self.actualizar_estado_pedido(pedido_compra_id, cur)
+
+
             con.commit()
             
             return {
@@ -234,9 +298,23 @@ class PresupuestoProveedorDAO:
                 if con: con.close()
 
 
-    
 
-# Dentro de la clase PedidoInternoDAO
+#actualizar estado de pedido 
+    def actualizar_estado_pedido(self, pedido_compra_id, cursor):
+        """actualizar el estado del pedido a utilizado en un presupuesto """
+        sql = """
+            UPDATE public.pedido_compras_proveedores set estado_id = 8 where id_pedido_compra = %s
+            """
+        try:
+            cursor.execute(sql, (pedido_compra_id,))
+            if cursor.rowcount == 0:
+                raise ValueError(f"No se encontró el Pedido de Compra con ID {pedido_compra_id} para actualizar su estado.")
+            
+        except (Exception, psycopg2.Error) as e:
+            print(f"Error al crear pedido de faltantes: {e}")
+            raise e
+
+# pedido interno automaticos
 
     def obtener_cabecera_por_id(self, id_solicitud, cursor):
         """
@@ -360,3 +438,5 @@ class PresupuestoProveedorDAO:
     # --- MÉTODOS ORIGINALES (NO TRANSACCIONALES) ---
     # Estos métodos siguen siendo útiles para cuando necesites realizar
     # una operación simple y aislada desde otras partes de tu aplicación.
+
+

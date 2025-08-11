@@ -4,7 +4,73 @@ import psycopg2
 from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
 
 class PedidoProveedorDAO:
-
+    def get_pedidos_proveedor_sin_presupuesto(self):
+        diccionario_pedidos = []
+        sqlPedidoCabecera = """ 
+                select 
+                    a.id_pedido_compra,
+                    a.fecha_entrega_plazo_pedido ,
+                    a.estado_id,
+                    h.descripcion as estado_pedido,
+                    a.solicitud_pedidos_internos_id,
+                    spi.nro_solicitud,
+                    a.proveedor_id,
+                    a.nro_pedido,
+                    a.documento_id,
+                    c.tipo_documen ,
+                    a.sucursal_id,
+                    d.nombre_sucursal,
+                    b.ruc ,
+                    b.razon_social ,
+                    a.creacion_fecha as fecha_alta
+                    from pedido_compras_proveedores a 
+                        join  proveedores b on a.proveedor_id = b.id_proveedor 
+                        join tipo_documento c on a.documento_id = c.id_tipo_documento
+                        join sucursales d on a.sucursal_id = d.id_sucursal
+                        join usuarios e on a.creador_usuario_id = e.id_usuario 
+                        join funcionarios f on e.funcionario_id = f.id 
+                        join personas g on g.id_persona = f.persona_id 
+                        join estados h on a.estado_id = h.id 
+                        left join solicitud_pedidos_internos spi 
+                        on a.solicitud_pedidos_internos_id = spi.id_solicitud 
+                        where a.estado_id != 8
+                        order by id_pedido_compra desc
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlPedidoCabecera)
+            pedidos = cur.fetchall()
+            if not pedidos:
+                return []
+            for pedido in pedidos:
+                diccionario_pedido = {
+                    'id_pedido_compra': pedido[0],
+                    'fecha_entrega_plazo_pedido': to_iso_date(pedido[1]),
+                    'estado_id': pedido[2],
+                    'estado_pedido': pedido[3],
+                    'solicitud_pedidos_internos_id': pedido[4],
+                    'nro_solicitud': pedido[5],
+                    'proveedor_id': pedido[6],
+                    'nro_pedido': f"{pedido[11].upper()} - {pedido[9]}-{int(pedido[7]):06d}",
+                    'documento_id': pedido[8],
+                    'tipo_documen': pedido[9],
+                    'sucursal_id': pedido[10],
+                    'nombre_sucursal': pedido[11],
+                    'ruc': pedido[12],
+                    'razon_social': pedido[13],
+                    'fecha_alta': to_iso_date(pedido[14])
+                }
+                diccionario_pedidos.append(diccionario_pedido)
+        except psycopg2.Error as e:
+            print(f"Error al obtener pedidos de proveedores: {e}")
+            diccionario_pedidos =[]
+        finally:
+            cur.close()
+            con.close()
+        return diccionario_pedidos
+  
     def get_pedidos_proveedor(self):
         diccionario_pedidos = []
         sqlPedidoCabecera = """ select 

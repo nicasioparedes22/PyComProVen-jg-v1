@@ -243,6 +243,7 @@
               { data: 'fecha' },
               { data: 'nombres' },
               {data: 'funcionario_registro' },
+              {data: 'estado' },
               {data: 'observacion_saldo'},
               { data: 'estado' },
               {
@@ -264,7 +265,13 @@
          tablaSolicitudes = $('#tablaSolicitudes').DataTable();
 
       }
+       $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
+           tablaSolicitudes.ajax.reload(function() {
+        // 2. Cuando termine de cargar, mostrar el modal
+        $('#modalBuscarSolicitud').modal('show');
+    }, false);
 
+      });
 
 
     $('.select2bs4').select2({
@@ -437,13 +444,7 @@
 
     });
 
-       $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
-           tablaSolicitudes.ajax.reload(function() {
-        // 2. Cuando termine de cargar, mostrar el modal
-        $('#modalBuscarPedidoProveedor').modal('show');
-    }, false);
 
-      });
 
       const validarFormulario = (formId, accion) => {
       const errores = [];
