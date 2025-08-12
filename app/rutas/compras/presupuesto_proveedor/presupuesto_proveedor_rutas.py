@@ -62,7 +62,7 @@ def get_pedido_presu_proveedor_by_id(id):
             return jsonify({'error': 'Pedido no encontrado'}), 404
      except Exception as e:
         flash(f'Error al obtener pedido por ID: {str(e)}', 'error')
-        return jsonify({'error': str(e)}), 500
+        return jsonify({'errore': str(e)}), 500
      
 
 
