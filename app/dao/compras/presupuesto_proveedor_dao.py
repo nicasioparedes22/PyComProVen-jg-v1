@@ -239,7 +239,8 @@ class PresupuestoProveedorDAO:
                     item.get('observacion', ''),
                     item['estado_item']
                 ))
-
+            
+            msg_faltantes = ""
             items_faltantes = []
             for item in detalle:
                 if item.get('estado_item') in ('parcial', 'no_disponible'):
@@ -248,7 +249,6 @@ class PresupuestoProveedorDAO:
                         item_faltante = item.copy()
                         item_faltante['cantidad'] = cantidad_faltante
                         items_faltantes.append(item_faltante)
-            mensaje_adicional = ""
             if items_faltantes:
                 datos_solicitud_original = self.obtener_cabecera_por_id(id_solicitud_original, cur)
                 if not datos_solicitud_original:
@@ -258,19 +258,23 @@ class PresupuestoProveedorDAO:
                 id_nuevo_pedido = self.crear_para_faltantes(
                     datos_solicitud_original, items_faltantes, obs_faltantes, cur
                 )
+                msg_faltantes = f". Se generó una nueva Solicitud Interna por faltantes con el Nro: {id_nuevo_pedido}."
+
             
             # 6) Actualizar correlativo en la MISMA transacción
             dao_doc.actualizar_numero_documento(id_tipo_documento, nuevo_nro, cur)
         
             # 7) Commit actualizar el estado del presupuesto a utilizado
             actualizar_estado_pedido = self.actualizar_estado_pedido(pedido_compra_id, cur)
+            msg_base = f"Cotización registrada con éxito, nro de presupuesto: {nuevo_nro}"
 
+            mensaje_final = f"{msg_base}{msg_faltantes}"
 
             con.commit()
             
             return {
                 "status": "ok",
-                "msg": f"Cotización registrada con éxito. ID: {id_cotizacion}",
+                "msg": mensaje_final,
                 "id_cotizacion_proveedor": id_cotizacion,
                 "nro_presupuesto": nuevo_nro
             }
@@ -429,7 +433,7 @@ class PresupuestoProveedorDAO:
             # 4. Actualizar el número de documento del pedido interno que acabamos de usar
             dao_doc.actualizar_numero_documento(datos_doc["id_tipo_documento"], nuevo_nro, cursor)
 
-            return id_nuevo_pedido
+            return nro_documento
 
         except (Exception, psycopg2.Error) as e:
             print(f"Error al crear pedido de faltantes: {e}")
@@ -438,5 +442,141 @@ class PresupuestoProveedorDAO:
     # --- MÉTODOS ORIGINALES (NO TRANSACCIONALES) ---
     # Estos métodos siguen siendo útiles para cuando necesites realizar
     # una operación simple y aislada desde otras partes de tu aplicación.
+
+
+##----- Metodo para actualizar presupuesto
+
+
+    def get_presupuesto_by_id(self, id_presupuesto):
+        """
+        Obtiene un pedido de proveedor con todos sus detalles por su ID.
+        Devuelve un diccionario con los datos del pedido y su detalle.
+        """
+        sql = """
+                SELECT
+            a.id_cotizacion_proveedor,
+            a.fecha_entrega,
+            a.fecha_vigencia,
+            a.fecha_vencimiento,
+            a.estado_id,
+            h.descripcion AS estado_pedido,
+            a.nro_presupuesto,
+            a.proveedor_id,
+            b.ruc,
+            b.razon_social,
+            a.creacion_fecha AS fecha_alta,
+            c.id_tipo_documento AS id_tipo_documento_presupuesto,
+            a.pedido_compra_id,
+            spi.nro_pedido,
+            docu_compra.id_tipo_documento AS id_tipo_documento_pedido,
+            docu_compra.tipo_documen AS tipo_documen_pedido,
+            i.codigo_item,
+            i.descripcion,
+            um.abreviatura AS unidad_medida,
+            m.descripcion AS marca,
+            dpdc2.cantidad AS cantidad_pedido, -- Cantidad del pedido de compra original
+            dpdc.cantidad_cotizada,         -- Cantidad cotizada por el proveedor
+            dpdc.precio_unitario,
+            dpdc.observacion,
+            dpdc.estado_item,
+            i2.descripcion AS impuesto_descripcion,
+            i2.porcentaje AS por,
+            i2.divisor_incluido,
+            i.id_unidad_medida,
+            i.id_impuesto
+        FROM
+            cotizacion_proveedor a
+        JOIN cotizacion_proveedor_detalle dpdc ON
+            dpdc.id_cotizacion_proveedor = a.id_cotizacion_proveedor
+        JOIN items i ON
+            i.codigo_item = dpdc.codigo_item
+        JOIN impuestos i2 ON
+            i.id_impuesto = i2.id
+        JOIN unidad_medida um ON
+            um.id = i.id_unidad_medida
+        JOIN marcas m ON
+            m.id = i.id_marca
+        JOIN proveedores b ON
+            a.proveedor_id = b.id_proveedor
+        JOIN tipo_documento c ON
+            a.tipo_docu_id = c.id_tipo_documento
+        JOIN usuarios e ON
+            a.usuario_id = e.id_usuario
+        JOIN funcionarios f ON
+            e.funcionario_id = f.id
+        JOIN personas g ON
+            g.id_persona = f.persona_id
+        JOIN estados h ON
+            a.estado_id = h.id
+        JOIN pedido_compras_proveedores spi ON
+            a.pedido_compra_id = spi.id_pedido_compra
+        JOIN tipo_documento docu_compra ON
+            spi.documento_id = docu_compra.id_tipo_documento
+        JOIN detalle_pedido_de_compras dpdc2 ON
+            dpdc2.pedido_compra_id = spi.id_pedido_compra AND dpdc2.codigo_item = dpdc.codigo_item
+        where a.id_cotizacion_proveedor = %s
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (id_presupuesto,))
+            rows = cur.fetchall()
+            
+            if not rows:
+                return None
+
+            # 1. Tomar los datos de la cabecera (que son iguales en todas las filas)
+            #    usando el primer registro obtenido.
+            first_row = rows[0]
+            presupuesto = {
+                'id_cotizacion_proveedor': first_row[0],
+                'fecha_entrega': to_iso_date(first_row[1]),
+                'fecha_vigencia': to_iso_date(first_row[2]),
+                'fecha_vencimiento': to_iso_date(first_row[3]),
+                'estado_id': first_row[4],
+                'estado_presupuesto': first_row[5],
+                'nro_presupuesto': first_row[6],
+                'proveedor_id': first_row[7],
+                'ruc': first_row[8],
+                'razon_social': first_row[9],
+                'fecha_alta': to_iso_date(first_row[10]),
+                'pedido_compra_id': first_row[12],
+                'nro_pedido': first_row[13],
+                'detalle': []  # Inicializamos la lista de detalles
+            }
+
+            # 2. Recorrer TODAS las filas para construir la lista de detalles
+            for row in rows:
+                detalle_item = {
+                    'codigo_item': row[16],
+                    'descripcion': row[17],
+                    'unidad_medida': row[18],
+                    'marca': row[19],
+                    'cantidad_pedido': float(row[20]),
+                    'cantidad_cotizada': float(row[21]),
+                    'precio_unitario': float(row[22]),
+                    'observacion': row[23],
+                    'estado_item': row[24],
+                    'impuesto_descripcion': row[25],
+                    'porcentaje': float(row[26]),
+                    'divisor_incluido': float(row[27]),
+                    'id_unidad_medida': row[28],
+                    'id_impuesto': row[29]
+                }
+                presupuesto['detalle'].append(detalle_item)
+                
+            return presupuesto
+
+        except psycopg2.Error as e:
+            # Es buena práctica registrar el error específico
+            print(f"Error en la base de datos al obtener la cotización: {e}")
+            return None
+        finally:
+            # Asegurarse de que la conexión siempre se cierre
+            if cur:
+                cur.close()
+            if con:
+                con.close()
 
 

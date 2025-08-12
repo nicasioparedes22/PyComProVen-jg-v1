@@ -303,6 +303,7 @@ const data_from_server = {
     url_obtener_pedido: "{{ url_for('pedidoprovemod.get_pedido_proveedor_sin_presupuesto') }}",
     url_get_pedido_proveedor_by_id: "{{ url_for('presupuesto_proveedor.get_pedido_presu_proveedor_by_id', id=0) }}",
     url_get_presupuesto_proveedor: "{{ url_for('presupuesto_proveedor.get_presupuesto_proveedor') }}",
+    url_get_presupuesto_by_id: "{{ url_for('presupuesto_proveedor.get_presupuesto_by_id', id=0) }}",
     url_cotizacion_guardar:"{{ url_for('presupuesto_proveedor.registrar_cotizacion') }}",
 };
 
@@ -448,7 +449,8 @@ $(document).ready(function() {
                     data: null,
                     render: function(data, type, row) {
                         console.log(row);
-                        return `<button class="btn btn-primary btn-sm" onclick="seleccionarPresupuesto(${row.id_cotizacion_proveedor})">Seleccionar</button>`;
+                        return '<button class="btn btn-success btn-sm seleccionarPresupuesto" data-id="' + row.id_cotizacion_proveedor + '">Seleccionar</button>';
+
                     }
                 }
             ]
@@ -504,6 +506,55 @@ $(document).ready(function() {
 
       });
 
+      // cargar presupuesto seleccionado 
+        $('#tablaPresupuestoProveedores tbody').on('click', '.seleccionarPresupuesto', function() {
+                const id_presu = $(this).data('id');
+         
+    
+           
+                const url = data_from_server.url_get_presupuesto_by_id.replace(/0$/, id_presu);
+                fetch(url, {
+                    method: 'GET',
+                })
+                .then(res => {
+                    if (!res.ok) throw new Error('No se pudo cargar el pedido');
+                    return res.json();
+                })
+                .then(json => {
+                    // --- Poblar la cabecera del Presupuesto/Cotización ---
+                    $('#pedido_presupuesto_id').val(json.id_cotizacion_proveedor);
+                    $('#nro_presupuesto').val(json.nro_presupuesto);
+                    $('#estado_id').val(json.estado_id).trigger('change'); // .trigger('change') es para que Select2 se actualice
+                    $('#fecha_vigencia').val(json.fecha_vigencia);
+                    $('#fecha_vencimiento').val(json.fecha_vencimiento);
+                    
+                    // --- Poblar los datos del Proveedor ---
+                    $('#id_proveedor').val(json.proveedor_id);
+                    $('#proveedor').val(`(${json.ruc}) ${json.razon_social}`);
+                    
+                    // --- Poblar los datos del Pedido de Compra relacionado ---
+                    $('#pedido_compra_id').val(json.pedido_compra_id);
+                    $('#pedido_compra_texto').val(json.nro_pedido);
+                    $('#fecha_pedido').val(json.fecha_entrega); 
+                    
+                    // Nota: El campo id_solicitud no se llena porque no viene en el JSON del presupuesto.
+
+                    // --- Cargar la tabla de detalles ---
+                           cargarDetallePresupuesto(json.detalle); // <-- ¡Este es el cambio clave!
+
+         
+                 
+                    
+                    // --- Ocultar el modal ---
+                    $('#modalBuscarPresupuestoProveedor').modal('hide');
+                })
+                .catch(err => {
+                    mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+                });
+            });
+
+
+
 
     // ==================== SELECCIONAR PEDIDO Y CARGAR DETALLE ====================
 
@@ -556,6 +607,87 @@ $(document).ready(function() {
         configurarEventosCalculo();
         calcularTotales();
         enfocarPrimerCampoEditable();
+    }
+
+
+    // cargar presupuesto 
+
+
+       function cargarDetallePresupuesto(detalle) {
+        const $tableBody = $('#detalleCotizacionTable tbody');
+        $tableBody.empty();
+
+        if (!Array.isArray(detalle) || detalle.length === 0) {
+            $tableBody.append('<tr><td colspan="10" class="text-center">Este presupuesto no tiene items.</td></tr>');
+            mostrarResumenTotales(0, 0, 0, 0);
+            return;
+        }
+
+        detalle.forEach((item, index) => {
+            const filaHtml = crearFilaPresupuesto(item, index);
+            $tableBody.append(filaHtml);
+        });
+
+        $('#detalleCotizacionTable tbody tr').each(function() {
+            const $fila = $(this);
+            calcularSubtotalFila($fila);
+            
+            const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
+            const cantidadProveedor = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+
+            if (cantidadProveedor === 0) marcarItemComoNoDisponible($fila);
+            else if (cantidadProveedor < cantidadPedido) marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
+            else marcarItemComoDisponible($fila);
+        });
+
+        calcularTotales();
+        configurarEventosCalculo();
+    }
+
+   function crearFilaPresupuesto(item, index) {
+        const cantidadPedido = parseFloat(item.cantidad_pedido) || 0;
+        const cantidadProveedor = parseFloat(item.cantidad_cotizada) || 0;
+        const precioUnitario = parseFloat(item.precio_unitario) || 0;
+        const observacion = item.observacion || '';
+        const impuesto = parseFloat(item.porcentaje) || 0;
+        const impuestoDescripcion = item.impuesto_descripcion || '';
+
+        return `
+            <tr data-index="${index}">
+                <td class="text-center align-middle">${index + 1}</td>
+                <td class="align-middle"><span class="codigo-display">${item.codigo_item}</span><input type="hidden" name="detalle[${index}][codigo_item]" value="${item.codigo_item}"></td>
+                <td class="align-middle">
+                    <div class="descripcion-tooltip" title="${item.descripcion}">${item.descripcion}${item.marca ? `<small class="text-muted d-block">Marca: ${item.marca}</small>` : ''}</div>
+                    <input type="hidden" name="detalle[${index}][descripcion]" value="${item.descripcion}"><input type="hidden" name="detalle[${index}][marca]" value="${item.marca}">
+                </td>
+                <td class="text-center align-middle"><span class="unidad-display">${item.unidad_medida}</span><input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida}"></td>
+                <td><input type="number" class="form-control form-control-sm cantidad-pedido text-right" value="${cantidadPedido}" readonly name="detalle[${index}][cantidad_pedido]"></td>
+                <td><input type="number" class="form-control form-control-sm cantidad-proveedor text-right" value="${cantidadProveedor}" name="detalle[${index}][cantidad_proveedor]"></td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend"><span class="input-group-text gs">Gs.</span></div>
+                        <input type="text" class="form-control precio-item" name="detalle[${index}][precio_unitario]" value="${formatearNumeroInput(precioUnitario)}" data-raw-value="${precioUnitario}">
+                    </div>
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <input type="text" class="form-control impuesto-item text-center" value="${impuesto.toFixed(0)}%" readonly title="${impuestoDescripcion}">
+                        <input type="hidden" name="detalle[${index}][porcentaje]" value="${impuesto}">
+                        <input type="hidden" name="detalle[${index}][impuesto_descripcion]" value="${impuestoDescripcion}">
+                        <input type="hidden" name="detalle[${index}][divisor_incluido]" value="${item.divisor_incluido}">
+                        <input type="hidden" name="detalle[${index}][id_unidad_medida]" value="${item.id_unidad_medida}">
+                        <input type="hidden" name="detalle[${index}][id_impuesto]" value="${item.id_impuesto}">
+                    </div>
+                </td>
+                <td>
+                    <div class="input-group input-group-sm">
+                        <div class="input-group-prepend"><span class="input-group-text gs">Gs.</span></div>
+                        <input type="text" class="form-control subtotal-item" value="0" readonly tabindex="-1">
+                    </div>
+                </td>
+                <td><input type="text" class="form-control form-control-sm observacion-item" name="detalle[${index}][observacion]" value="${observacion}" placeholder="Observaciones..."></td>
+            </tr>
+        `;
     }
 
     function crearFilaItem(item, index) {
@@ -866,11 +998,7 @@ $(document).ready(function() {
     $('#flash-messages').html(flashHtml);
     }
 
-    // Seleccionar presupuesto (placeholder)
-    window.seleccionarPresupuesto = function(id) {
-        console.log('Seleccionando presupuesto:', id);
-        // Implementar según necesidades
-    };
+  
 
 
         $('#btnGuardar').on('click', function(e) {
@@ -982,35 +1110,18 @@ $(document).ready(function() {
                 throw error;
             }
     
-            // --- Caso de éxito ---
+           
             mostrarFlash(payload.msg, 'success');
+
             $('#btnLimpiar').click();
             // Ejemplo para recargar una tabla si la tienes
             // if (tablaPresupuestoProveedores) tablaPresupuestoProveedores.ajax.reload();
     
         } catch (error) {
-            // --- Caso de error ---
-            console.error('Error al enviar cotización:', error);
-    
-            // Manejo específico para el caso 409 (necesita confirmación)
-            if (error.status === 409 && error.payload && error.payload.status === 'confirm') {
-                 Swal.fire({
-                    title: 'Confirmar Guardado',
-                    html: error.payload.msg || `Se encontraron cotizaciones existentes para este pedido y proveedor. ¿Desea continuar y crear una nueva?`,
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Sí, guardar de todas formas',
-                    cancelButtonText: 'Cancelar'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        enviarCotizacion({ ...datos, forzar_guardado: true });
-                    }
-                });
-            } else {
+            
                 // Manejo de errores genérico
                 const mensajeError = error.message || 'Ocurrió un error inesperado. Revise la consola.';
                 mostrarFlash(mensajeError, 'danger');
-            }
         }
     }
     enviarCotizacion(datosBase);

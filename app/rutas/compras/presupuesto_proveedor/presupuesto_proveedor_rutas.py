@@ -63,6 +63,31 @@ def get_pedido_presu_proveedor_by_id(id):
      except Exception as e:
         flash(f'Error al obtener pedido por ID: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500
+     
+
+
+
+@presupuesto_proveedor_blueprint.route('/get-presupuesto-by-id/<int:id>')
+def get_presupuesto_by_id(id):
+    if not id:
+        return jsonify({'error': 'ID de presupuesto no proporcionado'}), 400
+    presupuesto_dao = PresupuestoProveedorDAO()
+    try:
+        presupuesto = presupuesto_dao.get_presupuesto_by_id(id)
+        if presupuesto:
+            return jsonify(presupuesto), 200
+        else:
+            return jsonify({'error': 'Presupuesto no encontrado'}), 404
+    except Exception as e:
+        flash(f'Error al obtener presupuesto por ID: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+    
+
+
+
+
+
+
 
 @presupuesto_proveedor_blueprint.route('/registrar-cotizacion', methods=['POST'])
 def registrar_cotizacion():
@@ -73,7 +98,6 @@ def registrar_cotizacion():
             accion = datos.get('accion')
             username_creado = session.get('username')
             id_usuario = session.get('id_usuario', 0)
-            print(datos)
             if not accion:
                 return jsonify({ 'error': 'Falta la acción' }), 400
             if accion == "alta":
@@ -105,7 +129,7 @@ def registrar_cotizacion():
                     id_usuario
                 )
                 if pedido_presu:
-                    return jsonify({'message': 'Cotización registrada correctamente'}), 200
+                    return jsonify(pedido_presu), 200
                 else:
                     return jsonify({'error': 'Pedido no encontrado'}), 404
                 
