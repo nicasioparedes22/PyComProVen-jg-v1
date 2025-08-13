@@ -188,7 +188,12 @@
             <button type="submit" name="alta" id="btnGuardar" class="btn btn-success">
               <i class="fas fa-save"></i> Guardar
             </button>
-            <button type="button" id="btnAnular" class="btn btn-danger">
+            <button type="button" class="btn btn-info" id="btnAprobar" 
+             {% if modo =='alta_pedido_proveedor' %}disabled{% endif %}><i class="fas fa-check">
+             </i> Aprobar
+            </button>
+
+            <button type="button" id="btnAnular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} >
               <i class="fas fa-ban"></i> Anular
             </button>
             <button type="button" id="btnLimpiar" class="btn btn-secondary">
@@ -509,6 +514,12 @@ $(document).ready(function() {
       // cargar presupuesto seleccionado 
         $('#tablaPresupuestoProveedores tbody').on('click', '.seleccionarPresupuesto', function() {
                 const id_presu = $(this).data('id');
+                  const btnGuardar = document.getElementById('btnGuardar');
+                 btnGuardar.name = 'editar';
+                btnGuardar.innerHTML = 'Actualizar';
+                 btnGuardar.classList.remove('btn-success'); // Quitamos la clase verde
+                 btnGuardar.classList.add('btn-primary');    // Añadimos una clase azul
+
          
     
            
@@ -536,7 +547,7 @@ $(document).ready(function() {
                     $('#pedido_compra_id').val(json.pedido_compra_id);
                     $('#pedido_compra_texto').val(json.nro_pedido);
                     $('#fecha_pedido').val(json.fecha_entrega); 
-                    
+                    console.log(json);
                     // Nota: El campo id_solicitud no se llena porque no viene en el JSON del presupuesto.
 
                     // --- Cargar la tabla de detalles ---
@@ -659,6 +670,7 @@ $(document).ready(function() {
                 <td class="align-middle">
                     <div class="descripcion-tooltip" title="${item.descripcion}">${item.descripcion}${item.marca ? `<small class="text-muted d-block">Marca: ${item.marca}</small>` : ''}</div>
                     <input type="hidden" name="detalle[${index}][descripcion]" value="${item.descripcion}"><input type="hidden" name="detalle[${index}][marca]" value="${item.marca}">
+                    <input type="hidden" name="detalle[${index}][estado_item]" value="${item.estado_item}">
                 </td>
                 <td class="text-center align-middle"><span class="unidad-display">${item.unidad_medida}</span><input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida}"></td>
                 <td><input type="number" class="form-control form-control-sm cantidad-pedido text-right" value="${cantidadPedido}" readonly name="detalle[${index}][cantidad_pedido]"></td>
@@ -1002,7 +1014,8 @@ $(document).ready(function() {
 
 
         $('#btnGuardar').on('click', function(e) {
-            botonPresionado = 'alta';  // O 'editar', según lógica
+            botonPresionado = $(this).attr('name');  // O 'editar', según lógica
+             
         });
 
     $('#formCotizacionProveedor').on('submit', function(e) {
@@ -1014,6 +1027,7 @@ $(document).ready(function() {
         botonPresionado = null;
         return;
     }
+  
     if (!validarFormularioCotizacion(botonPresionado)) {
         botonPresionado = null;
         return;
@@ -1086,7 +1100,7 @@ $(document).ready(function() {
         observacion: $('#observacion').val(),
         id_solicitud: $('#id_solicitud').val(),
         detalle: filasDetalle,
-        accion: typeof botonPresionado !== 'undefined' ? botonPresionado : 'alta'
+        accion:  botonPresionado  
         // Otros datos que necesites
     };
 

@@ -400,7 +400,7 @@ class PresupuestoProveedorDAO:
             """
             cursor.execute(sql_insert_cab, (
                 nro_documento,
-                3,  # ID de estado inicial, ej: 'Pendiente' o 'Creado'
+                5,  # ID de estado inicial, ej: 'Pendiente' 
                 datos_cabecera_original['id_funcionario'],
                 datos_cabecera_original['creacion_usuario'],
                 datos_cabecera_original['modificacion_usuario'],
@@ -483,7 +483,8 @@ class PresupuestoProveedorDAO:
             i2.porcentaje AS por,
             i2.divisor_incluido,
             i.id_unidad_medida,
-            i.id_impuesto
+            i.id_impuesto,
+            sup.nombre_sucursal  as nombre_suc_pedido
         FROM
             cotizacion_proveedor a
         JOIN cotizacion_proveedor_detalle dpdc ON
@@ -512,6 +513,8 @@ class PresupuestoProveedorDAO:
             a.pedido_compra_id = spi.id_pedido_compra
         JOIN tipo_documento docu_compra ON
             spi.documento_id = docu_compra.id_tipo_documento
+        JOIN sucursales sup on 
+        sup.id_sucursal = spi.sucursal_id 
         JOIN detalle_pedido_de_compras dpdc2 ON
             dpdc2.pedido_compra_id = spi.id_pedido_compra AND dpdc2.codigo_item = dpdc.codigo_item
         where a.id_cotizacion_proveedor = %s
@@ -542,8 +545,8 @@ class PresupuestoProveedorDAO:
                 'razon_social': first_row[9],
                 'fecha_alta': to_iso_date(first_row[10]),
                 'pedido_compra_id': first_row[12],
-                'nro_pedido': first_row[13],
-                'detalle': []  # Inicializamos la lista de detalles
+                'nro_pedido': f"{ first_row[30].upper()} - {first_row[15]}-{int(first_row[13]):06d}",
+                'detalle': [] 
             }
 
             # 2. Recorrer TODAS las filas para construir la lista de detalles
@@ -578,5 +581,144 @@ class PresupuestoProveedorDAO:
                 cur.close()
             if con:
                 con.close()
+
+#editar
+
+
+    def actualizar_cotizacion(
+        self,
+        pedido_presupuesto_id,
+        nro_presupuesto,
+        id_proveedor,
+        pedido_compra_id,
+        estado_id,
+        fecha_vigencia,
+        fecha_vencimiento,
+        fecha_entrega,
+        observacion,
+        id_solicitud_original,
+        detalle,
+        username_creado,
+        id_usuario
+    ):
+        
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        dao_doc = TipoDocumentoDAO()
+        sql_check_status = """
+        SELECT estado_id FROM public.cotizacion_proveedor 
+        WHERE id_cotizacion_proveedor = %s and estado_id=9 ;
+    """
+        
+        sql_update_cab = """
+        UPDATE public.cotizacion_proveedor
+        SET 
+            proveedor_id = %s,
+            estado_id = %s,
+            fecha_vigencia = %s,
+            fecha_vencimiento = %s,
+            fecha_entrega = %s,
+            observacion = %s,
+            modificacion_usuario_id = %s, -- Asumiendo que tienes un campo para el usuario que modifica
+            modificacion_fecha = CURRENT_DATE,
+            modificacion_hora = CURRENT_TIME
+        WHERE id_cotizacion_proveedor = %s;
+    """
+    
+        sql_delete_det = "DELETE FROM public.cotizacion_proveedor_detalle WHERE id_cotizacion_proveedor = %s;"
+
+        sql_insert_det = """
+            INSERT INTO public.cotizacion_proveedor_detalle (
+                id_cotizacion_proveedor,
+                codigo_item,
+                cantidad_cotizada,
+                precio_unitario,
+                unidad_medida_id,
+                id_impuesto,
+                observacion,
+                estado_item
+            )
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
+        """
+        
+        
+        try:
+
+
+                # Paso 1: Validar si la cotización se puede modificar
+            cur.execute(sql_check_status, (pedido_presupuesto_id,))
+            estado_actual = cur.fetchone()
+            
+            if not estado_actual:
+                raise ValueError(f"No se encontró la cotización con ID {pedido_presupuesto_id}.")
+            
+            if  estado_actual[0] != 9: 
+                raise ValueError("La cotización no se puede modificar porque ya ha sido procesada (aprobada/rechazada).")
+            
+            if not detalle:
+                raise ValueError("El detalle de la cotización no puede quedar vacío.")
+
+
+                # Paso 3: Actualizar la cabecera del documento
+            cur.execute(sql_update_cab, (
+                id_proveedor, estado_id, fecha_vigencia, fecha_vencimiento,
+                fecha_entrega, observacion, id_usuario, pedido_presupuesto_id
+            ))
+            #eliminamos el detalle 
+            cur.execute(sql_delete_det, (pedido_presupuesto_id,))
+
+        
+            
+            # 3) Validar detalle
+            if not detalle:
+                raise ValueError("El detalle de la cotización está vacío.")
+          
+            
+            
+            # 5) Insertar detalle
+            for item in detalle:
+                cur.execute(sql_insert_det, (
+                    pedido_presupuesto_id,
+                    item['codigo_item'],
+                    item['cantidad_proveedor'],
+                    item['precio_unitario'],
+                    item['id_unidad_medida'],
+                    item['id_impuesto'],
+                    item.get('observacion', ''),
+                    item['estado_item']
+                ))
+            
+            con.commit()
+            
+            return {
+                "status": "ok",
+                "msg": f"Cotización Nro. {nro_presupuesto} actualizada con éxito.",
+                "id_cotizacion_proveedor": pedido_presupuesto_id,
+                "nro_presupuesto":nro_presupuesto,
+
+            }
+        
+        except psycopg2.IntegrityError as e:
+            con.rollback()
+            print(f"Error al {e.pgerror or str(e)}")
+            return {
+                "status": "error",
+                "type": "tecnico",
+                "msg": f"Error de integridad al aprobar: {e.pgerror or str(e)}"
+            }
+        except Exception as e:
+            con.rollback()
+            print(f"Error al insertar presu : { str(e)}")
+            return {
+                "status": "error",
+                "type": "sistema",
+                "msg": f"Ocurrió un error inesperado: {str(e)}"
+            }
+        finally:
+            try:
+                if cur: cur.close()
+            finally:
+                if con: con.close()
 
 

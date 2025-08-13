@@ -16,7 +16,7 @@ def index_presupuesto_proveedor():
     estadoDao = EstadoDao()
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','anular','aprobado'] ]
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','aprobado','anular'] ]
         if lista_estados:
                for item in lista_estados:
                    dicc_estados.append({
@@ -98,6 +98,7 @@ def registrar_cotizacion():
             accion = datos.get('accion')
             username_creado = session.get('username')
             id_usuario = session.get('id_usuario', 0)
+    
             if not accion:
                 return jsonify({ 'error': 'Falta la acción' }), 400
             if accion == "alta":
@@ -133,10 +134,38 @@ def registrar_cotizacion():
                 else:
                     return jsonify({'error': 'Pedido no encontrado'}), 404
                 
-                ## return {
-                ##"status": "ok",
-                ##"msg": f"Pedido a Proveedor editado. Nro:  {sucursal.upper()} - {tipo_docu}-{nro_pedido_str}"
-            #}
+            if accion == "editar":
+                pedido_presupuesto_id = datos.get('pedido_presupuesto_id', 0)
+                nro_presupuesto = datos.get('nro_presupuesto', 0)
+                id_proveedor = datos.get('id_proveedor', 0)
+                pedido_compra_id = datos.get('pedido_compra_id', 0)
+                estado_id = datos.get('estado_id', '')
+                fecha_vigencia = datos.get('fecha_vigencia', '')
+                fecha_vencimiento = datos.get('fecha_vencimiento', '')
+                fecha_entrega = datos.get('fecha_entrega', '')
+                observacion = datos.get('observacion', '')
+                id_solicitud = datos.get('id_solicitud', '')
+                detalle = datos.get('detalle', [])
+                print(detalle)
+                pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
+                    pedido_presupuesto_id,
+                    nro_presupuesto,
+                    id_proveedor,
+                    pedido_compra_id,
+                    estado_id,
+                    fecha_vigencia,
+                    fecha_vencimiento,
+                    fecha_entrega,
+                    observacion,
+                    id_solicitud,
+                    detalle,
+                    username_creado,
+                    id_usuario
+                )
+                if pedido_presu:
+                    return jsonify(pedido_presu), 200
+                else:
+                    return jsonify({'error': 'Pedido no encontrado'}), 404
 
     except Exception as e:
         flash(f'Error al registrar cotización: {str(e)}', 'error')
