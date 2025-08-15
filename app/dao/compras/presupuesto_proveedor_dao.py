@@ -452,8 +452,7 @@ class PresupuestoProveedorDAO:
         Obtiene un pedido de proveedor con todos sus detalles por su ID.
         Devuelve un diccionario con los datos del pedido y su detalle.
         """
-        sql = """
-                SELECT
+        sql = """ SELECT
             a.id_cotizacion_proveedor,
             a.fecha_entrega,
             a.fecha_vigencia,
@@ -484,7 +483,8 @@ class PresupuestoProveedorDAO:
             i2.divisor_incluido,
             i.id_unidad_medida,
             i.id_impuesto,
-            sup.nombre_sucursal  as nombre_suc_pedido
+            sup.nombre_sucursal  as nombre_suc_pedido,
+            a.observacion as observacion_cabecera
         FROM
             cotizacion_proveedor a
         JOIN cotizacion_proveedor_detalle dpdc ON
@@ -546,6 +546,7 @@ class PresupuestoProveedorDAO:
                 'fecha_alta': to_iso_date(first_row[10]),
                 'pedido_compra_id': first_row[12],
                 'nro_pedido': f"{ first_row[30].upper()} - {first_row[15]}-{int(first_row[13]):06d}",
+                'observacion_cabecera': first_row[31],
                 'detalle': [] 
             }
 
@@ -582,6 +583,32 @@ class PresupuestoProveedorDAO:
             if con:
                 con.close()
 
+
+
+
+#aprobar
+
+    def actualizar_estado(self, id_cotizacion_proveedor,id_estado):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
+        sql_update_estado = """
+            UPDATE public.cotizacion_proveedor
+            SET estado_id = %s -- ID para estado 'Aprobado'
+            WHERE id_cotizacion_proveedor = %s;
+        """
+        try:
+            cur.execute(sql_update_estado, (id_estado,id_cotizacion_proveedor,))
+            con.commit()
+            return {"status": "ok", "msg": "Operacion realizada con exito."}
+        except psycopg2.Error as e:
+            con.rollback()
+            print(f"Error al aprobar cotización: {e}")
+            return {"status": "error", "msg": f"Error operacion cotización: {e}"}
+        finally:
+            cur.close()
+            con.close()
 #editar
 
 

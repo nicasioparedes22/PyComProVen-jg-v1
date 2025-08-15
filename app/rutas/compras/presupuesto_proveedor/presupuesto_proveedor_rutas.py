@@ -146,7 +146,6 @@ def registrar_cotizacion():
                 observacion = datos.get('observacion', '')
                 id_solicitud = datos.get('id_solicitud', '')
                 detalle = datos.get('detalle', [])
-                print(detalle)
                 pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
                     pedido_presupuesto_id,
                     nro_presupuesto,
@@ -166,6 +165,49 @@ def registrar_cotizacion():
                     return jsonify(pedido_presu), 200
                 else:
                     return jsonify({'error': 'Pedido no encontrado'}), 404
+                
+            if accion == "aprobar":
+                pedido_presupuesto_id = datos.get('pedido_presupuesto_id', 0)
+                nro_presupuesto = datos.get('nro_presupuesto', 0)
+                id_proveedor = datos.get('id_proveedor', 0)
+                pedido_compra_id = datos.get('pedido_compra_id', 0)
+                estado_id = datos.get('estado_id', '')
+                fecha_vigencia = datos.get('fecha_vigencia', '')
+                fecha_vencimiento = datos.get('fecha_vencimiento', '')
+                fecha_entrega = datos.get('fecha_entrega', '')
+                observacion = datos.get('observacion', '')
+                id_solicitud = datos.get('id_solicitud', '')
+
+                id_estado = 3 #aprobado
+                
+                pedido_presu = pedido_proveedor_dao.actualizar_estado(pedido_presupuesto_id,id_estado)
+                if pedido_presu:
+                    return jsonify(pedido_presu), 200
+                else:
+                    return jsonify(pedido_presu), 404
+                
+            if accion == "anular":
+                pedido_presupuesto_id = datos.get('pedido_presupuesto_id', 0)
+                nro_presupuesto = datos.get('nro_presupuesto', 0)
+                id_proveedor = datos.get('id_proveedor', 0)
+                pedido_compra_id = datos.get('pedido_compra_id', 0)
+                estado_id = datos.get('estado_id', '')
+                fecha_vigencia = datos.get('fecha_vigencia', '')
+                fecha_vencimiento = datos.get('fecha_vencimiento', '')
+                fecha_entrega = datos.get('fecha_entrega', '')
+                observacion = datos.get('observacion', '')
+                id_solicitud = datos.get('id_solicitud', '')
+
+                id_estado = 4 #anulado
+                
+                pedido_presu = pedido_proveedor_dao.actualizar_estado(pedido_presupuesto_id,id_estado)
+                if pedido_presu:
+                    return jsonify(pedido_presu), 200
+                else:
+                    return jsonify(pedido_presu), 404
+
+
+                
 
     except Exception as e:
         flash(f'Error al registrar cotización: {str(e)}', 'error')

@@ -54,7 +54,7 @@
          
                  <input type="text" id="id_solicitud" name="id_solicitud">
 
-                <input type="hidden" id="pedido_compra_id" name="pedido_compra_id">
+                <input type="text" id="pedido_compra_id" name="pedido_compra_id">
                 <div class="input-group">
                   <input
                     type="text"
@@ -188,12 +188,12 @@
             <button type="submit" name="alta" id="btnGuardar" class="btn btn-success">
               <i class="fas fa-save"></i> Guardar
             </button>
-            <button type="button" class="btn btn-info" id="btnAprobar" 
+            <button type="submit" name="aprobar" class="btn btn-info" id="btnAprobar" 
              {% if modo =='alta_pedido_proveedor' %}disabled{% endif %}><i class="fas fa-check">
              </i> Aprobar
             </button>
 
-            <button type="button" id="btnAnular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} >
+            <button type="submit" id="btnAnular"  name="anular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} >
               <i class="fas fa-ban"></i> Anular
             </button>
             <button type="button" id="btnLimpiar" class="btn btn-secondary">
@@ -544,16 +544,33 @@ $(document).ready(function() {
                     $('#proveedor').val(`(${json.ruc}) ${json.razon_social}`);
                     
                     // --- Poblar los datos del Pedido de Compra relacionado ---
+                    $('#estado_id').prop('disabled', true).trigger('change');
+
                     $('#pedido_compra_id').val(json.pedido_compra_id);
                     $('#pedido_compra_texto').val(json.nro_pedido);
                     $('#fecha_pedido').val(json.fecha_entrega); 
-                    console.log(json);
+                    $('#pedido_compra_texto').next('.input-group-append').find('button').prop('disabled', true);
+
+                    $('#observacion').val(json.observacion_cabecera);
+
                     // Nota: El campo id_solicitud no se llena porque no viene en el JSON del presupuesto.
 
                     // --- Cargar la tabla de detalles ---
-                           cargarDetallePresupuesto(json.detalle); // <-- ¡Este es el cambio clave!
+                    cargarDetallePresupuesto(json.detalle); // <-- ¡Este es el cambio clave!
+                    
 
-         
+                      if (json.estado_id === 4 ||  json.estado_id === 3) { //anulado o aprobadp
+                            $('#btnAprobar,#btnAnular,#btnGuardar').prop('disabled', true);
+                        }
+                     
+
+                        if (json.estado_id === 9) { //creado
+                            $('#btnAprobar,#btnAnular,#btnGuardar').prop('disabled', false);
+                        }
+
+                        if (json.estado_id === 7) {
+                            $('#btnAnular,#btnGuardar').prop('disabled', true);
+                        }
                  
                     
                     // --- Ocultar el modal ---
@@ -1018,12 +1035,63 @@ $(document).ready(function() {
              
         });
 
+          $('#btnAprobar').on('click', function(e) {
+            botonPresionado = $(this).attr('name');  // O 'editar', según lógica
+             
+        });
+        
+        $('#btnAnular').on('click', function(e) {
+            botonPresionado = $(this).attr('name');  // O 'editar', según lógica
+             
+        });
+             
+        $('#btnLimpiar').on('click', function(e) {
+            limpiarFormularioCompleto();             
+        });
+        
+        function limpiarFormularioCompleto() {
+                // 1. Resetea los campos del formulario (inputs, textareas, dates)
+                $('#formCotizacionProveedor')[0].reset();
+
+                // 2. Limpia el selector de Estado (Select2)
+                $('#estado_id').val(null).trigger('change');
+
+                // 3. Vacía la tabla de detalles de la cotización
+                $('#detalleCotizacionTable tbody').empty();
+
+                // 4. Elimina el panel de resumen de totales
+                $('#resumen-totales').remove();
+
+                // 5. Limpia campos ocultos y de solo lectura que no se resetean automáticamente
+                $('#pedido_presupuesto_id').val('');
+                $('#nro_presupuesto').val('0');
+                $('#pedido_compra_id').val('');
+                $('#id_proveedor').val('');
+                $('#id_solicitud').val('');
+
+                // 6. Rehabilita todos los campos y botones que pudieran estar inactivos
+                $('#nro_presupuesto').next('.input-group-append').find('button').prop('disabled', false);
+                $('#pedido_compra_texto').next('.input-group-append').find('button').prop('disabled', false);
+                $('#estado_id').prop('disabled', false).trigger('change');
+
+                // 7. Restablece los botones de acción a su estado inicial (inactivos)
+                $('#btnAprobar').prop('disabled', true);
+                $('#btnAnular').prop('disabled', true);
+
+                // 8. Asegura que el botón principal vuelva a ser "Guardar"
+                const btnGuardar = $('#btnGuardar');
+                btnGuardar.attr('name', 'alta');
+                btnGuardar.html('<i class="fas fa-save"></i> Guardar'); // Usar .html() para el ícono
+                btnGuardar.removeClass('btn-primary').addClass('btn-success');
+                
+                console.log('Formulario limpiado y restablecido.');
+}
+
     $('#formCotizacionProveedor').on('submit', function(e) {
     e.preventDefault();
 
     // Por si usás botonPresionado (alta, editar, etc)
-    if ( botonPresionado !== 'alta' && botonPresionado !== 'editar') {
-        console.log(botonPresionado);
+    if ( botonPresionado !== 'alta' && botonPresionado !== 'editar' && botonPresionado !== 'aprobar' && botonPresionado !== 'anular') {
         botonPresionado = null;
         return;
     }
