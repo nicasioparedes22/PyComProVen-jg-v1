@@ -185,7 +185,7 @@ class PresupuestoProveedorDAO:
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
         """
-        
+        print(f" id solicitud {id_solicitud_original}")
         try:
             tipo_doc = "NRO_PRESU"
             
@@ -249,7 +249,8 @@ class PresupuestoProveedorDAO:
                         item_faltante = item.copy()
                         item_faltante['cantidad'] = cantidad_faltante
                         items_faltantes.append(item_faltante)
-            if items_faltantes:
+
+            if items_faltantes and  id_solicitud_original is not None and id_solicitud_original > 0:
                 datos_solicitud_original = self.obtener_cabecera_por_id(id_solicitud_original, cur)
                 if not datos_solicitud_original:
                     raise ValueError(f"No se encontró la solicitud interna original ID: {id_solicitud_original}")

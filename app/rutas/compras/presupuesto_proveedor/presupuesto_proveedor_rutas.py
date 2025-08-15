@@ -111,8 +111,9 @@ def registrar_cotizacion():
                 fecha_vencimiento = datos.get('fecha_vencimiento', '')
                 fecha_entrega = datos.get('fecha_entrega', '')
                 observacion = datos.get('observacion', '')
-                id_solicitud = datos.get('id_solicitud', '')
+                id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
+
 
                 pedido_presu = pedido_proveedor_dao.registrar_cotizacion(
                     pedido_presupuesto_id,
@@ -144,7 +145,7 @@ def registrar_cotizacion():
                 fecha_vencimiento = datos.get('fecha_vencimiento', '')
                 fecha_entrega = datos.get('fecha_entrega', '')
                 observacion = datos.get('observacion', '')
-                id_solicitud = datos.get('id_solicitud', '')
+                id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
                 pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
                     pedido_presupuesto_id,
@@ -176,7 +177,7 @@ def registrar_cotizacion():
                 fecha_vencimiento = datos.get('fecha_vencimiento', '')
                 fecha_entrega = datos.get('fecha_entrega', '')
                 observacion = datos.get('observacion', '')
-                id_solicitud = datos.get('id_solicitud', '')
+                id_solicitud = int(datos.get('id_solicitud') or 0)
 
                 id_estado = 3 #aprobado
                 
@@ -196,7 +197,7 @@ def registrar_cotizacion():
                 fecha_vencimiento = datos.get('fecha_vencimiento', '')
                 fecha_entrega = datos.get('fecha_entrega', '')
                 observacion = datos.get('observacion', '')
-                id_solicitud = datos.get('id_solicitud', '')
+                id_solicitud = int(datos.get('id_solicitud') or 0)
 
                 id_estado = 4 #anulado
                 

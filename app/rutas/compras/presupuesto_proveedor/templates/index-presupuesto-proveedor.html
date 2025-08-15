@@ -1166,8 +1166,8 @@ $(document).ready(function() {
         fecha_vencimiento: $('#fecha_vencimiento').val(),
         fecha_entrega: $('#fecha_pedido').val(),
         observacion: $('#observacion').val(),
-        id_solicitud: $('#id_solicitud').val(),
-        detalle: filasDetalle,
+        id_solicitud: parseInt($('#id_solicitud').val(), 10) || 0,
+       detalle: filasDetalle,
         accion:  botonPresionado  
         // Otros datos que necesites
     };
