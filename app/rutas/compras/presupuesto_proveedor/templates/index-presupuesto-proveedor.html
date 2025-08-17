@@ -52,9 +52,9 @@
 
             <label for="pedido_compra_id">Pedido de Compra</label>
          
-                 <input type="text" id="id_solicitud" name="id_solicitud">
+                 <input type="hidden" id="id_solicitud" name="id_solicitud">
 
-                <input type="text" id="pedido_compra_id" name="pedido_compra_id">
+                <input type="hidden" id="pedido_compra_id" name="pedido_compra_id">
                 <div class="input-group">
                   <input
                     type="text"
@@ -1088,128 +1088,128 @@ $(document).ready(function() {
 }
 
     $('#formCotizacionProveedor').on('submit', function(e) {
-    e.preventDefault();
+            e.preventDefault();
 
-    // Por si usás botonPresionado (alta, editar, etc)
-    if ( botonPresionado !== 'alta' && botonPresionado !== 'editar' && botonPresionado !== 'aprobar' && botonPresionado !== 'anular') {
-        botonPresionado = null;
-        return;
-    }
-  
-    if (!validarFormularioCotizacion(botonPresionado)) {
-        botonPresionado = null;
-        return;
-    }
+            // Por si usás botonPresionado (alta, editar, etc)
+            if ( botonPresionado !== 'alta' && botonPresionado !== 'editar' && botonPresionado !== 'aprobar' && botonPresionado !== 'anular') {
+                botonPresionado = null;
+                return;
+            }
+        
+            if (!validarFormularioCotizacion(botonPresionado)) {
+                botonPresionado = null;
+                return;
+            }
 
-    // Armado del detalle
-    const filasDetalle = [];
+            // Armado del detalle
+            const filasDetalle = [];
 
-    $('#detalleCotizacionTable tbody tr').each(function() {
-            const $tr = $(this);
+            $('#detalleCotizacionTable tbody tr').each(function() {
+                    const $tr = $(this);
 
-            const codigo = $tr.find('input[name*="[codigo_item]"]').val();
-            const descripcion = $tr.find('input[name*="[descripcion]"]').val();
-            const marca = $tr.find('input[name*="[marca]"]').val();
-            const unidad_medida = $tr.find('input[name*="[unidad_medida]"]').val();
-            const cantidad_pedido = $tr.find('.cantidad-pedido').val();
-            const cantidad_proveedor = $tr.find('.cantidad-proveedor').val();
-            const precio_unitario = $tr.find('.precio-item').attr('data-raw-value');
-            const porcentaje = $tr.find('input[name*="[porcentaje]"]').val();
-            const impuesto_descripcion = $tr.find('input[name*="[impuesto_descripcion]"]').val();
-            const divisor_incluido = $tr.find('input[name*="[divisor_incluido]"]').val();
-            const observacion = $tr.find('.observacion-item').val() || "";
-            const estado_item = $tr.find('input[name*="[estado_item]"]').val();
-            const id_unidad_medida = $tr.find('input[name*="[id_unidad_medida]"]').val();
-            const id_impuesto = $tr.find('input[name*="[id_impuesto]"]').val();
-
-
+                    const codigo = $tr.find('input[name*="[codigo_item]"]').val();
+                    const descripcion = $tr.find('input[name*="[descripcion]"]').val();
+                    const marca = $tr.find('input[name*="[marca]"]').val();
+                    const unidad_medida = $tr.find('input[name*="[unidad_medida]"]').val();
+                    const cantidad_pedido = $tr.find('.cantidad-pedido').val();
+                    const cantidad_proveedor = $tr.find('.cantidad-proveedor').val();
+                    const precio_unitario = $tr.find('.precio-item').attr('data-raw-value');
+                    const porcentaje = $tr.find('input[name*="[porcentaje]"]').val();
+                    const impuesto_descripcion = $tr.find('input[name*="[impuesto_descripcion]"]').val();
+                    const divisor_incluido = $tr.find('input[name*="[divisor_incluido]"]').val();
+                    const observacion = $tr.find('.observacion-item').val() || "";
+                    const estado_item = $tr.find('input[name*="[estado_item]"]').val();
+                    const id_unidad_medida = $tr.find('input[name*="[id_unidad_medida]"]').val();
+                    const id_impuesto = $tr.find('input[name*="[id_impuesto]"]').val();
 
 
-            // Solo pushea si hay código y cantidad válida
-            if (codigo && cantidad_proveedor && parseFloat(cantidad_proveedor) >= 0) {
-                filasDetalle.push({
-                    codigo_item: codigo,
-                    descripcion: descripcion,
-                    marca: marca,
-                    unidad_medida: unidad_medida,
-                    cantidad_pedido: parseFloat(cantidad_pedido),
-                    cantidad_proveedor: parseFloat(cantidad_proveedor),
-                    precio_unitario: parseFloat(precio_unitario) || 0,
-                    porcentaje: parseFloat(porcentaje) || 0,
-                    impuesto_descripcion: impuesto_descripcion,
-                    divisor_incluido: divisor_incluido,
-                    observacion: observacion,
-                    estado_item: estado_item,
-                    id_unidad_medida: id_unidad_medida,
-                    id_impuesto: id_impuesto
+
+
+                    // Solo pushea si hay código y cantidad válida
+                    if (codigo && cantidad_proveedor && parseFloat(cantidad_proveedor) >= 0) {
+                        filasDetalle.push({
+                            codigo_item: codigo,
+                            descripcion: descripcion,
+                            marca: marca,
+                            unidad_medida: unidad_medida,
+                            cantidad_pedido: parseFloat(cantidad_pedido),
+                            cantidad_proveedor: parseFloat(cantidad_proveedor),
+                            precio_unitario: parseFloat(precio_unitario) || 0,
+                            porcentaje: parseFloat(porcentaje) || 0,
+                            impuesto_descripcion: impuesto_descripcion,
+                            divisor_incluido: divisor_incluido,
+                            observacion: observacion,
+                            estado_item: estado_item,
+                            id_unidad_medida: id_unidad_medida,
+                            id_impuesto: id_impuesto
+                        });
+                    }
                 });
+
+            // Validar Estado en alta
+            if (typeof botonPresionado !== 'undefined' && botonPresionado === 'alta') {
+                const estadoText = $('#estado_id option:selected').text().trim();
+                if (estadoText !== 'Creado') {
+                    mostrarFlash('El estado debe ser "Creado" para crear una nueva cotización.', 'danger');
+                    return;
+                }
             }
-        });
 
-    // Validar Estado en alta
-    if (typeof botonPresionado !== 'undefined' && botonPresionado === 'alta') {
-        const estadoText = $('#estado_id option:selected').text().trim();
-        if (estadoText !== 'Creado') {
-            mostrarFlash('El estado debe ser "Creado" para crear una nueva cotización.', 'danger');
-            return;
-        }
-    }
+            // Armá el objeto con los datos de la cabecera
+            const datosBase = {
+                pedido_presupuesto_id: $('#pedido_presupuesto_id').val(),
+                id_proveedor: $('#id_proveedor').val(),
+                nro_presupuesto: $('#nro_presupuesto').val(),
+                pedido_compra_id: $('#pedido_compra_id').val(),
+                estado_id: $('#estado_id').val(),
+                fecha_vigencia: $('#fecha_vigencia').val(),
+                fecha_vencimiento: $('#fecha_vencimiento').val(),
+                fecha_entrega: $('#fecha_pedido').val(),
+                observacion: $('#observacion').val(),
+                id_solicitud: parseInt($('#id_solicitud').val(), 10) || 0,
+                detalle: filasDetalle,
+                accion:  botonPresionado  
+                // Otros datos que necesites
+            };
 
-    // Armá el objeto con los datos de la cabecera
-    const datosBase = {
-        pedido_presupuesto_id: $('#pedido_presupuesto_id').val(),
-        id_proveedor: $('#id_proveedor').val(),
-        nro_presupuesto: $('#nro_presupuesto').val(),
-        pedido_compra_id: $('#pedido_compra_id').val(),
-        estado_id: $('#estado_id').val(),
-        fecha_vigencia: $('#fecha_vigencia').val(),
-        fecha_vencimiento: $('#fecha_vencimiento').val(),
-        fecha_entrega: $('#fecha_pedido').val(),
-        observacion: $('#observacion').val(),
-        id_solicitud: parseInt($('#id_solicitud').val(), 10) || 0,
-       detalle: filasDetalle,
-        accion:  botonPresionado  
-        // Otros datos que necesites
-    };
-
-    // Envío por AJAX
-    async function enviarCotizacion(datosBase) {
-        try {
-            const response = await fetch(data_from_server.url_cotizacion_guardar, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(datosBase)
-            });
-    
-            const payload = await response.json();
-    
-            if (!response.ok) {
-                // Si la respuesta no es OK, la tratamos como un error.
-                // Pasamos el payload y el status al bloque catch.
-                const error = new Error(payload.error || payload.msg || 'Error en el servidor');
-                error.payload = payload;
-                error.status = response.status;
-                throw error;
-            }
-    
-           
-            mostrarFlash(payload.msg, 'success');
-
-            $('#btnLimpiar').click();
-            // Ejemplo para recargar una tabla si la tienes
-            // if (tablaPresupuestoProveedores) tablaPresupuestoProveedores.ajax.reload();
-    
-        } catch (error) {
+            // Envío por AJAX
+            async function enviarCotizacion(datosBase) {
+                try {
+                    const response = await fetch(data_from_server.url_cotizacion_guardar, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify(datosBase)
+                    });
             
-                // Manejo de errores genérico
-                const mensajeError = error.message || 'Ocurrió un error inesperado. Revise la consola.';
-                mostrarFlash(mensajeError, 'danger');
-        }
-    }
-    enviarCotizacion(datosBase);
+                    const payload = await response.json();
+            
+                    if (!response.ok) {
+                        // Si la respuesta no es OK, la tratamos como un error.
+                        // Pasamos el payload y el status al bloque catch.
+                        const error = new Error(payload.error || payload.msg || 'Error en el servidor');
+                        error.payload = payload;
+                        error.status = response.status;
+                        throw error;
+                    }
+            
+                
+                    mostrarFlash(payload.msg, 'success');
 
-    if (typeof botonPresionado !== 'undefined') botonPresionado = null;
-});
+                    $('#btnLimpiar').click();
+                    // Ejemplo para recargar una tabla si la tienes
+                    // if (tablaPresupuestoProveedores) tablaPresupuestoProveedores.ajax.reload();
+            
+                } catch (error) {
+                    
+                        // Manejo de errores genérico
+                        const mensajeError = error.message || 'Ocurrió un error inesperado. Revise la consola.';
+                        mostrarFlash(mensajeError, 'danger');
+                }
+            }
+            enviarCotizacion(datosBase);
+
+            if (typeof botonPresionado !== 'undefined') botonPresionado = null;
+    });
 
  function validarFormularioCotizacion(botonPresionado) {
     let errores = [];
