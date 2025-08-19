@@ -185,20 +185,10 @@
 
           <!-- Footer con botones -->
           <div class="card-footer text-right sticky-form-footer">
-            <button type="submit" name="alta" id="btnGuardar" class="btn btn-success">
-              <i class="fas fa-save"></i> Guardar
-            </button>
-            <button type="submit" name="aprobar" class="btn btn-info" id="btnAprobar" 
-             {% if modo =='alta_pedido_proveedor' %}disabled{% endif %}><i class="fas fa-check">
-             </i> Aprobar
-            </button>
-
-            <button type="submit" id="btnAnular"  name="anular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} >
-              <i class="fas fa-ban"></i> Anular
-            </button>
-            <button type="button" id="btnLimpiar" class="btn btn-secondary">
-              <i class="fas fa-broom"></i> Limpiar
-            </button>
+            <button type="submit" name="alta" id="btnGuardar" class="btn btn-success"> <i class="fas fa-save"></i> Guardar</button>
+            <button type="submit" name="aprobar" class="btn btn-info" id="btnAprobar" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %}><i class="fas fa-check"> </i> Aprobar</button>
+            <button type="submit" id="btnAnular"  name="anular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} > <i class="fas fa-ban"></i> Anular</button>
+            <button type="button" id="btnLimpiar" class="btn btn-secondary"> <i class="fas fa-broom"></i> Limpiar</button>
           </div>
           <!-- /card-footer -->
         </form>
@@ -294,7 +284,7 @@
 <script>
 
 
-let tablaPedidoProveedores;
+  let tablaPedidoProveedores;
 let tablaPresupuestoProveedores;
 let botonPresionado = null;
 
