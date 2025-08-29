@@ -55,6 +55,7 @@ class TipoDocumentoDAO:
                 cur.close()
             if con is not None:
                 con.close()
+
     def obtener_datos_documento_by_sucursal(self,sucursal_id,tipo_docum):
         """
         Obtiene datos del documento: id, nro_actual, nro_fin.
@@ -82,6 +83,33 @@ class TipoDocumentoDAO:
             if con is not None:
                 con.close()
 
+    def obtener_datos_documento_by_sucursal_val_timbrado_fecha(self,sucursal_id,tipo_docum):
+        """
+        Obtiene datos del documento: id, nro_actual, nro_fin.
+        Deja al llamador decidir cuándo actualizar.
+        """
+        sql_select = """
+            SELECT id_tipo_documento, nro_inicial,nro_actual, nro_fin,timbrado_doc 
+            FROM tipo_documento
+            WHERE id_sucursal = %s AND estado = true  and tipo_documen = %s
+            and (NOW()::date >= validez_ini_timbrado AND NOW()::date <= validez_timbrado_doc)
+            FOR UPDATE
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
+        try:
+          cur.execute(sql_select, (sucursal_id,tipo_docum,))
+          return cur.fetchall()
+        except Exception as e:
+            print(f"Error al obtener los tipo documento: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
    
 
 

@@ -7,3 +7,12 @@ def comple_to_option(i):
         "impuesto_descripcion": i["impuesto_descripcion"],    # <-- AGREGADO
         "codigo_item": i["codigo_item"] # Correcto
     }
+
+def redondear_guaranies(monto):
+  """
+  Redondea un monto en guaraníes al múltiplo de 50 más cercano.
+  """
+  # 1. Divide el monto por 50.
+  # 2. Redondea el resultado al entero más cercano.
+  # 3. Multiplica el resultado de vuelta por 50.
+  return int(round(monto / 50) * 50)
