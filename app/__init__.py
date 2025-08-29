@@ -40,7 +40,7 @@ from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
 from app.rutas.compras.presupuesto_proveedor.presupuesto_proveedor_rutas import presupuesto_proveedor_blueprint
 from app.rutas.compras.pdf.pdf_compra_rutas import pdfcomprasmod  # Importa la función de generación de PDF
-
+from app.rutas.compras.orden_compra.orden_compra_rutas import orden_compra_blueprint
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
 ref_compras = '/referencial/ref_compras'
@@ -81,6 +81,7 @@ app.register_blueprint(pedidointmod, url_prefix=f'{modulo_compras}')
 app.register_blueprint(pedidoprovemod, url_prefix=f'{modulo_compras}')
 app.register_blueprint(pdfcomprasmod, url_prefix=f'{modulo_compras}')
 app.register_blueprint(presupuesto_proveedor_blueprint, url_prefix=f'{modulo_compras}')
+app.register_blueprint(orden_compra_blueprint, url_prefix=f'{modulo_compras}')
 
 @app.before_request
 def verificar_login_global():

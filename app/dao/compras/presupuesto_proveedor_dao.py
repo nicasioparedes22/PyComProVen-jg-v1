@@ -66,7 +66,8 @@ class PresupuestoProveedorDAO:
             cur.close()
             con.close()
         return diccionario_presup
-    def obtener_presupuesto_proveedor(self):
+    
+    def obtener_presupuesto_proveedor_aprobada(self):
         diccionario_presup = []
         sqlPedidoCabecera = """ 
         SELECT distinct
@@ -80,7 +81,9 @@ class PresupuestoProveedorDAO:
                       p.ruc_nro_identificador AS ruc,
                     p.razon_social AS nombre_proveedor,
                     u.username AS nombre_usuario, 
-                    e_cot.descripcion AS descripcion_estado_cotizacion
+                    e_cot.descripcion AS descripcion_estado_cotizacion,
+                  sum(cpd.cantidad_cotizada * cpd.precio_unitario) as total_cotizacion
+
                 FROM
                     public.cotizacion_proveedor AS cp
                 LEFT JOIN
@@ -94,7 +97,19 @@ class PresupuestoProveedorDAO:
                 LEFT JOIN
                     public.pedido_compras_proveedores AS pcp ON cp.pedido_compra_id = pcp.id_pedido_compra
                 LEFT JOIN
-                    public.unidad_medida AS um ON cpd.unidad_medida_id = um.id;
+                    public.unidad_medida AS um ON cpd.unidad_medida_id = um.id
+                    where e_cot.descripcion  in('Aprobado')
+                     group by  cp.id_cotizacion_proveedor,
+                    cp.nro_presupuesto,
+                    cp.fecha_vigencia ,
+                    cp.fecha_entrega ,
+                    cp.fecha_vencimiento,
+                    cp.creacion_fecha,
+                   cp.observacion ,
+                      p.ruc_nro_identificador ,
+                    p.razon_social ,
+                    u.username , 
+                    e_cot.descripcion;
             """
         conexion = Conexion()
         con = conexion.getConexion()
@@ -117,6 +132,7 @@ class PresupuestoProveedorDAO:
                         'nombre_proveedor': pedido[8],
                         'nombre_usuario': pedido[9],
                         'descripcion_estado_cotizacion': pedido[10],
+                        'total_cotizacion': float(pedido[11]) if pedido[11] is not None else 0.0
                     }
          
            
