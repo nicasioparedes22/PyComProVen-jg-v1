@@ -52,7 +52,7 @@ def guardar_oc():
     data = request.get_json()
     try:
         orden_compra_dao = OrdenDeCompraDAO()
-        accion = 'crear' if data.get('modo') == 'alta' else 'editar'
+        accion = 'crear' if data.get('modo') == 'alta' else 'anular'
         id_usuario = session.get('id_usuario')
         username_logeado = session.get('username')
         
@@ -63,6 +63,12 @@ def guardar_oc():
             if existe_oc:
                 return jsonify({'error': 'Ya existe una orden de compra para la cotización seleccionada.'}), 400
             resultado = orden_compra_dao.guardar_orden_compra(data, id_usuario, username_logeado)
+            if resultado.get('success'):
+                return jsonify({'msg': resultado.get('msg'), 'id_orden_compra': resultado.get('id_orden_compra')}), 200
+            else:
+                return jsonify({'error': resultado.get('msg')}), 400
+        elif accion == 'anular':
+            resultado = orden_compra_dao.anular_orden_compra(data, id_usuario, username_logeado)
             if resultado.get('success'):
                 return jsonify({'msg': resultado.get('msg')}), 200
             else:
@@ -110,11 +116,41 @@ def get_condicion_pago_oc():
         flash(f'Error al obtener sucursales: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500
 
+@orden_compra_blueprint.route('get-metodo-pago-oc', methods=['GET'])
+def get_metodo_pago_oc():
+    orden_compra_dao = OrdenDeCompraDAO()
+    try:
+        lista = orden_compra_dao.get_all_metodo_pago()
+        return jsonify({'data': lista}), 200
+    except Exception as e:
+        flash(f'Error al obtener método de pago: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+    
 
 @orden_compra_blueprint.route('get_ordenes_compra', methods=['GET'])
 def get_ordenes_compra():
-    return "Función para obtener órdenes de compra"
+    orden_compra_dao = OrdenDeCompraDAO()
+    try:
+        lista = orden_compra_dao.get_all_ordenes_compra()
+        return jsonify({'data': lista}), 200
+    except Exception as e:
+        flash(f'Error al obtener órdenes de compra: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+    
 
-@orden_compra_blueprint.route('get-oc-by-id', methods=['GET'])
-def get_oc_by_id():
-    return "Función para obtener órdenes de compra"
+@orden_compra_blueprint.route('get-oc-by-id/<int:id>', methods=['GET'])
+def get_oc_by_id(id):
+    if not id:
+        return jsonify({'error': 'ID de orden de compra no proporcionado'}), 400
+    orden_compra_dao = OrdenDeCompraDAO()
+    try:
+        orden_compra = orden_compra_dao.get_orden_compra_by_id(id)
+        if orden_compra:
+            return jsonify(orden_compra), 200
+        else:
+            return jsonify({'error': 'Orden de compra no encontrada'}), 404
+    except Exception as e:
+        flash(f'Error al obtener orden de compra por ID: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+    
+

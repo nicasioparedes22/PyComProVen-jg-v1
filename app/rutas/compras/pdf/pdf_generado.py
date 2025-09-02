@@ -5,6 +5,7 @@ import os
 from jinja2 import Environment, FileSystemLoader
 from app.dao.compras.pedido_proveedor_dao import PedidoProveedorDAO
 from app.dao.ref_compras.ItemDao import ItemDao
+from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
 from app.rutas.referencial.sistema.complementos.fechas import to_human_date
 
 
@@ -44,4 +45,41 @@ def generar_pdf_pedido(id_pedido):
     pdf_bytes.seek(0)
 
     return pdf_bytes
+
+
+  
+def generar_pdf_orden_comprar(id_orden_compra):
+        """
+        Prepara los datos y genera el PDF para una Orden de Compra.
+        """
+        # 1. Obtener los datos desde el DAO
+        orden_compra_dao = OrdenDeCompraDAO()
+        datos_oc_pdf = orden_compra_dao.get_orden_compra_by_id_pdf(id_orden_compra)
+        
+        # Validar que la orden de compra exista
+        if not datos_oc_pdf:
+            raise ValueError(f"Orden de compra con ID {id_orden_compra} no encontrada.")
+         # Preparar datos para plantilla
+        fecha_generacion = datetime.now().strftime('%d/%m/%Y %H:%M:%S')
+
+        template_dir = os.path.join(os.path.dirname(__file__), 'templates')
+        env = Environment(loader=FileSystemLoader(template_dir), autoescape=True)
+        template = env.get_template('orden-compra-pdf.html')
+
+        # Renderizar HTML con datos
+        html_renderizado = template.render(
+            oc=datos_oc_pdf,
+            fecha_generacion=fecha_generacion,
+            to_human_date=to_human_date
+        )
+
+        # Generar PDF
+        pdf_bytes = BytesIO()
+        HTML(string=html_renderizado).write_pdf(pdf_bytes)
+        pdf_bytes.seek(0)
+
+        return pdf_bytes
+
+
+
 

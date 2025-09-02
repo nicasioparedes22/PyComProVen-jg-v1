@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>Orden de Compra - {{ oc.numero_documento }}</title>
+    
+    <style>
+        /* --- ESTILOS GENERALES Y RESET --- */
+        * {
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 11px;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            min-height: 100vh;
+            background-color: #f5f5f5; /* Un fondo suave para contraste en pantalla */
+        }
+
+        .documento {
+            width: 1000px;
+            max-width: 95vw;
+            background-color: white;
+            padding: 40px;
+            margin: 20px auto;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        
+        /* --- CABECERA --- */
+        header {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+        .title {
+            font-size: 18px;
+            font-weight: bold;
+        }
+        .fecha-gen {
+            text-align: right;
+            font-size: 10px;
+            margin-top: 5px;
+            margin-bottom: 20px;
+        }
+        .cabecera-info {
+            margin-top: 20px;
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .cabecera-info td {
+            padding: 2px 4px;
+            vertical-align: top;
+            width: 50%;
+        }
+        .info-block {
+            padding-bottom: 10px;
+        }
+
+        /* --- TABLA DE DETALLE --- */
+        table.detalle {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 20px;
+            table-layout: fixed; /* Mantiene anchos fijos, crucial para el texto largo */
+        }
+        
+        table.detalle th,
+        table.detalle td {
+            border: 1px solid #888;
+            padding: 5px;
+            text-align: left;
+            vertical-align: top; /* Alinea todo el contenido hacia arriba en filas altas */
+        }
+        
+        table.detalle th {
+            background-color: #f0f0f0;
+            font-weight: bold;
+        }
+        
+        /* Clases específicas para las columnas */
+        .col-numero   { width: 5%; text-align: center; }
+        .col-item     { 
+            width: 35%;
+            /* Propiedades para manejar texto largo y dinámico */
+            white-space: normal;
+            overflow-wrap: break-word;
+            word-wrap: break-word; /* Compatibilidad */
+        }
+        .col-um       { width: 6%; text-align: center; }
+        .col-cantidad { width: 10%; }
+        .col-precio   { width: 21%; }
+        .col-subtotal { width: 21%; }
+        
+        /* --- CLASES DE UTILIDAD --- */
+        .text-right {
+            text-align: right !important;
+        }
+        
+        .monto {
+            text-align: right !important;
+            padding-right: 10px !important;
+            white-space: nowrap; /* Los montos no deben partirse en varias líneas */
+            font-family: 'Courier New', monospace;
+        }
+        
+        /* --- PIE DE TABLA (FOOTER) --- */
+        tfoot td {
+            font-weight: bold;
+            background-color: #f0f0f0;
+        }
+        
+        /* --- RESPONSIVE DESIGN --- */
+        /* Pantallas Medianas (ej. tablets en horizontal) */
+        @media (max-width: 1199px) {
+            .documento {
+                width: 95vw;
+                padding: 30px;
+            }
+            .col-item { width: 25%; }
+            .col-precio { width: 25%; }
+            .col-subtotal { width: 27%; }
+        }
+        
+        /* Tablets en vertical */
+        @media (max-width: 899px) {
+            .documento { padding: 25px; }
+            table.detalle { font-size: 10px; }
+            .col-item { width: 20%; }
+            .col-precio { width: 28%; }
+            .col-subtotal { width: 30%; }
+            .monto { font-size: 9px; padding-right: 8px !important; }
+        }
+        
+        /* Móviles */
+        @media (max-width: 600px) {
+            body { background-color: white; }
+            .documento {
+                width: 100%;
+                padding: 15px;
+                margin: 0;
+                box-shadow: none;
+            }
+            table.detalle { font-size: 8px; }
+            .monto { font-size: 7px; padding-right: 5px !important; }
+        }
+        
+        /* Estilos específicos para impresión */
+        @media print {
+            body {
+                background-color: white;
+                font-size: 10pt;
+            }
+            .documento {
+                width: 100%;
+                max-width: 100%;
+                margin: 0;
+                padding: 0;
+                box-shadow: none;
+                border: none;
+            }
+            table.detalle th, tfoot td {
+                background-color: #f0f0f0 !important;
+                -webkit-print-color-adjust: exact;
+                print-color-adjust: exact;
+            }
+            .fecha-gen {
+                font-size: 9pt;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="documento">
+        
+        <header>
+            <div class="title">ORDEN DE COMPRA N° {{ oc.nro_documento }}</div>
+            <div class="fecha-gen"><b>Fecha de Emisión:</b> {{ oc.fecha_emision }}</div>
+        </header>
+
+        <table class="cabecera-info">
+            <tr>
+                <td class="info-block">
+                    <b>PROVEEDOR:</b><br>
+                    <b>Razón Social:</b> {{ oc.razon_social }}<br>
+                    <b>RUC:</b> {{ oc.ruc }}
+                </td>
+                <td class="info-block">
+                    <b>Emitido Por: </b>{{ oc.persona_nombre_creacion }}<br>
+                    <b>Sucursal Entrega:</b> {{ oc.nombre_sucursal }}<br>
+                    <b>Timbrado N°:</b> {{ oc.timbrado_nro }} (Vigencia: {{ oc.validez_timbrado_doc }})
+                </td>
+            </tr>
+            <tr>
+                <td>
+                    <b>Condición de Pago:</b> {{ oc.condicion_pago }}<br>
+                    <b>Método de Pago:</b> {{ oc.metodo_pago }}<br>
+                    <b>Estado OC:</b> {{ oc.estado }}
+                </td>
+                <td>
+                    <b>Fecha de Entrega Prevista:</b> {{ oc.fecha_entrega }}<br>
+                    <b>N° Presupuesto:</b> {{ oc.nro_presupuesto }}
+                </td>
+            </tr>
+        </table>
+
+        <table class="detalle">
+            <thead>
+                <tr>
+                    <th scope="col" class="col-numero">N°</th>
+                    <th scope="col" class="col-item">Item</th>
+                    <th scope="col" class="col-um">U.M.</th>
+                    <th scope="col" class="col-cantidad text-right">Cantidad</th>
+                    <th scope="col" class="col-precio text-right">Precio Unit. (c/IVA)</th>
+                    <th scope="col" class="col-subtotal text-right">Subtotal</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for item in oc.detalle %}
+                <tr>
+                    <td class="col-numero">{{ loop.index }}</td>
+                    <td class="col-item">{{ item.descripcion }}</td>
+                    <td class="col-um">{{ item.unidad_medida }}</td>
+                    <td class="col-cantidad monto">{{ "%.0f"|format(item.cantidad) }}</td>
+                    <td class="col-precio monto">{{ "{:,.0f}".format(item.precio_unitario)|replace(',', '.') }}</td>
+                    <td class="col-subtotal monto">{{ "{:,.0f}".format(item.subtotal)|replace(',', '.') }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+            <tfoot>
+                <tr>
+                    <td colspan="5" class="text-right">TOTAL GENERAL</td>
+                    <td class="monto">{{ "Gs. {:,.0f}".format(oc.total_general)|replace(',', '.') }}</td>
+                </tr>
+            </tfoot>
+        </table>
+        
+    </div>
+</body>
+</html>
