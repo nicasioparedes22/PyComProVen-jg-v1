@@ -17,7 +17,8 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h3 class="card-title">Generar Orden de Compra</h3>
+                        <h3 class="card-title">Generar Orden de Compra </h3>
+                      
                     </div>
 
                     <form id="formOrdenCompra" onsubmit="return false;">
@@ -26,66 +27,86 @@
                             <div id="flash-messages-oc">
                                 {% include 'includes/flash_messages.html' %}
                             </div>
-
                             <div class="form-row">
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded" style="height: 80%;">
-                                        <h6>Paso 1: Cargar Cotización Aprobada</h6>
-                                        <p class="small text-muted">Busca la cotización para generar una nueva OC.</p>
+                                <!-- Paso 1: MÁS PEQUEÑO (col-md-2) -->
+                                <div class="col-md-2">
+                                    <div class="p-2 bg-light border rounded" style="height: 90%;">
+                                        <h6 style="font-size: 0.9rem;">Paso 1: Cotización</h6>
+                                        <p class="small text-muted" style="font-size: 0.7rem;">Busca la cotización para generar una nueva OC.</p>
                                         <div class="input-group">
                                             <input type="hidden" id="id_cotizacion" name="id_cotizacion">
-                                            <input type="text" class="form-control" id="cotizacion_texto" placeholder="Ninguna seleccionada..." readonly>
+                                            <input type="text" class="form-control form-control-sm" id="cotizacion_texto" placeholder="Ninguna seleccionada..." readonly>
                                             <div class="input-group-append">
-                                                <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalBuscarCotizacionOC">
-                                                    <i class="fas fa-search"></i> Buscar
+                                                <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#modalBuscarCotizacionOC">
+                                                    <i class="fas fa-search"></i>
                                                 </button>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded " style="height: 80%;">
-                                        <h6>Paso 2: Confirmar Sucursal Emisora</h6>
-                                        <p class="small text-muted">Elige la sucursal que emitirá la orden.</p>
-                                        <select class="form-control select2" id="selectSucursal" disabled>
+
+                                <!-- Paso 2: MÁS PEQUEÑO (col-md-2) -->
+                                <div class="col-md-2">
+                                    <div class="p-2 bg-light border rounded" style="height: 89%;">
+                                        <h6 style="font-size: 0.9rem;">Paso 2: Sucursal</h6>
+                                        <p class="small text-muted" style="font-size: 0.7rem;">Elige la sucursal que emitirá la orden.</p>
+                                        <select class="form-control form-control-sm select2" id="selectSucursal" disabled>
                                             <option selected>Esperando cotización...</option>
                                         </select>
                                     </div>
                                 </div>
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded" style="height: 80%;">
-                                            <h6>Datos Proveedore</h6>
-                                        <div class="card-body small">
-                                            <input type="hidden" id="id_proveedor" name="id_proveedor">
-                                            <p class="mb-1 mt-2"><strong>Razón Social:</strong> <span id="proveedorNombre">---</span></p>
-                                            <p class="mb-0"><strong>RUC:</strong> <span id="proveedorRuc">---</span></p>
+
+                                <!-- Proveedor: MÁS COMPACTO (col-md-3) -->
+                              <div class="col-md-2">
+                                    <div class="p-2 bg-light border rounded" style="height: 90%;">
+                                        <input type="hidden" id="id_proveedor" name="id_proveedor">
+                                        
+                                        <div style="margin-bottom: 8px;">
+                                            <span style="font-size: 0.8rem; font-weight: 600; color: #495057;">Proveedor: </span>
+                                            <span class="text-primary" style="font-size: 0.8rem; font-weight: 600;" id="proveedorNombre">---</span>
+                                        </div>
+                                        
+                                        <div>
+                                            <span style="font-size: 0.75rem; font-weight: 600;">RUC: </span>
+                                            <span style="font-size: 0.75rem;" id="proveedorRuc">---</span>
                                         </div>
                                     </div>
                                 </div>
-                          
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded" style="height: 80%;">
-                                         <h6>Condiciónes de Pago</h6>
 
-                                        <div class="card-body">
+                                <!-- Condiciones: MÁS ESPACIO (col-md-5) -->
+                                <div class="col-md-5">
+                                    <div class="p-2 bg-light border rounded" style="height: 90%;">
+                                        <h6 style="font-size: 0.9rem;">Condiciones de Pago</h6>
+
+                                        <div style="padding: 0.5rem;">
+                                            <!-- Primera fila: Condición, Cuotas, Método -->
                                             <div class="row">
-                                                <!-- Condición -->
-                                                <div class="col-md-6">
-                                                    <div class="form-group">
-                                                        <label for="selectCondicionPago">Condición:</label>
-                                                        <select class="form-control select2" id="selectCondicionPago">
-                                                            <option value="contado">Contado</option>
-                                                            <option value="credito" selected>Crédito</option>
+                                                <div class="col-md-4">
+                                                    <div class="form-group mb-2">
+                                                        <label for="selectCondicionPago" style="font-size: 0.8rem;">Condición:</label>
+                                                        <select class="form-control form-control-sm select2"  id="selectCondicionPago">
+                                    
                                                         </select>
                                                     </div>
                                                 </div>
-                                                <!-- Cuotas -->
-                                                <div class="col-md-6">
-                                                    <div class="form-group" id="cuotasWrapper" style="display: none;">
-                                                        <label for="selectCuotas">Cantidad de Cuotas:</label>
-                                                        <select class="form-control select2" id="selectCuotas">
+                                                
+                                                <div class="col-md-4" id="cuotasWrapper" style="display: block;">
+                                                    <div class="form-group mb-2">
+                                                        <label for="selectCuotas" style="font-size: 0.8rem;">Cuotas:</label>
+                                                        <select class="form-control form-control-sm select2" id="selectCuotas">
                                                             <option value="2">2 cuotas</option>
                                                             <option value="3" selected>3 cuotas</option>
+                                                            <option value="4">4 cuotas</option>
+                            
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                
+                                                <div class="col-md-4">
+                                                    <div class="form-group mb-2">
+                                                        <label for="selectMetodoPago" style="font-size: 0.8rem;">Método:</label>
+                                                        <select class="form-control form-control-sm select2" id="selectMetodoPago">
+                    
                                                         </select>
                                                     </div>
                                                 </div>
@@ -93,16 +114,17 @@
                                         </div>
                                     </div>
                                 </div>
-
                             </div>
+
+                           
 
                             <hr>
 
-                            <div id="formularioPrincipalOC" style="display: none;">
-                                <h6 class="agrupador">Datos del Documento</h6>
-                                <div class="form-row">
-                                    <div class="form-group col-md-2">
-                                        <label for="docNumero">N° de Documento</label>
+                            <div id="formularioPrincipalOC" >
+                                <h6 class="agrupador">Orden de Compra</h6>
+                                <div class="form-row col-md-12">
+                                    <div class="form-group col-md-1">
+                                        <label for="docNumero">N° de OC</label>
                                         <div class="input-group">
                                             <input type="text" class="form-control" id="docNumero" name="docNumero" readonly value="0">
                                             <div class="input-group-append">
@@ -111,21 +133,30 @@
                                                 </button>
                                             </div>
                                         </div>
-                                        <input type="hidden" id="id_orden_compra" name="id_orden_compra">
+                                        <input type="text" id="id_orden_compra" name="id_orden_compra">
                                     </div>
-                                    <div class="form-group col-md-2">
+                                       <div class="form-group col-md-2" style="display: none;">
+                                        <label for="usuarioCreador">Creado por</label>
+                                        <input type="text" class="form-control" id="usuarioCreador" name="usuarioCreador" readonly>
+                                    </div>
+                                    <div class="form-group col-md-1">
                                         <label for="docFechaEmision">Fecha de Emisión (OC)</label>
                                         <input type="date" class="form-control" id="docFechaEmision" readonly>
                                     </div>
-                                    <div class="form-group col-md-2">
+                                    <div class="form-group col-md-1">
                                         <label for="docFechaEntrega">Fecha Entrega</label>
                                         <input type="date" class="form-control" id="docFechaEntrega" >
                                     </div>
-                                    <div class="form-group col-md-2">
+                                    
+                                    <div class="form-group col-md-1" id="estado_mostar" style="display: none;">
+                                        <label for="docEstadoOC">Estado OC</label>
+                                        <input type="text" class="form-control"  readonly id="docEstadoOC" >
+                                    </div>
+                                    <div class="form-group col-md-1">
                                         <label for="docTimbrado">N° de Timbrado</label>
                                         <input type="text" class="form-control" id="docTimbrado" readonly>
                                     </div>
-                                    <div class="form-group col-md-2">
+                                    <div class="form-group col-md-3">
                                         <label for="docTimbradoVigencia">Vigencia del Timbrado</label>
                                         <div class="d-flex align-items-center">
                                             <input type="text" class="form-control mr-2" id="docTimbradoVigencia" readonly>
@@ -212,14 +243,19 @@
                     <table id="tablaOrdenesCompra" class="table table-bordered table-striped w-100">
                         <thead>
                             <tr>
-                                <th>N° Documento</th>
+                                <th>N° de OC</th>
                                 <th>Proveedor</th>
                                 <th>Fecha Emisión</th>
+                                <th>Fecha Entrega</th>
                                 <th>Estado</th>
+                                <th>N° Cotización</th>
+                                <th>Creado por</th>
                                 <th>Acción</th>
                             </tr>
                         </thead>
-                        <tbody></tbody>
+                        <tbody>
+
+                        </tbody>
                     </table>
                 </div>
             </div>
@@ -241,8 +277,12 @@ $(document).ready(function() {
         guardarOC: "{{ url_for('orden_compra.guardar_oc') }}",
         getOrdenesCompra: "{{ url_for('orden_compra.get_ordenes_compra') }}",
         getOrdenCompraById: "{{ url_for('orden_compra.get_oc_by_id', id=0) }}",
-        getCondicionesPago: "{{ url_for('orden_compra.get_condicion_pago_oc') }}"
+        getCondicionesPago: "{{ url_for('orden_compra.get_condicion_pago_oc') }}",
+        getMetodoPago: "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
+        generarPDF: "{{ url_for('pdfcomprasmod.generar_pdf_orden_compra', id_orden_compra=0) }}"
     };
+    // ocultar cantidad de cuotas al iniciar
+    $('#cuotasWrapper').hide();
 
     let tablaCotizaciones, tablaOrdenesCompra;
     let cotizacionSeleccionada = null;
@@ -268,7 +308,8 @@ $(document).ready(function() {
         autoWidth: false,
         ajax: { url: URLS.getOrdenesCompra, dataSrc: 'data' },
         columns: [
-            { data: 'numero_documento' }, { data: 'proveedor_razon_social' }, { data: 'fecha_emision' }, { data: 'estado' },
+            { data: 'nro_documento' }, { data: 'razon_social' }, { data: 'fecha_emision' },
+            { data: 'fecha_entrega'}, { data: 'estado' }, { data: 'nro_presupuesto'}, { data: 'persona_nombre_creacion' },
             { data: 'id_orden_compra', orderable: false, render: (id) => `<button class="btn btn-primary btn-sm seleccionar-oc" data-id="${id}">Cargar</button>` }
         ],
         language: { url: "/static/assets/plugins/datatables/es-ES.json" }
@@ -283,7 +324,7 @@ $(document).ready(function() {
         $.get(URLS.getCotizacionById.replace(/0$/, id), function(data) {
             cotizacionSeleccionada = data;
         
-            $('#cotizacion_texto').val(`Cotización N° ${data.nro_presupuesto} - ${data.ruc} - ${data.razon_social}`);
+            $('#cotizacion_texto').val(`Cotización N° ${data.nro_presupuesto} ( ${data.ruc} )  ${data.razon_social}`);
             $('#id_cotizacion').val(data.id_cotizacion_proveedor);
             $('#proveedorNombre').text(data.razon_social);
             $('#id_proveedor').val(data.proveedor_id);
@@ -292,8 +333,12 @@ $(document).ready(function() {
             cargarDetalleEnTabla(data.detalle);
             cargarSucursales();
             cargarCondicionesPago();
+            cargarMetodoPago();
 
             $('#formularioPrincipalOC').fadeIn();
+
+            
+
             $('#modalBuscarCotizacionOC').modal('hide');
         }).fail(() => mostrarFlash('Error al cargar la cotización.', 'danger'));
     });
@@ -307,12 +352,34 @@ $(document).ready(function() {
             $('#docNumero').val(data.numero_documento);
             $('#docFechaEmision').val(data.fecha_emision);
             cotizacionSeleccionada = data.cotizacion;
-            $('#cotizacion_texto').val(`Cotización N° ${data.cotizacion.nro_presupuesto} - ${data.cotizacion.ruc} - ${data.cotizacion.razon_social}`);
+            $('#cotizacion_texto').val(`Cotización N° ${data.cotizacion.nro_presupuesto} ( ${data.cotizacion.ruc} ) ${data.cotizacion.razon_social}`);
             $('#proveedorNombre').text(data.cotizacion.razon_social);
             $('#proveedorRuc').text(data.cotizacion.ruc);
             cargarDetalleEnTabla(data.detalle_oc);
             cargarSucursales(data.sucursal_id_seleccionada);
-            $('#btnGenerarOC').html('<i class="fas fa-save"></i> Actualizar OC').attr('name', 'editar');
+            $('#id_proveedor').val(data.cotizacion.proveedor_id);
+            $('#docFechaEntrega').val(data.fecha_entrega);
+            cargarCondicionesPago(data.id_condicion_pago, data.cuotas);
+            cargarMetodoPago(data.id_metodo_pago);
+            $('#docEstadoOC').val(data.estado_descripcion);
+            $('#docEstadoOC').closest('.form-group').show(); // Muestra el campo y su etiqueta.
+
+            // id cotizacion cargar
+            $('#id_cotizacion').val(data.cotizacion.id_cotizacion_proveedor);
+            if (data.estado_descripcion.toLowerCase() === 'emitido') {
+
+                $('#btnGenerarOC')
+                    .removeClass('btn-secondary btn-danger') // Quitamos ambas clases para evitar conflictos
+                    .addClass('btn-danger') // Agregamos la clase azul
+                    .html('<i class="fas fa-check-circle"></i> Anular OC') // Cambiamos el texto y el ícono
+                    .prop('disabled', false) // Habilitamos el botón
+                    .attr('name', 'anular'); // Asignamos el nombre para tu lógica
+
+            } else{
+                $('#btnGenerarOC').disabled = true;
+                  
+            }
+            
             $('#formularioPrincipalOC').fadeIn();
             $('#modalBuscarOrdenCompra').modal('hide');
         }).fail(() => mostrarFlash('Error al cargar la Orden de Compra.', 'danger'));
@@ -323,6 +390,7 @@ $(document).ready(function() {
         const $selectCondicion = $('#selectCondicionPago').empty().append('<option selected disabled>Seleccione...</option>');
         $.get(URLS.getCondicionesPago, function(response) {
             response.data.forEach(cond => {
+                console.log('Condición de pago:', cond);
                 const $option = $(`<option value="${cond.id_condicion_pago}">${cond.descripcion}</option>`);
                 $option.data('condicion', cond);
                 $selectCondicion.append($option);
@@ -335,13 +403,28 @@ $(document).ready(function() {
             }
         });
     }
+    // cargar metodo de pago (no se usa en este formulario, pero se carga igual por si acaso)
+    function cargarMetodoPago(metodo_a_seleccionar = null) {
+        const $selectMetodo = $('#selectMetodoPago').empty().append('<option selected disabled>Seleccione...</option>');
+        $.get(URLS.getMetodoPago, function(response) {
+            response.data.forEach(met => {
+                const $option = $(`<option value="${met.id_metodo_pago}">${met.descripcion}</option>`);
+                $selectMetodo.append($option);
+            });
+            if (metodo_a_seleccionar) $selectMetodo.val(metodo_a_seleccionar);
+            $selectMetodo.prop('disabled', false).trigger('change');
+        });
+      
+    }
+  
+
     $('#selectCondicionPago').on('change', function() {
         const condicion = $(this).find('option:selected').data('condicion');
         if (condicion && condicion.id_condicion_pago == 2) {
             $('#cuotasWrapper').show();
         } else {
             $('#cuotasWrapper').hide();
-            $('#selectCuotas').val('4').trigger('change');
+            $('#selectCuotas').val('2').trigger('change');
         }
     });
 
@@ -366,9 +449,16 @@ $(document).ready(function() {
         $('#docTimbradoVigencia').val(`Desde ${sucursal.validez_ini_timbrado} hasta ${sucursal.validez_timbrado_doc}`);
         const hoy = new Date(), inicio = new Date(sucursal.validez_ini_timbrado), fin = new Date(sucursal.validez_timbrado_doc);
         const esValido = (hoy >= inicio && hoy <= fin);
-        $('#estadoTimbrado').text(esValido ? "Vigente" : "Vencido").removeClass('badge-success badge-danger').addClass(esValido ? 'badge-success' : 'badge-danger');
+        $('#estadoTimbrado').text(esValido ? "Timbrado Vigente" : "Timbrado Vencido").removeClass('badge-success badge-danger').addClass(esValido ? 'badge-success' : 'badge-danger');
         if (!$('#id_orden_compra').val()) $('#docFechaEmision').val(new Date().toISOString().split('T')[0]);
-        $('#btnGenerarOC').prop('disabled', !esValido);
+                $('#btnGenerarOC').prop('disabled', !esValido);
+
+         // Si la OC no está emitida, habilitamos el botón
+        if ($('#docEstadoOC').val().toLowerCase() == 'anulado'){
+                $('#btnGenerarOC').prop('disabled', true);
+
+        }
+
     });
 
     // 4. GUARDAR O ACTUALIZAR OC
@@ -385,8 +475,6 @@ $(document).ready(function() {
                 table.rows().every(function() {
                     const filaNode = this.node(); // El elemento <tr> de la fila actual
 
-                    // ⚙️ 1. OBTENEMOS TODOS LOS DATOS DE LA FILA
-                    // Leemos los valores de los inputs y los atributos data-* que creamos antes
                     const cantidad = parseFloat($(filaNode).find('.cantidad-comprar').val()) || 0;
                     const precio_unitario = parseFloat($(filaNode).find('.precio-item').attr('data-raw-value')) || 0;
                     
@@ -433,7 +521,7 @@ $(document).ready(function() {
             }
 
             const datosOC = {
-                id_orden_compra: idOC || 0,
+                id_orden_compra: parseInt(idOC) || 0,
                 id_cotizacion: cotizacionSeleccionada ? cotizacionSeleccionada.id_cotizacion_proveedor : null,
                 id_proveedor: parseInt($('#id_proveedor').val()),
                 id_sucursal: parseInt($('#selectSucursal').val()),
@@ -441,9 +529,11 @@ $(document).ready(function() {
                 fecha_entrega: $('#docFechaEntrega').val(),
                 id_condicion_pago: parseInt($('#selectCondicionPago').val()),
                 cuotas: $('#selectCuotas').val() ? parseInt($('#selectCuotas').val()) : null,
+                id_metodo_pago: parseInt($('#selectMetodoPago').val()),
                 detalle: detalleParaEnviar, // ¡Este es nuestro array con el formato completo!
-                modo: idOC ? 'editar' : 'alta'
+                modo: idOC ? 'anular' : 'alta'
             };
+        
 
             if (!datosOC.id_cotizacion || !datosOC.id_sucursal) {
                 return mostrarFlash('Debe seleccionar una cotización y una sucursal.', 'warning');
@@ -463,6 +553,9 @@ $(document).ready(function() {
                     mostrarFlash(response.msg, 'success');
                     limpiarFormularioOC();
                     tablaOrdenesCompra.ajax.reload();
+                    if (response.id_orden_compra) {
+                        window.open(URLS.generarPDF.replace(/0$/, response.id_orden_compra), '_blank');
+                    }
                 },
                 error: function(xhr) {
                     mostrarFlash(xhr.responseJSON?.error || 'Error al guardar la OC.', 'danger');
@@ -660,6 +753,19 @@ $(document).ready(function() {
         if (!$('#selectCondicionPago').val()) {
             errores.push("Debe seleccionar una condición de pago.");
         }
+
+        // Validar fecha de entrega
+        const fechaEmision = new Date($('#docFechaEmision').val());
+        const fechaEntrega = new Date($('#docFechaEntrega').val());
+        if (!$('#docFechaEntrega').val()) {
+            errores.push("Debe ingresar una fecha de entrega.");
+        } else if (fechaEntrega < fechaEmision) {
+            errores.push("La fecha de entrega no puede ser anterior a la fecha de emisión.");
+        }
+        // metodo de getMetodoPago no se usa en este formulario, pero se carga igual por si acaso
+        if (!$('#selectMetodoPago').val()) {
+            errores.push("Debe seleccionar un método de pago.");
+        }
         
         // Validar detalle de productos
         if ($.fn.DataTable.isDataTable('#detalleOrdenCompraTable')) {
@@ -698,10 +804,11 @@ $(document).ready(function() {
         if ($.fn.DataTable.isDataTable('#detalleOrdenCompraTable')) {
             tablaDetalle.clear().draw();
         }
+        $('#docEstadoOC').closest('.form-group').hide(); // Oculta el campo de estado nuevamente.
         $('#resumenTotalesOC').remove();
-        $('#formularioPrincipalOC').fadeOut();
         $('#selectSucursal').empty().append('<option selected>Esperando cotización...</option>').prop('disabled', true).trigger('change');
         $('#btnGenerarOC').html('<i class="fas fa-check-circle"></i> Generar y Guardar OC').attr('name', 'alta').prop('disabled', true);
+        $('#btnGenerarOC').removeClass('btn-danger btn-secondary').addClass('btn-primary');
     }
 
     function formatearGuaranies(n) { return 'Gs. ' + (Math.round(n) || 0).toLocaleString('es-PY'); }
