@@ -122,41 +122,48 @@
 
                             <div id="formularioPrincipalOC" >
                                 <h6 class="agrupador">Orden de Compra</h6>
-                                <div class="form-row col-md-12">
-                                    <div class="form-group col-md-1">
+                             <div class="form-row">
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6">
                                         <label for="docNumero">N° de OC</label>
                                         <div class="input-group">
                                             <input type="text" class="form-control" id="docNumero" name="docNumero" readonly value="0">
                                             <div class="input-group-append">
-                                                <button class="btn btn-outline-secondary" type="button" data-toggle="modal" data-target="#modalBuscarOrdenCompra" title="Buscar Orden de Compra Existente">
+                                                <button class="btn btn-outline-secondary" type="button" 
+                                                        data-toggle="modal" data-target="#modalBuscarOrdenCompra" 
+                                                        title="Buscar Orden de Compra Existente">
                                                     <i class="fas fa-search"></i>
                                                 </button>
                                             </div>
                                         </div>
-                                        <input type="text" id="id_orden_compra" name="id_orden_compra">
+                                        <input type="hidden" id="id_orden_compra" name="id_orden_compra">
                                     </div>
-                                       <div class="form-group col-md-2" style="display: none;">
+
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6" style="display: none;">
                                         <label for="usuarioCreador">Creado por</label>
                                         <input type="text" class="form-control" id="usuarioCreador" name="usuarioCreador" readonly>
                                     </div>
-                                    <div class="form-group col-md-1">
+
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6">
                                         <label for="docFechaEmision">Fecha de Emisión (OC)</label>
                                         <input type="date" class="form-control" id="docFechaEmision" readonly>
                                     </div>
-                                    <div class="form-group col-md-1">
+
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6">
                                         <label for="docFechaEntrega">Fecha Entrega</label>
-                                        <input type="date" class="form-control" id="docFechaEntrega" >
+                                        <input type="date" class="form-control" id="docFechaEntrega">
                                     </div>
-                                    
-                                    <div class="form-group col-md-1" id="estado_mostar" style="display: none;">
+
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6" id="estado_mostar" style="display: none;">
                                         <label for="docEstadoOC">Estado OC</label>
-                                        <input type="text" class="form-control"  readonly id="docEstadoOC" >
+                                        <input type="text" class="form-control" readonly id="docEstadoOC">
                                     </div>
-                                    <div class="form-group col-md-1">
+
+                                    <div class="form-group col-lg-2 col-md-3 col-sm-6">
                                         <label for="docTimbrado">N° de Timbrado</label>
                                         <input type="text" class="form-control" id="docTimbrado" readonly>
                                     </div>
-                                    <div class="form-group col-md-3">
+
+                                    <div class="form-group col-lg-4 col-md-6 col-sm-12">
                                         <label for="docTimbradoVigencia">Vigencia del Timbrado</label>
                                         <div class="d-flex align-items-center">
                                             <input type="text" class="form-control mr-2" id="docTimbradoVigencia" readonly>
@@ -164,7 +171,6 @@
                                         </div>
                                     </div>
                                 </div>
-                                
                                 <div class="card card-info mt-3">
                                     <div class="card-header">
                                         <h3 class="card-title mb-0">Detalle de Productos</h3>
