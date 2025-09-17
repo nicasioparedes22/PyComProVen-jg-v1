@@ -137,6 +137,16 @@ def get_ordenes_compra():
         flash(f'Error al obtener órdenes de compra: {str(e)}', 'error')
         return jsonify({'error': str(e)}), 500
     
+@orden_compra_blueprint.route('get-ordenes-compra-aprobadas', methods=['GET'])
+def get_ordenes_compra_aprobadas():
+    orden_compra_dao = OrdenDeCompraDAO()
+    try:
+        lista = orden_compra_dao.get_ordenes_compra_por_estado('Emitido')
+        return jsonify({'data': lista}), 200
+    except Exception as e:
+        flash(f'Error al obtener órdenes de compra aprobadas: {str(e)}', 'error')
+        return jsonify({'error': str(e)}), 500
+
 
 @orden_compra_blueprint.route('get-oc-by-id/<int:id>', methods=['GET'])
 def get_oc_by_id(id):

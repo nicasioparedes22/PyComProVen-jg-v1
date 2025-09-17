@@ -1,0 +1,149 @@
+from flask import Blueprint,session, render_template, request, redirect, url_for, jsonify, flash
+from app.router import get_segment 
+from app.dao.ref_sistema.EstadoDao import EstadoDao
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
+from app.rutas.referencial.sistema.complementos.complementos import comple_to_option,redondear_guaranies
+from app.dao.compras.factura_compra_dao import FacturaCompraDAO
+from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
+
+factura_compra_blueprint = Blueprint('factura_compra', __name__, template_folder='templates')
+
+@factura_compra_blueprint.route('index-factura-compra')
+def index_factura_compra():
+    segment = get_segment(request)
+    dicc_estados = []
+    estadoDao = EstadoDao()
+    modo = "alta_factura_compra"
+    try:
+        lista_estados_sin_filtro = estadoDao.getEstado()
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['Aprobado','Anulado'] ]
+        if lista_estados:
+               for item in lista_estados:
+                   dicc_estados.append({
+                        'id_estado': item[0],
+                        'estado': item[1]
+                        })
+
+        return render_template('index-factura-compra.html',
+                                segment = segment,
+                                estados = dicc_estados,
+                                modo = modo,
+                                )
+    except Exception as e:
+        flash(f"Error al cargar la página: {str(e)}", "danger")
+        return render_template('index-factura-compra.html',
+                           segment = segment,
+                           estados = dicc_estados,
+                           modo = modo,
+                        )
+@factura_compra_blueprint.route('get-timbrado-by-prove/<int:id>', methods=['GET'])
+def get_timbrado_by_prove(id):
+     if not id:
+          return jsonify({'error': 'ID de proveedor no proporcionado'}), 400
+     factura_compra_dao = FacturaCompraDAO()
+     try:
+          timbrado = factura_compra_dao.get_timbrado_by_prove(id)
+          if timbrado:
+               return jsonify({'data':timbrado}), 200
+          else:
+               return jsonify({'error': 'Timbrado no encontrado o no activo para el proveedor'}), 404
+     except Exception as e:
+          flash(f'Error al obtener timbrado por ID: {str(e)}', 'error')
+          return jsonify({'error': str(e)}), 500
+     
+#obtener depositos
+@factura_compra_blueprint.route('get-depositos-activos/<int:id_sucu>', methods=['GET'])
+def get_depositos_activos(id_sucu):
+     factura_compra_dao = FacturaCompraDAO()
+     
+     try:
+          depositos = factura_compra_dao.get_depositos_activos(id_sucu)
+          if depositos:
+               return jsonify({'data':depositos}), 200
+          else:
+               return jsonify({'error': 'Depositos no encontrados'}), 404
+     except Exception as e:
+          flash(f'Error al obtener depositos')
+          return jsonify({'error': str(e)}), 500
+     
+
+#obtener oc 
+@factura_compra_blueprint.route('get-ordenes-compra-fact-por-by-id/<int:id>', methods=['GET'])
+def get_ordenes_compra_fact_por_by_id(id):
+     if not id:
+          return jsonify({'error': 'ID de orden de compra no proporcionado'}), 400
+     factura_compra_dao = FacturaCompraDAO()
+     try:
+          ordenes_compra = factura_compra_dao.get_ordenes_compra_fact_por_by_id(id)
+          if ordenes_compra:
+               return jsonify({'data': ordenes_compra}), 200
+          else:
+               return jsonify({'error': 'Ordenes de compra no encontradas'}), 404
+     except Exception as e:
+          flash(f'Error al obtener ordenes de compra')
+          return jsonify({'error': str(e)}), 500
+     
+
+#metodo registrar facturas 
+@factura_compra_blueprint.route('registrar-factura', methods=['POST'])
+def registrar_factura():
+     data = request.get_json()
+     id_usuario = session.get('id_usuario')
+     username_logeado = session.get('username')
+     if not data:
+          return jsonify({'error': 'Datos no proporcionados'}), 400
+     #validar el detalle 
+     campos_requeridos = [
+        'id_orden_compra', 'nro_factura', 'fecha_emision', 'fecha_recepcion',
+        'id_timbrado', 'id_condicion_pago', 'id_metodo_pago', 'items'
+     ]
+     errores = {}
+     for campo in campos_requeridos:
+          if campo not in data or not data[campo]:
+               errores[campo] = 'Este campo es requerido'
+        
+     # Validar cantidad de cuotas si la condición de pago es 2 (Crédito)
+     if 'id_condicion_pago' in data and data['id_condicion_pago'] == 2:
+          if 'cantidad_cuotas' not in data or not data['cantidad_cuotas']:
+               errores['cantidad_cuotas'] = 'La cantidad de cuotas es obligatoria para pagos a crédito.'
+          if 'intervalo_dias' not in data or not data['intervalo_dias']:
+              errores['intervalo_dias'] = 'El intervalo de días es obligatorio para pagos a crédito.'
+     
+     print(data['intervalo_dias'])
+
+     if errores:
+          return jsonify({'error': errores}), 400
+     # validar items 
+     if 'items' in data and isinstance(data['items'], list):
+        for index, item in enumerate(data['items']):
+            item_campos_requeridos = [
+                'codigo_item', 'cantidad_recibida', 'precio_unitario', 'lote',
+                'fecha_vencimiento', 'id_deposito', 'id_impuesto', 'porcentaje'
+            ]
+            for campo in item_campos_requeridos:
+                if not item.get(campo):
+                    errores[f"items[{index}].{campo}"] = f"El campo '{campo}' es obligatorio en el ítem {index + 1}."
+     else:
+        errores['items'] = "Debe proporcionar al menos un ítem válido."
+
+    # Si hay errores, retornar una respuesta con los errores
+     if errores:
+        return jsonify({'success': False, 'errors': errores}), 400
+     try:
+        factura_compra = FacturaCompraDAO()
+        print(data)
+        resultado = factura_compra.registrar_factura(data,id_usuario,username_logeado)
+        if resultado['success'] == True:
+            return jsonify({'success': True, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 200
+        else:
+            return jsonify({'success': False, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 400
+
+     except Exception as e:
+        flash(f'Error al registrar la factura: {str(e)}')
+        return jsonify({'success': False, 'msg': f'Error al registrar la factura: {str(e)}'}), 500
+     
+    
+
+                
+
+          

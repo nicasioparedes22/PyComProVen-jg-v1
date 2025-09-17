@@ -444,6 +444,98 @@ class OrdenDeCompraDAO:
             if con is not None:
                 con.close()
 
+
+    def get_ordenes_compra_por_estado(self, estado_descripcion):
+        dicc_ordenes_compra = []
+        query = ''' SELECT
+            oc.id_orden_compra,         
+            oc.nro_documento,           
+            oc.fecha_emision,           
+            oc.fecha_entrega,           
+            p.razon_social,             
+            p.ruc,                    
+            s.nombre_sucursal,          
+            oc.timbrado_nro,            
+            td.validez_timbrado_doc,    
+            cp.descripcion as codicion_pago,             
+            e.descripcion  as estado,              
+            SUM(ocd.subtotal)  AS total_general,
+            cantidad_cuotas,
+            cp.id_condicion_pago,
+            cp2.nro_presupuesto,
+            u.username,
+            concat(p2.nombres, ' ', p2.apellidos) as perso_nombre_creacion,
+            mp.descripcion as metodo_pago
+        FROM 
+            orden_compra oc
+            JOIN proveedores p ON oc.proveedor_id = p.id_proveedor
+            JOIN sucursales s ON oc.sucursal_id = s.id_sucursal
+            JOIN tipo_documento td ON td.id_tipo_documento = oc.tipo_documento_id 
+            JOIN condiciones_pago cp ON oc.condicion_pago_id = cp.id_condicion_pago
+            JOIN estados e ON oc.estado_id = e.id
+            JOIN orden_compra_detalle ocd ON oc.id_orden_compra = ocd.orden_compra_id
+            JOIN items i ON ocd.items_codigo = i.codigo_item 
+            JOIN unidad_medida um ON i.id_unidad_medida = um.id 
+            JOIN cotizacion_proveedor cp2 on cp2.id_cotizacion_proveedor = oc.cotizacion_proveedor_id
+            join usuarios u on u.id_usuario = oc.usuario_creacion_id 
+            join funcionarios f on f.id = u.funcionario_id 
+            join personas p2 on p2.id_persona = f.persona_id 
+            join metodos_pago mp on mp.id_metodo_pago = oc.metodo_pago_id
+            WHERE e.descripcion = %s
+        GROUP BY
+            oc.id_orden_compra,
+            p.razon_social,
+            p.ruc,
+            s.nombre_sucursal,
+            td.validez_timbrado_doc,
+            cp.descripcion,
+            e.descripcion,
+            cantidad_cuotas,
+            cp.id_condicion_pago,
+            cp2.nro_presupuesto,
+            u.username,
+            perso_nombre_creacion,
+            mp.descripcion
+        ORDER BY oc.id_orden_compra DESC;'''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(query, (estado_descripcion,))
+            lista = cur.fetchall()
+            if lista:
+                for item in lista:
+                    dicc_ordenes_compra.append({
+                        'id_orden_compra': item[0],
+                        'nro_documento': item[1],
+                        'fecha_emision': to_iso_date(item[2]) if item[2] else None,
+                        'fecha_entrega': to_iso_date(item[3]) if item[3] else None,
+                        'razon_social': item[4],
+                        'ruc': item[5],
+                        'nombre_sucursal': item[6],
+                        'timbrado_nro': item[7],
+                        'validez_timbrado_doc': to_iso_date(item[8]) if item[8] else None,
+                        'condicion_pago': f"{item[9]} Cant. Cuotas: {item[13]}" if item[17] == 2 else item[9],
+                        'estado': item[10],
+                        'total_general': float(item[11]) if item[11] else 0.0,
+                        'nro_presupuesto': item[14],
+                        'persona_nombre_creacion': item[16],
+                        'metodo_pago': item[17],
+                    })
+                return dicc_ordenes_compra
+            else:
+                dicc_ordenes_compra = []
+                return dicc_ordenes_compra
+        except Exception as e:
+            print(f"Error al obtener órdenes de compra por estado: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
+
     def get_orden_compra_by_id(self, id_orden_compra):
         """Método para obtener orden de compra por ID con estructura completa para el frontend"""
         
@@ -487,7 +579,7 @@ class OrdenDeCompraDAO:
 
         # === CONSULTA DEL DETALLE DE LA ORDEN DE COMPRA ===
         query_detalle = '''
-        SELECT 
+         SELECT 
             ocd.items_codigo as codigo_item,
             i.descripcion,
             ocd.cantidad,
@@ -547,13 +639,14 @@ class OrdenDeCompraDAO:
                 detalle_oc.append({
                     'codigo_item': row[0],
                     'descripcion': row[1],
-                    'cantidad_cotizada': float(row[2]) if row[2] else 0.0,  # Tu JS espera este nombre
+                    'cantidad': float(row[2]) if row[2] else 0.0,  # Tu JS espera este nombre
                     'precio_unitario': float(row[3]) if row[3] else 0.0,
                     'unidad_medida': row[4],
                     'id_unidad_medida': row[5],
                     'porcentaje': float(row[6]) if row[6] else 0.0,
                     'id_impuesto': row[7]
                 })
+
 
             # Estructura final de respuesta que coincide con tu JavaScript
             response_data = {
