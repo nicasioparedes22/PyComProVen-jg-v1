@@ -1,6 +1,6 @@
 # complementos/fechas.py
 
-from datetime import datetime, date
+from datetime import datetime, date , timezone, timedelta
 
 def to_iso_date(value):
     """
@@ -53,3 +53,17 @@ def to_human_date(value):
         return str(value)
     return dt.strftime('%d/%m/%Y')
 
+def fecha_hora_actual_gmt(offset_horas=0):
+    """
+    Devuelve la fecha y hora actual en GMT con offset.
+    
+    :param offset_horas: entero, ej: -3 para GMT-3
+    :return: tupla (fecha_iso, hora_24h)
+        - fecha_iso: 'YYYY-MM-DD'
+        - hora_24h: 'HH:MM:SS'
+    """
+    tz = timezone(timedelta(hours=offset_horas))
+    ahora = datetime.now(tz)
+    fecha = ahora.strftime('%Y-%m-%d')
+    hora = ahora.strftime('%H:%M:%S')  # formato 24h
+    return fecha, hora
