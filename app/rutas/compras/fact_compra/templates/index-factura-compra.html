@@ -36,6 +36,21 @@
 .paso-card.completado {
     background: #d4edda !important;
 }
+
+.lote-required {
+    border-left: 3px solid #007bff !important;
+}
+
+.lote-optional {
+    background-color: #f8f9fa !important;
+    cursor: not-allowed;
+}
+
+.lote-error {
+    margin-top: 2px;
+    font-size: 0.75em;
+}
+
 </style>
 
 {% block dynamic_content %}
@@ -184,7 +199,7 @@
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="fechaEmision" name="fecha_emision" readonly required>
+                                        <input type="date" class="form-control" id="fechaEmision" name="fecha_emision"  required>
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaRecepcion">Fecha Recepción</label>
@@ -207,7 +222,7 @@
                                         </select>
                                     </div>
                                         <div class="form-group col-md-1" id="intervaloDiasWrapper" style="display: none;">
-                                            <label for="intervaloDias">Días</label>
+                                            <label for="intervaloDias">Intervalos en Días</label>
                                             <select class="form-control select2" id="intervaloDias" name="intervalo_dias">
                                                 <option value="15">15</option>
                                                 <option value="30" selected>30</option>
@@ -289,13 +304,19 @@
 
                         <div class="card-footer text-center text-md-right">
                             <div class="row">
+                                   <div class="col-12 col-md-auto mb-2 mb-md-0">
+                                    <button type="button" class="btn btn-info btn-block btn-md-inline" id="btnConsultarFacturas">
+                                        <i class="fas fa-search"></i> Consultar Facturas
+                                    </button>
+
+                                </div>
                                 <div class="col-12 col-md-auto mb-2 mb-md-0">
                                     <button type="button" class="btn btn-primary btn-block btn-md-inline" id="btnGuardarFactura" disabled>
                                         <i class="fas fa-save"></i> Guardar Factura
                                     </button>
                                 </div>
-                                <div class="col-12 col-md-auto mb-2 mb-md-0">
-                                    <button type="button" class="btn btn-success btn-block btn-md-inline" id="btnGuardarContinuar" disabled>
+                                <div class="col-12 col-md-auto mb-2 mb-md-0" style="display: none;">
+                                    <button type="button" class="btn btn-success btn-block btn-md-inline"  id="btnGuardarContinuar" disabled>
                                         <i class="fas fa-save"></i> Guardar y Continuar
                                     </button>
                                 </div>
@@ -366,7 +387,8 @@ $(document).ready(function() {
         getMetodoPago: "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
         getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
         getDepositos: "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
-        registrar_factura: "{{ url_for('factura_compra.registrar_factura') }}"
+        registrar_factura: "{{ url_for('factura_compra.registrar_factura') }}",
+        consultar_facturas: "{{ url_for('factura_compra.consultar_facturas') }}"
     };
 
     // Inicializar DataTable para órdenes de compra
@@ -559,6 +581,7 @@ $(document).ready(function() {
 
     // Cargar detalle de OC en la tabla
     function cargarDetalleOC(items) {
+         const fecha_actual = new Date().toISOString().split('T')[0]; // Formato YYYY-MM-DD
         detalleItems = items.map((item, index) => ({
             ...item,
             cantidad_recibida: item.cantidad_cotizada,
@@ -566,7 +589,8 @@ $(document).ready(function() {
             fecha_vencimiento: item.fecha_actual,
             id_deposito: null,
             deposito_nombre: '',
-            fecha_actual: item.fecha_actual || ""
+            fecha_actual: item.fecha_actual || "",
+            requiere_lote: Boolean(item.requiere_lote || false)
         }));
 
         actualizarTablaDetalle();
@@ -587,6 +611,12 @@ $(document).ready(function() {
     detalleItems.forEach((item, index) => {
         // Calcular impuestos para este item
         const { subtotalSinIva, montoIva, total } = calcularImpuestoItem(item);
+              // Configuración del campo lote según si es requerido
+        const loteClass = item.requiere_lote ? 'lote-required' : 'lote-optional';
+        const loteRequired = item.requiere_lote ? 'required' : '';
+        const loteReadonly = item.requiere_lote ? '' : 'readonly';
+        const lotePlaceholder = item.requiere_lote ? 'Lote requerido' : 'No aplica';
+        const loteStyle = item.requiere_lote ? '' : 'background-color: #f8f9fa;';
         
         const row = `
             <tr>
@@ -604,11 +634,16 @@ $(document).ready(function() {
                 <td class="text-right">${formatearMoneda(item.precio_unitario)}</td>
                 <td class="text-right">${formatearMoneda(montoIva)}</td>
                 <td class="text-right">${formatearMoneda(total)}</td>
-                <td>
-                    <input type="text" class="form-control form-control-sm lote-input" 
-                           data-index="${index}" value="${item.lote || ''}" 
-                           placeholder="Lote">
+                  <td>
+                    <input type="text" class="form-control form-control-sm lote-input ${loteClass}"
+                            data-index="${index}" value="${item.lote || ''}"
+                            placeholder="${lotePlaceholder}"
+                            style="${loteStyle}"
+                            ${loteRequired}
+                            ${loteReadonly}>
+                    ${item.requiere_lote ? '<small class="text-muted">*Obligatorio</small>' : '<small class="text-muted">No aplica</small>'}
                 </td>
+
                 <td>
                     <input type="date" class="form-control form-control-sm fecha-venc-input" 
                            data-index="${index}"  value="${item.fecha_vencimiento || ''}">
@@ -637,6 +672,50 @@ $(document).ready(function() {
     calcularTotales();
 }
 
+
+$(document).on('input blur', '.lote-input', function() {
+    const index = $(this).data('index');
+    const nuevoLote = $(this).val().trim();
+    const item = detalleItems[index];
+    
+    // Actualizar el array
+    detalleItems[index].lote = nuevoLote;
+    
+    // Validar
+    validarLoteItem($(this), item, nuevoLote);
+});
+
+function validarLoteItem(input, item, lote) {
+    const fila = input.closest('tr');
+    
+    // Limpiar errores previos
+    input.removeClass('is-invalid is-valid');
+    fila.find('.lote-error').remove();
+    
+    if (item.requiere_lote) {
+        if (!lote || lote === '0') {
+            // Error: requiere lote pero no tiene
+            input.addClass('is-invalid');
+            input.after('<div class="lote-error text-danger small">Lote requerido</div>');
+        } else {
+            // Válido: tiene lote
+            input.addClass('is-valid');
+        }
+    } else {
+        if (lote && lote !== '0') {
+            // Advertencia: no requiere lote pero tiene
+            input.addClass('is-invalid');
+            input.after('<div class="lote-error text-warning small">Este producto no maneja lotes</div>');
+            // Limpiar automáticamente
+            setTimeout(() => {
+                input.val('');
+                detalleItems[input.data('index')].lote = '';
+                input.removeClass('is-invalid');
+                fila.find('.lote-error').remove();
+            }, 2000);
+        }
+    }
+}
 
 // Función para calcular totales del documento
 function calcularTotales() {
@@ -696,6 +775,30 @@ window.actualizarCantidad = function(index, valor) {
         total: total
     });
 };
+
+  //funcion eliminar item
+window.quitarItem = function(index) {
+    Swal.fire({
+        title: '¿Eliminar item?',
+        text: 'Se quitará este item de la factura',
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, quitar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            detalleItems.splice(index, 1);
+            actualizarTablaDetalle();
+            actualizarContadores();
+        }
+    });
+};
+
+  $('#detalleFacturaCompraTable tbody').on('click', '.eliminar-item', function() {
+    const index = $(this).data('index');
+    quitarItem(index);
+});
+
     
     window.actualizarLote = function(index, valor) {
         detalleItems[index].lote = valor;
@@ -790,11 +893,13 @@ window.actualizarCantidad = function(index, valor) {
         const nroFactura = $('#nroFactura').val();
         const fechaEmision = $('#fechaEmision').val();
         
+
+    
+
         const formularioValido = ocSeleccionada && todosConDeposito && 
-                                 nroFactura && fechaEmision && detalleItems.length > 0;
+                                 nroFactura && fechaEmision  && detalleItems.length > 0;
         
         $('#btnGuardarFactura').prop('disabled', !formularioValido);
-        $('#btnGuardarContinuar').prop('disabled', !formularioValido);
         
         if (!todosConDeposito && detalleItems.length > 0) {
             $('#btnGuardarFactura').attr('title', 'Todos los items deben tener depósito asignado');
@@ -805,12 +910,36 @@ window.actualizarCantidad = function(index, valor) {
     
     // Guardar factura
     $('#btnGuardarFactura').click(function() {
-        guardarFactura(false);
+         $('.lote-input').each(function() {
+        const index = $(this).data('index');
+        const item = detalleItems[index];
+        const valorLote = $(this).val().trim();
+        
+        // Usar tu función existente para marcar en rojo
+        validarLoteItem($(this), item, valorLote);
     });
     
-    $('#btnGuardarContinuar').click(function() {
-        guardarFactura(true);
+    // Verificar si hay algún campo inválido
+    if ($('.lote-input.is-invalid').length === 0) {
+        guardarFactura(false);
+    } else {
+        // Hacer scroll al primer campo con error
+        const primerError = $('.lote-input.is-invalid').first();
+        $('html, body').animate({
+            scrollTop: primerError.offset().top - 100
+        }, 300);
+        primerError.focus();
+        
+        Swal.fire({
+            icon: 'warning',
+            title: 'Campos requeridos',
+            text: 'Por favor complete los números de lote requeridos'
+        });
+    }
     });
+    
+   
+    
     
     function guardarFactura(continuar) {
         if (!validarDatosFactura()) return;
@@ -837,7 +966,8 @@ window.actualizarCantidad = function(index, valor) {
                 id_impuesto: item.id_impuesto,
                 porcentaje: item.porcentaje,
                 divisor_incluido: item.divisor_incluido,
-                factor_aplicacion: item.factor_aplicacion
+                factor_aplicacion: item.factor_aplicacion,
+                requiere_lote: item.requiere_lote
             }))
         };
    
@@ -1070,7 +1200,6 @@ window.actualizarCantidad = function(index, valor) {
         $('#selectDepositoMasivo').prop('disabled', true);
         $('#btnAsignarMasivo').prop('disabled', true);
         $('#btnGuardarFactura').prop('disabled', true);
-        $('#btnGuardarContinuar').prop('disabled', true);
     }
     
     // Limpiar todo
@@ -1256,6 +1385,9 @@ window.actualizarCantidad = function(index, valor) {
         theme: 'bootstrap4',
         width: '100%'
     });
+    $('#btnConsultarFacturas').click(function() {
+    window.location.href = URLS.consultar_facturas;
+});
 });
 </script>
 {% endblock %}
