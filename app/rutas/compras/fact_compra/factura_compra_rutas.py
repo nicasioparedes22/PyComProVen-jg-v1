@@ -90,6 +90,12 @@ def registrar_factura():
      data = request.get_json()
      id_usuario = session.get('id_usuario')
      username_logeado = session.get('username')
+     #Falta cambiar el estado de la oc a utilizado 
+     #Falta entender que tengo actualziar al momento que se le paga al proveedor
+     #Falta entender como debemos hacer si hay un nota debito o credito 
+     #Falta validar que la factura no este repetida
+     
+
      if not data:
           return jsonify({'error': 'Datos no proporcionados'}), 400
      #validar el detalle 
@@ -109,17 +115,20 @@ def registrar_factura():
           if 'intervalo_dias' not in data or not data['intervalo_dias']:
               errores['intervalo_dias'] = 'El intervalo de días es obligatorio para pagos a crédito.'
      
-     print(data['intervalo_dias'])
 
      if errores:
           return jsonify({'error': errores}), 400
      # validar items 
      if 'items' in data and isinstance(data['items'], list):
         for index, item in enumerate(data['items']):
+
             item_campos_requeridos = [
-                'codigo_item', 'cantidad_recibida', 'precio_unitario', 'lote',
+                'codigo_item', 'cantidad_recibida', 'precio_unitario',
                 'fecha_vencimiento', 'id_deposito', 'id_impuesto', 'porcentaje'
             ]
+            if item.get('requiere_lote') == True:
+                    item_campos_requeridos.append('lote')
+          
             for campo in item_campos_requeridos:
                 if not item.get(campo):
                     errores[f"items[{index}].{campo}"] = f"El campo '{campo}' es obligatorio en el ítem {index + 1}."
@@ -131,7 +140,6 @@ def registrar_factura():
         return jsonify({'success': False, 'errors': errores}), 400
      try:
         factura_compra = FacturaCompraDAO()
-        print(data)
         resultado = factura_compra.registrar_factura(data,id_usuario,username_logeado)
         if resultado['success'] == True:
             return jsonify({'success': True, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 200
@@ -142,8 +150,116 @@ def registrar_factura():
         flash(f'Error al registrar la factura: {str(e)}')
         return jsonify({'success': False, 'msg': f'Error al registrar la factura: {str(e)}'}), 500
      
+#ruta para consultar facturas
+@factura_compra_blueprint.route('consultar-facturas')
+def consultar_facturas():
+     segment = get_segment(request)
+     modo = "consulta_factura_compra"
+     return render_template('index-consultar-factura-compra.html',
+                               segment = segment,
+                               modo = modo,
+                               )
+
+
+@factura_compra_blueprint.route('facturas-registradas', methods=['GET'])
+def get_facturas_registradas():
+    """API para obtener todas las facturas registradas con su estado de pago"""
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        facturas = factura_compra_dao.get_facturas_con_estado_pago()
+        return jsonify({'data': facturas}), 200
+    except Exception as e:
+        return jsonify({'error': f'Error al obtener facturas: {str(e)}'}), 500
     
 
-                
+@factura_compra_blueprint.route('proveedores-facturas', methods=['GET'])
+def get_proveedores_con_facturas():
+    """Obtener proveedores que tienen facturas registradas"""
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        proveedores = factura_compra_dao.get_proveedores_con_facturas()
+        return jsonify({'data': proveedores}), 200
+    except Exception as e:
+        return jsonify({'error': f'Error al obtener proveedores: {str(e)}'}), 500
 
-          
+
+
+@factura_compra_blueprint.route('validar-anulacion/<int:factura_id>', methods=['GET'])
+def validar_anulacion_factura(factura_id):
+    """Validar si una factura puede ser anulada (sin pagos realizados)"""
+    if not factura_id:
+        return jsonify({'error': 'ID de factura no proporcionado'}), 400
+    
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        validacion = factura_compra_dao.validar_puede_anular(factura_id)
+        return jsonify(validacion), 200
+    except Exception as e:
+        return jsonify({'error': f'Error al validar anulación: {str(e)}'}), 500
+
+@factura_compra_blueprint.route('api/anular-factura/<int:factura_id>', methods=['POST'])
+def anular_factura(factura_id):
+    """Anular factura de compra (solo si no tiene pagos)"""
+    if not factura_id:
+        return jsonify({'error': 'ID de factura no proporcionado'}), 400
+    
+    data = request.get_json()
+    motivo_anulacion = data.get('motivo', 'Sin motivo especificado')
+    id_usuario = session.get('id_usuario')
+    username_logeado = session.get('username')
+    
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        # Primero validar que se puede anular
+        validacion = factura_compra_dao.validar_puede_anular(factura_id)
+        
+        if not validacion['puede_anular']:
+            return jsonify({
+                'success': False, 
+                'message': validacion['mensaje'],
+                'requiere_nota_credito': True
+            }), 400
+        
+        # Proceder con la anulación
+        resultado = factura_compra_dao.anular_factura(
+            factura_id, 
+            motivo_anulacion, 
+            id_usuario, 
+            username_logeado
+        )
+        
+        if resultado['success']:
+            return jsonify({
+                'success': True,
+                'message': resultado['message'],
+                'nro_factura': resultado['nro_factura']
+            }), 200
+        else:
+            return jsonify({
+                'success': False,
+                'message': resultado['message']
+            }), 400
+            
+    except Exception as e:
+        return jsonify({
+            'success': False, 
+            'message': f'Error al anular factura: {str(e)}'
+        }), 500
+    
+#ruta para editar facturas
+@factura_compra_blueprint.route('ver-detalle-factura/<int:factura_id>', methods=['GET'])
+def ver_detalle_factura(factura_id):
+    
+    """Obtener detalle completo de una factura específica"""
+    if not factura_id:
+        return jsonify({'error': 'ID de factura no proporcionado'}), 400
+    
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        detalle = factura_compra_dao.get_detalle_factura_por_id(factura_id)
+        if detalle:
+            return jsonify({'success': True, 'data': detalle}), 200
+        else:
+            return jsonify({'success': False, 'message': 'Factura no encontrada'}), 404
+    except Exception as e:
+        return jsonify({'success': False, 'message': f'Error al obtener detalle: {str(e)}'}), 500
