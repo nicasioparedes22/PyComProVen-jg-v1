@@ -140,15 +140,20 @@ def registrar_factura():
         return jsonify({'success': False, 'errors': errores}), 400
      try:
         factura_compra = FacturaCompraDAO()
+        # validar si la factura ya existe para el proveedor
+        existe_factura = factura_compra.verificar_factura_existente(data.get('nro_factura'), data.get('id_proveedor'))
+
+        if existe_factura:
+            return jsonify({'success': False, 'errors': 'Ya existe una factura con ese número para el proveedor seleccionado.', 'nro_factura': data.get('nro_factura')}), 400
         resultado = factura_compra.registrar_factura(data,id_usuario,username_logeado)
         if resultado['success'] == True:
             return jsonify({'success': True, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 200
         else:
-            return jsonify({'success': False, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 400
+            return jsonify({'success': False, 'errors': resultado['message'], 'nro_factura': resultado['nro_factura']}), 400
 
      except Exception as e:
         flash(f'Error al registrar la factura: {str(e)}')
-        return jsonify({'success': False, 'msg': f'Error al registrar la factura: {str(e)}'}), 500
+        return jsonify({'success': False, 'errors': f'Error al registrar la factura: {str(e)}'}), 500
      
 #ruta para consultar facturas
 @factura_compra_blueprint.route('consultar-facturas')

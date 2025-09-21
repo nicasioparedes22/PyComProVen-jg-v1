@@ -361,7 +361,10 @@ $(document).ready(function() {
             $('#cotizacion_texto').val(`Cotización N° ${data.cotizacion.nro_presupuesto} ( ${data.cotizacion.ruc} ) ${data.cotizacion.razon_social}`);
             $('#proveedorNombre').text(data.cotizacion.razon_social);
             $('#proveedorRuc').text(data.cotizacion.ruc);
+
+            
             cargarDetalleEnTabla(data.detalle_oc);
+     
             cargarSucursales(data.sucursal_id_seleccionada);
             $('#id_proveedor').val(data.cotizacion.proveedor_id);
             $('#docFechaEntrega').val(data.fecha_entrega);
@@ -370,6 +373,7 @@ $(document).ready(function() {
             $('#docEstadoOC').val(data.estado_descripcion);
             $('#docEstadoOC').closest('.form-group').show(); // Muestra el campo y su etiqueta.
 
+            $('#btnGenerarOC').prop('disabled', true); 
             // id cotizacion cargar
             $('#id_cotizacion').val(data.cotizacion.id_cotizacion_proveedor);
             if (data.estado_descripcion.toLowerCase() === 'emitido') {
@@ -379,11 +383,10 @@ $(document).ready(function() {
                     .addClass('btn-danger') // Agregamos la clase azul
                     .html('<i class="fas fa-check-circle"></i> Anular OC') // Cambiamos el texto y el ícono
                     .prop('disabled', false) // Habilitamos el botón
-                    .attr('name', 'anular'); // Asignamos el nombre para tu lógica
+                    .attr('name', 'anular'); // Asignamos el nombre para tu lógic
 
-            } else{
-                $('#btnGenerarOC').disabled = true;
-                  
+            }else{
+                $('#btnGenerarOC').prop('disabled', true);
             }
             
             $('#formularioPrincipalOC').fadeIn();
@@ -461,6 +464,10 @@ $(document).ready(function() {
 
          // Si la OC no está emitida, habilitamos el botón
         if ($('#docEstadoOC').val().toLowerCase() == 'anulado'){
+                $('#btnGenerarOC').prop('disabled', true);
+
+        }
+         if ($('#docEstadoOC').val().toLowerCase() == 'facturado'){
                 $('#btnGenerarOC').prop('disabled', true);
 
         }
@@ -584,13 +591,13 @@ $(document).ready(function() {
 
                 // TU LÓGICA DE .map() SE MANTIENE EXACTAMENTE IGUAL
                 const datosTabla = detalle.map((item, index) => {
-                    const cantidad = parseFloat(item.cantidad_cotizada) || 0;
+                    const cantidad = parseFloat(item.cantidad_cotizada != null ? item.cantidad_cotizada : item.cantidad ) || 0 ;
                     const precio = parseFloat(item.precio_unitario) || 0;
                     const impuestoPorcentaje = parseFloat(item.porcentaje) || 0;
                     const subtotal = cantidad * precio;
-                    
+            
                     // Asumo que tu 'console.log' te muestra que 'item' contiene id_unidad_medida y id_impuesto
-                    // console.log('Item detalle:', item);
+                     console.log('Item detalle:', item);
 
                     return [
                         index + 1,

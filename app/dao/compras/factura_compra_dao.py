@@ -231,6 +231,27 @@ class FacturaCompraDAO:
             con.close()
         return dicc
     
+    def verificar_factura_existente(self, nro_factura, id_proveedor):
+        """Verifica si ya existe una factura con el mismo número para el proveedor dado"""
+        query = '''
+            SELECT COUNT(*) 
+            FROM compra_fac 
+            WHERE nro_factura = %s AND proveedor_id = %s AND estado_id != 14;  -- Excluir facturas anuladas (ajusta el ID según tu tabla de estados)
+        '''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(query, (nro_factura, id_proveedor))
+            count = cur.fetchone()[0]
+            return count > 0  # Retorna True si existe al menos una factura
+        except psycopg2.Error as e:
+            print(f"Error al verificar existencia de factura: {e}")
+            return False  # En caso de error, asumimos que no existe
+        finally:
+            cur.close()
+            con.close()
+    
     def registrar_factura(self, data, id_usuario, username_logeado):
         '''insertar factura compra con cuentas a pagar y libro de compras'''
         conexion = Conexion()
@@ -306,6 +327,14 @@ class FacturaCompraDAO:
             detalles_final = [(id_compra_fac,) + detalle for detalle in detalles_para_insercion]
             execute_batch(cur, sql_detalle, detalles_final)
 
+            # modificar el estado de la orden de compra a "FACTURADO"
+            id_estado_oc = 16  # Ajusta este ID según tu tabla de estados
+            sql_compra_facura = """ 
+            UPDATE public.orden_compra set estado_id = %s where id_orden_compra = %s
+            """
+            cur.execute(sql_compra_facura, (id_estado_oc, data['id_orden_compra']))
+            # fin modificacion estado orden de compra
+
             # 4) INSERTAR EN CUENTAS_A_PAGAR
             sql_cuentas_pagar = """
             INSERT INTO public.cuentas_a_pagar (
@@ -318,8 +347,15 @@ class FacturaCompraDAO:
             
             # Calcular fecha de vencimiento (para la primera cuota)
             fecha_emision = datetime.strptime(data['fecha_emision'], '%Y-%m-%d')
-            fecha_vencimiento = fecha_emision + timedelta(days=data.get('intervalo_dias', 0))
-            
+            intervalo_dias = data.get('intervalo_dias')
+            cantidad_cuotas = data.get('cantidad_cuotas')
+
+            # Calcular fecha de vencimiento de la primera cuota
+            if not cantidad_cuotas or cantidad_cuotas == 1 or intervalo_dias is None:
+                fecha_vencimiento = fecha_emision  # misma fecha para al contado
+            else:
+                fecha_vencimiento = fecha_emision + timedelta(days=intervalo_dias)
+
             datos_cuenta_pagar = (
                 id_compra_fac, data['id_proveedor'], data['nro_factura'],
                 data['fecha_emision'], fecha_vencimiento.strftime('%Y-%m-%d'),
@@ -689,134 +725,6 @@ class FacturaCompraDAO:
             cur.close()
             con.close()
 
-    def anular_factura(self, factura_id, motivo_anulacion, id_usuario, username_logeado):
-        """Anular factura de compra (solo si no tiene pagos realizados)"""
-        conexion = Conexion()
-        con = conexion.getConexion()
-        cur = con.cursor()
-        
-        try:
-            con.autocommit = False  # Iniciar transacción
-            
-            # 1. Validar nuevamente que se puede anular
-            validacion = self.validar_puede_anular(factura_id)
-            if not validacion['puede_anular']:
-                return {
-                    'success': False,
-                    'message': validacion['mensaje']
-                }
-            
-            # 2. Obtener datos de la factura para reversiones
-            query_factura = '''
-                SELECT cf.nro_factura, cf.proveedor_id, cf.total,
-                    cp.id as cuenta_pagar_id
-                FROM compra_fac cf
-                LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
-                WHERE cf.id = %s
-            '''
-            cur.execute(query_factura, (factura_id,))
-            factura_data = cur.fetchone()
-            
-            if not factura_data:
-                return {'success': False, 'message': 'Factura no encontrada'}
-            
-            nro_factura = factura_data[0]
-            cuenta_pagar_id = factura_data[3]
-            
-            # 3. Actualizar estado de la factura a ANULADA
-            ESTADO_ANULADO_ID = 8  # Ajustar según tu tabla de estados
-            fecha_modificacion = datetime.now().strftime('%Y-%m-%d')
-            
-            sql_anular_factura = '''
-                UPDATE compra_fac 
-                SET estado_id = %s,
-                    usuario_modificacion_id = %s,
-                    fecha_modificacion = %s,
-                    observacion = COALESCE(observacion || ' | ', '') || %s
-                WHERE id = %s
-            '''
-            observacion_anulacion = f"ANULADA: {motivo_anulacion} - Usuario: {username_logeado} - Fecha: {fecha_modificacion}"
-            
-            cur.execute(sql_anular_factura, (
-                ESTADO_ANULADO_ID, 
-                id_usuario, 
-                fecha_modificacion,
-                observacion_anulacion,
-                factura_id
-            ))
-            
-            # 4. Anular cuentas a pagar
-            if cuenta_pagar_id:
-                sql_anular_cuenta = '''
-                    UPDATE cuentas_a_pagar 
-                    SET estado = 'ANULADA',
-                        saldo_pendiente = 0,
-                        usuario_modificacion_id = %s,
-                        fecha_modificacion = %s
-                    WHERE id = %s
-                '''
-                cur.execute(sql_anular_cuenta, (id_usuario, fecha_modificacion, cuenta_pagar_id))
-                
-                # Anular cuotas pendientes
-                sql_anular_cuotas = '''
-                    UPDATE cuentas_a_pagar_detalle 
-                    SET estado = 'ANULADA',
-                        saldo_pendiente = 0
-                    WHERE cuenta_a_pagar_id = %s AND estado != 'PAGADA'
-                '''
-                cur.execute(sql_anular_cuotas, (cuenta_pagar_id,))
-            
-            # 5. Actualizar libro de compras (marcar como anulada)
-            sql_anular_libro = '''
-                UPDATE libro_compras 
-                SET estado = 'ANULADA'
-                WHERE compra_fac_id = %s
-            '''
-            cur.execute(sql_anular_libro, (factura_id,))
-            
-            # 6. Revertir movimientos de stock
-            sql_revertir_stock = '''
-                DELETE FROM stock_lote_deposito 
-                WHERE compra_fac_id = %s
-            '''
-            cur.execute(sql_revertir_stock, (factura_id,))
-            
-            # 7. Registrar en log de auditoría (si tienes tabla de logs)
-            try:
-                sql_log = '''
-                    INSERT INTO auditoria_facturas_compra (
-                        factura_id, accion, motivo, usuario_id, username, fecha_accion
-                    ) VALUES (%s, %s, %s, %s, %s, %s)
-                '''
-                cur.execute(sql_log, (
-                    factura_id, 'ANULACION', motivo_anulacion, 
-                    id_usuario, username_logeado, fecha_modificacion
-                ))
-            except psycopg2.Error:
-                # Si no existe tabla de auditoría, continuar sin error
-                pass
-            
-            con.commit()
-            
-            return {
-                'success': True,
-                'message': f'Factura {nro_factura} anulada correctamente según normativa SET Paraguay',
-                'nro_factura': nro_factura,
-                'fecha_anulacion': fecha_modificacion,
-                'usuario_anulacion': username_logeado
-            }
-        
-        except psycopg2.Error as e:
-            con.rollback()
-            print(f"Error al anular factura: {e}")
-            return {
-                'success': False,
-                'message': f'Error al anular factura: {str(e)}'
-            }
-        finally:
-            cur.close()
-            con.close()
-
     def get_detalle_factura_por_id(self, factura_id):
         """Obtener detalle completo de una factura específica"""
         query = '''
@@ -830,7 +738,9 @@ class FacturaCompraDAO:
                 cdf.item_id, cdf.cantidad, cdf.precio_unitario,
                 cdf.valor_total, cdf.iva, cdf.lote, cdf.fecha_vencimiento,
                 i.descripcion as item_descripcion,
-                 oc.nro_documento as nro_oc
+                 oc.nro_documento as nro_oc,
+                -- Datos de la condición de pago
+                cp2.descripcion as  condicion_pago_descripcion
             FROM compra_fac cf
             INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
             INNER JOIN estados e ON cf.estado_id = e.id
@@ -838,6 +748,7 @@ class FacturaCompraDAO:
             LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
             LEFT JOIN compra_detalle_fac cdf ON cf.id = cdf.compra_fac_id
             LEFT JOIN items i ON cdf.item_id = i.codigo_item
+            LEFT JOIN  condiciones_pago cp2 on cp2.id_condicion_pago = cf.condicion_pago_id 
             WHERE cf.id = %s
             ORDER BY cdf.item_id
         '''
@@ -869,7 +780,8 @@ class FacturaCompraDAO:
                     'estado': primer_row[9],
                     'monto_pagado': float(primer_row[10]) if primer_row[10] else 0.0,
                     'saldo_pendiente': float(primer_row[11]) if primer_row[11] else 0.0,
-                    'nro_oc': primer_row[12] if primer_row[12] else None
+                    'nro_oc': primer_row[12] if primer_row[12] else None,
+                    'condicion_pago_descripcion': primer_row[21] if primer_row[21] else None
                 },
                 'items': []
             }
@@ -960,7 +872,7 @@ class FacturaCompraDAO:
             # 2. Obtener datos de la factura para reversiones
             query_factura = '''
                 SELECT cf.nro_factura, cf.proveedor_id, cf.total,
-                    cp.id as cuenta_pagar_id
+                    cp.id as cuenta_pagar_id,cf.orden_compra_id 
                 FROM compra_fac cf
                 LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
                 WHERE cf.id = %s
@@ -973,6 +885,7 @@ class FacturaCompraDAO:
             
             nro_factura = factura_data[0]
             cuenta_pagar_id = factura_data[3]
+            id_orden_compra = factura_data[4]
             
             # 3. Actualizar estado de la factura a ANULADA
             # IMPORTANTE: Verifica el ID correcto de estado "Anulado" en tu base de datos
@@ -1034,19 +947,26 @@ class FacturaCompraDAO:
             cur.execute(sql_revertir_stock, (factura_id,))
             
             # 7. Registrar en log de auditoría (opcional - si tienes tabla de logs)
-            try:
-                sql_log = '''
+
+            sql_log = '''
                     INSERT INTO auditoria_facturas_compra (
                         factura_id, accion, motivo, usuario_id, username, fecha_accion
                     ) VALUES (%s, %s, %s, %s, %s, %s)
                 '''
-                cur.execute(sql_log, (
+            cur.execute(sql_log, (
                     factura_id, 'ANULACION', motivo_anulacion, 
                     id_usuario, username_logeado, fecha_modificacion
                 ))
-            except psycopg2.Error:
-                # Si no existe tabla de auditoría, continuar sin error
-                pass
+
+            # actualizar orden de compra a 
+               # modificar el estado de la orden de compra a "FACTURADO"
+            id_estado_oc = 13  # Ajusta este ID según tu tabla de estados
+            sql_compra_facura = """ 
+            UPDATE public.orden_compra set estado_id = %s where id_orden_compra = %s
+            """
+            cur.execute(sql_compra_facura, (id_estado_oc, id_orden_compra))
+            # fin modificacion estado orden de compra
+
             
             con.commit()
             

@@ -565,7 +565,9 @@ $(document).ready(function() {
 
                 if (respo.data.cuotas > 1) {
                     $('#cuotasWrapperFC').show();
-                    $('#cantidadCuotas').val(respo.data.cuotas);
+                    console.log(respo.data.cuotas);
+                    $('#cantidadCuotas').val(respo.data.cuotas).trigger('change');
+
                 }
                   
                 $('#formularioPrincipalFC').fadeIn();
@@ -988,6 +990,7 @@ window.quitarItem = function(index) {
                 });
             },
             success: function(response) {
+            
                 Swal.fire({
                     icon: 'success',
                     title: 'Factura Guardada',
@@ -1005,11 +1008,11 @@ window.quitarItem = function(index) {
             },
             error: function(xhr) {
                if (xhr.responseJSON?.errors) {
-            let mensajes = Object.values(xhr.responseJSON.errors).join('<br>');
+            const mensajeDeError = xhr.responseJSON.errors; 
             Swal.fire({
                 icon: 'error',
                 title: 'Errores en el formulario',
-                html: mensajes
+                html: mensajeDeError 
             });
         } else {
             const mensaje = xhr.responseJSON?.message || 'Error al guardar la factura';

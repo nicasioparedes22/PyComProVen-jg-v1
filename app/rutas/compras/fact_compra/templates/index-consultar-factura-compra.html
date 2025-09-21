@@ -116,6 +116,7 @@
                                     <p><strong>Fecha Emisión:</strong> <span id="verFechaEmision"></span></p>
                                     <p><strong>Fecha Recepción:</strong> <span id="verFechaRecepcion"></span></p>
                                     <p><strong>Estado:</strong> <span id="verEstadoFactura"></span></p>
+                                    <p><strong>Condicion de Pago:</strong> <span id="verCondicionPago"></span></p>
                                     <p><strong>Orden de Compra:</strong> <span id="verOrdenCompra"></span></p>
                                 </div>
                             </div>
@@ -495,6 +496,7 @@ $(document).ready(function() {
         $('#verFechaEmision').text(formatearFecha(cabecera.fecha_emision));
         $('#verFechaRecepcion').text(cabecera.fecha_recepcion ? formatearFecha(cabecera.fecha_recepcion) : '-');
         $('#verEstadoFactura').html(`<span class="badge ${cabecera.estado === 'Anulado' ? 'badge-danger' : 'badge-success'}">${cabecera.estado}</span>`);
+        $('#verCondicionPago').text(cabecera.condicion_pago_descripcion || '-');
         $('#verOrdenCompra').text(cabecera.nro_oc ? `OC-${cabecera.nro_oc.toString().padStart(7, '0')}` : '-');
         
         // Llenar datos del proveedor
@@ -657,6 +659,7 @@ $(document).ready(function() {
     
     $('#filtroFechaDesde').val(hace30Dias.toISOString().split('T')[0]);
     $('#filtroFechaHasta').val(hoy.toISOString().split('T')[0]);
+    cargarProveedores();
 });
 </script>
 {% endblock %}
