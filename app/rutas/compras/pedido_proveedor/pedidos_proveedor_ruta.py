@@ -30,6 +30,8 @@ def index_pedidos_proveedor():
     itemDao = ItemDao()
     proveedorDao = ProveedorDao()
     sucursalDao = SucursalDao()
+    page_title = "Gestionar Pedidos a Proveedor"
+
 
     try:
         dicc_proveedores = proveedorDao.getProveedor()
@@ -104,7 +106,8 @@ def index_pedidos_proveedor():
                                 estados = dicc_estados,
                                 insumos_js  = insumos_js,
                                 modo = modo,
-                                dicc_sucursales = dicc_sucursales
+                                dicc_sucursales = dicc_sucursales,
+                                page_title = page_title
                                 )
     except Exception as e:
         flash(f'Error en la ruta de index_pedidos_proveedor: {str(e)}', 'error')

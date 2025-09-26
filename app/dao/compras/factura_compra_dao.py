@@ -989,6 +989,59 @@ class FacturaCompraDAO:
             cur.close()
             con.close()
 
+    ## metodo get_facturas_compra_registradas
+    def get_facturas_compra_registradas(self):
+        """Obtener todas las facturas de compra registradas"""
+        query = '''
+            SELECT 
+                cf.id,
+                cf.nro_factura,
+                cf.fecha_emision,
+                cf.fecha_recepcion,
+                cf.total,
+                -- Información del proveedor
+                p.ruc as ruc_proveedor,
+                p.razon_social as razon_social_proveedor,
+                -- Estado de la factura
+                e.descripcion as estado_factura,
+                 cf.estado_verificacion
+            FROM compra_fac cf
+            INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
+            INNER JOIN estados e ON cf.estado_id = e.id
+            ORDER BY cf.fecha_emision DESC, cf.creacion_fecha DESC
+        '''
+        
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        facturas = []
+        
+        try:
+            cur.execute(query)
+            rows = cur.fetchall()
+            
+            for row in rows:
+                facturas.append({
+                    'id_factura_compra': row[0],
+                    'nro_factura': row[1],
+                    'fecha_emision': to_iso_date(row[2]) if row[2] else '',
+                    'fecha_recepcion': to_iso_date(row[3]) if row[3] else None,
+                    'total': float(row[4]) if row[4] else 0.0,
+                    'ruc_proveedor': row[5],
+                    'razon_social_proveedor': row[6],
+                    'estado_factura': row[7],
+                    'estado_verificacion': row[8]
+                })
+        
+        except psycopg2.Error as e:
+            print(f"Error al obtener facturas: {e}")
+            facturas = []
+        finally:
+            cur.close()
+            con.close()
+        
+        return facturas
+
         
 
             

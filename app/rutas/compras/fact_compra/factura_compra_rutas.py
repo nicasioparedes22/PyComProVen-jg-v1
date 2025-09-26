@@ -14,6 +14,8 @@ def index_factura_compra():
     dicc_estados = []
     estadoDao = EstadoDao()
     modo = "alta_factura_compra"
+    page_title = "Gestionar Facturas de Compra"
+
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['Aprobado','Anulado'] ]
@@ -28,6 +30,7 @@ def index_factura_compra():
                                 segment = segment,
                                 estados = dicc_estados,
                                 modo = modo,
+                                page_title = page_title,
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")
@@ -35,6 +38,7 @@ def index_factura_compra():
                            segment = segment,
                            estados = dicc_estados,
                            modo = modo,
+                            page_title = page_title
                         )
 @factura_compra_blueprint.route('get-timbrado-by-prove/<int:id>', methods=['GET'])
 def get_timbrado_by_prove(id):

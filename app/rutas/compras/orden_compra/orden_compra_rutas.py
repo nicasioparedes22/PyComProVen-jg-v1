@@ -14,6 +14,7 @@ def index_orden_compra():
     dicc_estados = []
     estadoDao = EstadoDao()
     modo = "alta_orden_compra"
+    page_title = "Gestionar Órdenes de Compra"
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','aprobado','anular'] ]
@@ -28,6 +29,7 @@ def index_orden_compra():
                                 segment = segment,
                                 estados = dicc_estados,
                                 modo = modo,
+                                page_title = page_title
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")
@@ -35,6 +37,7 @@ def index_orden_compra():
                            segment = segment,
                            estados = dicc_estados,
                            modo = modo,
+                            page_title = page_title
                         )
     
 @orden_compra_blueprint.route('get-cotizaciones-aprobadas', methods=['GET'])

@@ -27,6 +27,7 @@ def index_pedidos_interno():
     funcDao = FuncionarioDao()
     estadoDao = EstadoDao()
     itemDao = ItemDao()
+    page_title = "Gestionar Pedidos Internos"
 
     try:
         listar_funcio = funcDao.getFuncionarios()
@@ -130,7 +131,8 @@ def index_pedidos_interno():
                            dicc_funcionarios  = dicc_funcionarios,
                            estados = dicc_estados,
                            insumos_js  = insumos_js,
-                           modo = modo
+                           modo = modo,
+                           page_title = page_title
                            )
     except Exception as e:
         flash(f'Error en la ruta de inde_pedido_interno: {str(e)}', 'error')

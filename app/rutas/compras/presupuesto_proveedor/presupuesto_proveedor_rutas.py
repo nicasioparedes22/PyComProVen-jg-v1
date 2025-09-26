@@ -13,6 +13,7 @@ def index_presupuesto_proveedor():
     segment = get_segment(request)
     dicc_estados = []
     modo = "alta_pedido_proveedor"
+    page_title = "Gestionar Presupuestos de Proveedor"
     estadoDao = EstadoDao()
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
@@ -28,6 +29,7 @@ def index_presupuesto_proveedor():
                                 segment = segment,
                                 estados = dicc_estados,
                                 modo = modo,
+                                page_title = page_title
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")

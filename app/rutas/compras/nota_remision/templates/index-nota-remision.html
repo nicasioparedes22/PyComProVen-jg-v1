@@ -1,0 +1,795 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }} 
+{% endblock page_title %}
+<style>
+#resumenTotalesNR table td {
+    cursor: default;
+    user-select: none;
+}
+#detalleNotaRemisionTable tbody {
+    max-height: 350px;
+    overflow-y: auto;
+    display: block;
+}
+#detalleNotaRemisionTable thead {
+    display: block;
+}
+.badge-fc {
+    font-size: 0.9rem;
+    padding: 5px 10px;
+}
+.info-fc-card {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 10px;
+}
+.item-con-diferencia {
+    background-color: #fff3cd !important;
+}
+.item-sin-diferencia {
+    background-color: #d4edda !important;
+}
+.diferencia-negativa {
+    color: #dc3545;
+    font-weight: bold;
+}
+.diferencia-positiva {
+    color: #28a745;
+    font-weight: bold;
+}
+.paso-card {
+    transition: all 0.3s ease;
+    border: 2px solid transparent;
+}
+.paso-card.activo {
+    border-color: #28a745;
+    box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
+}
+.paso-card.completado {
+    background: #d4edda !important;
+}
+</style>
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-clipboard-check"></i> Verificación de Remisión del Proveedor
+                        </h3>
+                        <div class="card-tools">
+                            <span class="badge badge-warning">Control de Recepción</span>
+                        </div>
+                    </div>
+
+                    <form id="formNotaRemision" onsubmit="return false;">
+                        <div class="card-body">
+
+                            <div id="flash-messages-nr">
+                                {% include 'includes/flash_messages.html' %}
+                            </div>
+
+                            <!-- Card de información de Factura Compra seleccionada -->
+                            <div id="infoFCSeleccionada" class="card info-fc-card mb-3" style="display: none;">
+                                <div class="card-body p-2">
+                                    <div class="row align-items-center">
+                                        <input type="hidden" id="id_proveedor" value="0">
+                                        <input type="hidden" id="id_factura_compra" value="0">
+                                        <div class="col-md-2">
+                                            <span class="badge badge-light badge-fc">FC #<span id="numeroFC">---</span></span>
+                                        </div>
+                                        <div class="col-md-3">
+                                            <small>Proveedor:</small><br>
+                                            <strong id="proveedorFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>RUC:</small><br>
+                                            <strong id="rucFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>Fecha FC:</small><br>
+                                            <strong id="fechaFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>Stock Actualizado:</small><br>
+                                            <span class="badge badge-success">SÍ</span>
+                                        </div>
+                                        <div class="col-md-1 text-right">
+                                            <button type="button" class="btn btn-sm btn-warning" onclick="cambiarFacturaCompra()">
+                                                <i class="fas fa-exchange-alt"></i> Cambiar
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pasos simplificados -->
+                            <div class="form-row">
+                                <!-- Paso 1: Seleccionar FC -->
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light border rounded paso-card" id="paso1Card">
+                                        <h6 style="font-size: 0.9rem;">
+                                            <span class="badge badge-danger">1</span> Factura de Compra Registrada
+                                            <span class="text-danger">*</span>
+                                        </h6>
+                                        <p class="small text-muted" style="font-size: 0.7rem;">
+                                            Selecciona la FC que ya fue registrada y actualizada en stock
+                                        </p>
+                                        <div class="input-group">
+                                            <input type="hidden" id="id_sucursal" name="id_sucursal" required>
+                                            <input type="text" class="form-control form-control-sm" id="factura_compra_texto" 
+                                                   placeholder="Seleccionar FC..." readonly>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-primary btn-sm" id="btnBuscarFC" 
+                                                        data-toggle="modal" data-target="#modalBuscarFacturaCompra">
+                                                    <i class="fas fa-search"></i> Buscar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <!-- Paso 2: Verificación Física -->
+                                <div class="col-md-6">
+                                    <div class="p-3 bg-light border rounded paso-card" id="paso2Card">
+                                        <h6 style="font-size: 0.9rem;">
+                                            <span class="badge badge-info">2</span> Verificación Física
+                                        </h6>
+                                        <p class="small text-muted" style="font-size: 0.7rem;">
+                                            Comparar lo recibido físicamente vs lo facturado
+                                        </p>
+                                        <div class="custom-control custom-checkbox">
+                                            <input type="checkbox" class="custom-control-input" id="verificacionCompleta">
+                                            <label class="custom-control-label small" for="verificacionCompleta">
+                                                Verificación completa realizada
+                                            </label>
+                                        </div>
+                                        <div class="mt-2">
+                                            <span class="badge badge-secondary" id="estadoVerificacion">Pendiente</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <div id="formularioPrincipalNR" style="display: none;">
+                                
+                                <!-- Datos de la Remisión del Proveedor -->
+                                <h6 class="agrupador">Datos de la Nota de Remisión del Proveedor</h6>
+                                <div class="form-row">
+
+                                    <div class="form-group col-md-2">
+                                        <label for="selectTimbrado">N° Timbrado <span class="text-danger">*</span></label>
+                                     <select class="form-control form-control-sm select2" id="selectTimbrado" disabled>
+                                            <option selected>Esperando OC...</option>
+                                        </select>
+                                        <div class="mt-1">
+                                            <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
+                                        </div>
+                                    </div>
+
+
+                                    <div class="form-group col-md-2">
+                                        <label for="nroNotaRemision">N° Remisión Proveedor <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="nroNotaRemision" name="nro_nota_remision" 
+                                               placeholder="001-001-0001234" required>
+                                        <small class="text-muted">Número del documento del proveedor</small>
+                                    </div>
+                                    <div class="form-group col-md-2">
+                                        <label for="fechaEmisionNR">Fecha Remisión <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="fechaEmisionNR" name="fecha_emision" required>
+                                    </div>
+                                    <div class="form-group col-md-2">
+                                        <label for="fechaVerificacion">Fecha Verificación <span class="text-danger">*</span></label>
+                                        <input type="date" class="form-control" id="fechaVerificacion" name="fecha_verificacion" required>
+                                    </div>
+                                    <div class="form-group col-md-2">
+                                        <label for="responsableVerificacion">Responsable Verificación <span class="text-danger">*</span></label>
+                                        <input type="text" class="form-control" id="responsableVerificacion" 
+                                               placeholder="Nombre del verificador" required>
+                                    </div>
+                                    <div class="form-group col-md-2">
+                                        <label for="nroGuiaTransporte">N° Guía Transporte</label>
+                                        <input type="text" class="form-control" id="nroGuiaTransporte" 
+                                               placeholder="Guía del transportista">
+                                    </div>
+                                </div>
+
+                                <!-- Tabla de verificación -->
+                                <div class="card card-primary mt-3">
+                                    <div class="card-header">
+                                        <h3 class="card-title mb-0">
+                                            <i class="fas fa-check-double"></i> Verificación de Items
+                                            <small class="ml-2">
+                                                <span class="badge badge-light">Total Items: <span id="totalItems">0</span></span>
+                                                <span class="badge badge-success ml-1">Correctos: <span id="itemsCorrectos">0</span></span>
+                                                <span class="badge badge-warning ml-1">Con Diferencia: <span id="itemsDiferencia">0</span></span>
+                                            </small>
+                                        </h3>
+                                        <div class="card-tools">
+                                            <button type="button" class="btn btn-info btn-sm" id="btnRecalcular">
+                                                <i class="fas fa-calculator"></i> Recalcular Diferencias
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <table id="detalleNotaRemisionTable" class="table table-bordered table-striped table-sm w-100">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 3%">#</th>
+                                                    <th style="width: 8%">Código</th>
+                                                    <th style="width: 18%">Descripción</th>
+                                                    <th style="width: 5%">Unidad</th>
+                                                    <th style="width: 8%">Cant. Facturada</th>
+                                                    <th style="width: 8%">Stock Actual</th>
+                                                    <th style="width: 10%">Cant. Fisica Nota Remisión</th>
+                                                    <th style="width: 8%">Diferencia</th>
+                                                    <th style="width: 10%">Lote</th>
+                                                    <th style="width: 8%">Venc.</th>
+                                                    <th style="width: 14%">Observación</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody></tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                                                                
+                            </div>
+                        </div>
+
+                        <div class="card-footer text-center text-md-right">
+                            <div class="row">
+                                <div class="col-12 col-md-auto mb-2 mb-md-0">
+                                    <button type="button" class="btn btn-info btn-block btn-md-inline" id="btnConsultarRemisiones">
+                                        <i class="fas fa-search"></i> Consultar Verificaciones
+                                    </button>
+                                </div>
+                                <div class="col-12 col-md-auto mb-2 mb-md-0">
+                                    <button type="button" class="btn btn-primary btn-block btn-md-inline" id="btnGuardarVerificacion" disabled>
+                                        <i class="fas fa-save"></i> Guardar Verificación
+                                    </button>
+                                </div>
+                                <div class="col-12 col-md-auto">
+                                    <button type="button" id="btnLimpiarNR" class="btn btn-secondary btn-block btn-md-inline">
+                                        <i class="fas fa-broom"></i> Limpiar Todo
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal para buscar Factura de Compra -->
+    <div class="modal fade" id="modalBuscarFacturaCompra" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title">Seleccionar Factura de Compra para Verificar</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="alert alert-info">
+                        <i class="fas fa-info-circle"></i> 
+                        Facturas de compra ya registradas con stock actualizado
+                    </div>
+                    <table id="tablaFacturasCompra" class="table table-bordered table-striped w-100">
+                        <thead>
+                            <tr>
+                                <th>N° Factura</th>
+                                <th>Proveedor</th>
+                                <th>RUC</th>
+                                <th>Fecha Emisión</th>
+                                <th>Estado Verificación</th>
+                                <th>Total</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+    let detalleItems = [];
+    let facturaCompraActual = null;
+    
+    const URLS = {
+        getFacturasCompra: "{{ url_for('nota_remision_compra_rutas.get_fact_nota_remision') }}",
+        getFacturaCompraById: "{{ url_for('nota_remision_compra_rutas.get_factura_compra_detalle', id=0) }}",
+        getStockActual: "{{ url_for('nota_remision_compra_rutas.get_stock_actual_items') }}",
+        guardarVerificacion: "{{ url_for('nota_remision_compra_rutas.guardar_verificacion_remision') }}",
+        consultarVerificaciones: "{{ url_for('nota_remision_compra_rutas.consultar_verificaciones') }}",
+        getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
+    };
+
+    // Inicializar DataTable
+    const tablaFC = $('#tablaFacturasCompra').DataTable({
+        ajax: {
+            url: URLS.getFacturasCompra,
+            dataSrc: 'data'
+        },
+        columns: [
+            { data: 'nro_factura' },
+            { data: 'razon_social_proveedor' },
+            { data: 'ruc_proveedor' },
+            { 
+                data: 'fecha_emision',
+                render: function(data) {
+                    return formatearFecha(data);
+                }
+            },
+            { 
+                data: 'estado_verificacion',
+                render: function(data) {
+                    const badges = {
+                        'Sin verificar': 'secondary',
+                        'Verificado': 'success',
+                        'Con discrepancias': 'warning'
+                    };
+                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data || 'Sin verificar'}</span>`;
+                }
+            },
+            { 
+                data: 'total',
+                render: function(data) {
+                    return formatearMoneda(data);
+                }
+            },
+            {
+                data: null,
+                render: function(data) {
+                    return `<button class="btn btn-sm btn-primary seleccionarFacturaCompra" 
+                            data-id="${data.id_factura_compra}">
+                            <i class="fas fa-check"></i> Seleccionar
+                        </button>`;
+                }
+            }
+        ],
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
+        }
+    });
+
+    // Formato de nota de remisión
+    $('#nroNotaRemision').on('input', function() {
+        let valor = $(this).val().replace(/[^0-9]/g, '');
+        valor = valor.substring(0, 13);
+        
+        let formateado = '';
+        if (valor.length >= 3) {
+            formateado += valor.substring(0, 3);
+        } else {
+            formateado += valor;
+        }
+        
+        if (valor.length > 3) {
+            formateado += '-' + valor.substring(3, 6);
+        }
+        
+        if (valor.length > 6) {
+            formateado += '-' + valor.substring(6, 13);
+        }
+        
+        $(this).val(formateado);
+    });
+
+    // Seleccionar factura de compra
+    $('#tablaFacturasCompra tbody').on('click', '.seleccionarFacturaCompra', function() {
+        const idFC = $(this).data('id');
+        const url_ruta = URLS.getFacturaCompraById.replace(/0$/, idFC);
+        
+        $.ajax({
+            url: url_ruta,
+            type: 'GET',
+            success: function(response) {
+                console.log(response);
+                if (!response || !response.data) {
+                    Swal.fire('Error', 'No se encontraron datos de la factura', 'error');
+                    return;
+                }
+                
+                $('#modalBuscarFacturaCompra').modal('hide');
+                facturaCompraActual = response.data;
+                console.log(facturaCompraActual);
+                
+                // Actualizar información
+                $('#id_factura_compra').val(facturaCompraActual.cabecera.id_factura);
+                $('#id_proveedor').val(facturaCompraActual.cabecera.id_proveedor);
+                $('#id_sucursal').val(facturaCompraActual.cabecera.id_sucursal);
+                
+                $('#factura_compra_texto').val(facturaCompraActual.cabecera.nro_factura);
+                $('#numeroFC').text(facturaCompraActual.cabecera.nro_factura);
+                $('#proveedorFC').text(facturaCompraActual.cabecera.proveedor_razon_social);
+                $('#rucFC').text(facturaCompraActual.cabecera.proveedor_ruc);
+                $('#fechaFC').text(formatearFecha(facturaCompraActual.cabecera.fecha_emision));
+                
+                $('#infoFCSeleccionada').fadeIn();
+                $('#formularioPrincipalNR').fadeIn();
+                
+                // Marcar pasos como activos
+                $('#paso1Card').addClass('completado');
+                $('#paso2Card').addClass('activo');
+                
+                // Fecha de verificación = hoy
+                $('#fechaVerificacion').val(new Date().toISOString().split('T')[0]);
+                
+                // Cargar items para verificación
+                cargarItemsParaVerificacion(facturaCompraActual.items);
+                cargarTimbradosProveedor(facturaCompraActual.cabecera.id_proveedor);
+                validarFormulario();
+            },
+            error: function(xhr) {
+                Swal.fire('Error', 'No se pudo cargar la factura', 'error');
+            }
+        });
+    });
+
+    // Cargar items para verificación
+    function cargarItemsParaVerificacion(items) {
+        detalleItems = items.map((item, index) => ({
+            ...item,
+            cantidad_fisica: item.cantidad, // Inicialmente igual a la facturada
+            stock_actual: item.stock_actual || 0,
+            diferencia: 0,
+            observacion: ''
+        }));
+        
+        actualizarTablaVerificacion();
+        actualizarContadores();
+    }
+
+    // Actualizar tabla de verificación
+    function actualizarTablaVerificacion() {
+        const tbody = $('#detalleNotaRemisionTable tbody');
+        tbody.empty();
+        
+        detalleItems.forEach((item, index) => {
+            const diferencia = item.cantidad_fisica - item.cantidad;
+            const claseDiferencia = diferencia === 0 ? '' : (diferencia < 0 ? 'item-con-diferencia' : 'item-con-diferencia');
+            const textoDiferencia = diferencia === 0 ? 
+                '<span class="text-success">OK</span>' : 
+                `<span class="${diferencia < 0 ? 'diferencia-negativa' : 'diferencia-positiva'}">${diferencia > 0 ? '+' : ''}${diferencia}</span>`;
+            
+            const row = `
+                <tr class="${claseDiferencia}">
+                    <td>${index + 1}</td>
+                    <td>${item.codigo_item}</td>
+                    <td>${item.descripcion}</td>
+                    <td class="text-center">${item.unidad}</td>
+                    <td class="text-right">${item.cantidad}</td>
+                    <td class="text-right">${item.stock_actual}</td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm cantidad-fisica" 
+                               data-index="${index}" value="${item.cantidad_fisica}" 
+                               min="0">
+                    </td>
+                    <td class="text-center diferencia-col" data-index="${index}">${textoDiferencia}</td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm lote-input" 
+                               data-index="${index}" value="${item.lote || ''}" 
+                               placeholder="Lote">
+                    </td>
+                    <td>
+                        <input type="date" class="form-control form-control-sm fecha-venc" 
+                               data-index="${index}" value="${item.fecha_vencimiento || ''}">
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm observacion-item" 
+                               data-index="${index}" value="${item.observacion || ''}" 
+                               placeholder="Observación">
+                    </td>
+                </tr>
+            `;
+            tbody.append(row);
+        });
+    }
+
+    // Actualizar cantidad física
+    $(document).on('input', '.cantidad-fisica', function() {
+        const index = $(this).data('index');
+        const cantidadFisica = parseFloat($(this).val()) || 0;
+        const item = detalleItems[index];
+        
+        item.cantidad_fisica = cantidadFisica;
+        item.diferencia = cantidadFisica - item.cantidad;
+        
+        // Actualizar celda de diferencia
+        const $fila = $(this).closest('tr');
+        const diferencia = item.diferencia;
+        
+        if (diferencia === 0) {
+            $fila.removeClass('item-con-diferencia');
+            $fila.find('.diferencia-col').html('<span class="text-success">OK</span>');
+        } else {
+            $fila.addClass('item-con-diferencia');
+            const clase = diferencia < 0 ? 'diferencia-negativa' : 'diferencia-positiva';
+            $fila.find('.diferencia-col').html(`<span class="${clase}">${diferencia > 0 ? '+' : ''}${diferencia}</span>`);
+        }
+        
+        actualizarContadores();
+    });
+
+    // Actualizar observación
+    $(document).on('input', '.observacion-item', function() {
+        const index = $(this).data('index');
+        detalleItems[index].observacion = $(this).val();
+    });
+
+    // Actualizar lote
+    $(document).on('input', '.lote-input', function() {
+        const index = $(this).data('index');
+        detalleItems[index].lote = $(this).val();
+    });
+
+    // Actualizar fecha vencimiento
+    $(document).on('input', '.fecha-venc', function() {
+        const index = $(this).data('index');
+        detalleItems[index].fecha_vencimiento = $(this).val();
+    });
+
+    // Checkbox de verificación completa
+    $('#verificacionCompleta').change(function() {
+        if ($(this).is(':checked')) {
+            $('#estadoVerificacion').text('Completada').removeClass('badge-secondary').addClass('badge-success');
+            $('#paso2Card').addClass('completado');
+        } else {
+            $('#estadoVerificacion').text('Pendiente').removeClass('badge-success').addClass('badge-secondary');
+            $('#paso2Card').removeClass('completado');
+        }
+        validarFormulario();
+    });
+
+    // Recalcular diferencias
+    $('#btnRecalcular').click(function() {
+        actualizarContadores();
+        Swal.fire({
+            icon: 'info',
+            title: 'Recalculado',
+            text: 'Las diferencias han sido recalculadas',
+            timer: 1500,
+            showConfirmButton: false
+        });
+    });
+
+    // Actualizar contadores
+    function actualizarContadores() {
+        const totalItems = detalleItems.length;
+        const itemsCorrectos = detalleItems.filter(i => i.diferencia === 0).length;
+        const itemsDiferencia = detalleItems.filter(i => i.diferencia !== 0).length;
+        
+        $('#totalItems').text(totalItems);
+        $('#itemsCorrectos').text(itemsCorrectos);
+        $('#itemsDiferencia').text(itemsDiferencia);
+        
+        if (itemsDiferencia > 0) {
+            $('#itemsDiferencia').parent().removeClass('badge-success').addClass('badge-warning');
+        } else {
+            $('#itemsDiferencia').parent().removeClass('badge-warning').addClass('badge-success');
+        }
+    }
+
+    // Validar formulario
+    function validarFormulario() {
+        const fcSeleccionada = $('#id_factura_compra').val();
+        const nroRemision = $('#nroNotaRemision').val();
+        const fechaEmision = $('#fechaEmisionNR').val();
+        const fechaVerificacion = $('#fechaVerificacion').val();
+        const responsable = $('#responsableVerificacion').val();
+        const verificacionCompleta = $('#verificacionCompleta').is(':checked');
+        // validar timbrado
+        const timbradoSeleccionado = $('#selectTimbrado').val();
+
+        const formularioValido = fcSeleccionada && nroRemision && fechaEmision && 
+                                 fechaVerificacion && responsable && verificacionCompleta && timbradoSeleccionado;
+        console.log({
+                fcSeleccionada,
+                nroRemision,
+                fechaEmision,
+                fechaVerificacion,
+                responsable,
+                verificacionCompleta
+            });                         
+        
+        $('#btnGuardarVerificacion').prop('disabled', !formularioValido);
+    }
+
+    // Guardar verificación
+    $('#btnGuardarVerificacion').click(function() {
+        guardarVerificacion();
+    });
+
+    function cargarTimbradosProveedor(idProveedor) {
+        const url_timbrado = URLS.getTimbrado.replace(/0$/, idProveedor);
+
+        $.ajax({
+            url: url_timbrado,
+            type: 'GET',
+            success: function(response) {
+                const select = $('#selectTimbrado');
+                select.empty();
+                select.prop('disabled', false);
+                
+                if (response.data.length === 0) {
+                    select.append('<option selected disabled>Sin timbrados activos</option>');
+                    $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
+                } else {
+                    select.append('<option selected disabled>Seleccione timbrado...</option>');
+                    response.data.forEach(timbrado => {
+                        const fechaVenc = new Date(timbrado.fecha_vencimiento);
+                        const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
+                        select.append(`
+                            <option value="${timbrado.id_timbrado}">
+                                ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
+                            </option>
+                        `);
+                    });
+                    $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
+                }
+            }
+        });
+    }
+
+    // Función para guardar verificación
+    function guardarVerificacion() {
+        const id_timbra = $('#selectTimbrado').val();
+
+        const datosVerificacion = {
+            id_factura_compra: parseInt($('#id_factura_compra').val() || 0),
+            id_proveedor: parseInt($('#id_proveedor').val() || 0),
+            nro_remision_proveedor: $('#nroNotaRemision').val(),
+            fecha_remision: $('#fechaEmisionNR').val(),
+            fecha_verificacion: $('#fechaVerificacion').val(),
+            responsable_verificacion: $('#responsableVerificacion').val(),
+            nro_guia_transporte: $('#nroGuiaTransporte').val() || null,
+            observacion_general: null,
+            timbrado_id: parseInt(id_timbra || 0),
+            items: detalleItems.map(item => ({
+                codigo_item: item.codigo_item,
+                cantidad_facturada: item.cantidad,
+                cantidad_fisica: item.cantidad_fisica,
+                diferencia: item.diferencia,
+                stock_actual: item.stock_actual,
+                lote: item.lote || null,
+                fecha_vencimiento: item.fecha_vencimiento || null,
+                observacion: item.observacion || null
+            }))
+        };
+
+        
+        $.ajax({
+            url: URLS.guardarVerificacion,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(datosVerificacion),
+            beforeSend: function() {
+                Swal.fire({
+                    title: 'Procesando...',
+                    text: 'Guardando verificación...',
+                    allowOutsideClick: false,
+                    didOpen: () => {
+                        Swal.showLoading();
+                    }
+                });
+            },
+            success: function(response) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Éxito',
+                    text: 'Verificación guardada correctamente',
+                    showConfirmButton: true
+                }).then(() => {
+                    limpiarFormulario();
+                });
+            },
+            error: function(xhr) {
+                const mensaje = xhr.responseJSON?.message || 'Error al procesar la verificación';
+                Swal.fire('Error', mensaje, 'error');
+            }
+        });
+    }
+
+    // Generar reporte
+
+
+    // Consultar verificaciones anteriores
+    $('#btnConsultarRemisiones').click(function() {
+        window.location.href = URLS.consultarVerificaciones;
+    });
+
+    // Cambiar factura de compra
+    window.cambiarFacturaCompra = function() {
+        Swal.fire({
+            title: '¿Cambiar factura de compra?',
+            text: 'Se perderán los datos de verificación ingresados',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, cambiar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                limpiarFormulario();
+                $('#modalBuscarFacturaCompra').modal('show');
+            }
+        });
+    };
+
+    // Limpiar formulario
+    function limpiarFormulario() {
+        $('#formNotaRemision')[0].reset();
+        $('#id_factura_compra').val('');
+        $('#factura_compra_texto').val('');
+        $('#infoFCSeleccionada').hide();
+        $('#formularioPrincipalNR').hide();
+        
+        detalleItems = [];
+        
+        $('.paso-card').removeClass('activo completado');
+        $('#estadoVerificacion').text('Pendiente').removeClass('badge-success').addClass('badge-secondary');
+        
+        $('#btnGuardarVerificacion').prop('disabled', true);
+    }
+
+    // Botón limpiar todo
+    $('#btnLimpiarNR').click(function() {
+        Swal.fire({
+            title: '¿Limpiar formulario?',
+            text: 'Se perderán todos los datos ingresados',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, limpiar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                limpiarFormulario();
+            }
+        });
+    });
+
+    // Funciones auxiliares
+    function formatearMoneda(valor) {
+        return new Intl.NumberFormat('es-PY', {
+            style: 'currency',
+            currency: 'PYG',
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        }).format(valor);
+    }
+
+    function formatearFecha(fecha) {
+        return new Date(fecha).toLocaleDateString('es-PY');
+    }
+
+    // Validar en tiempo real
+    $('#nroNotaRemision, #fechaEmisionNR, #fechaVerificacion, #responsableVerificacion').on('change keyup', function() {
+        validarFormulario();
+    });
+
+    // Inicializar Select2
+    $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+    });
+});
+</script>
+{% endblock %}
