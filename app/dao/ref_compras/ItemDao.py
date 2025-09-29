@@ -20,7 +20,11 @@ class ItemDao:
             e.descripcion  AS estado,
             i.observaciones,
             i.fecha_alta,
-            um.abreviatura as uni_abre
+            um.abreviatura as uni_abre,
+            i.requiere_lote,
+            i.id_impuesto,
+            imp.divisor_incluido,
+            imp.factor_aplicacion
             FROM public.items AS i
             INNER JOIN public.tipo_insumo ti ON i.id_tipo_insumo = ti.id
             INNER JOIN public.unidad_medida um ON i.id_unidad_medida = um.id

@@ -38,7 +38,7 @@ def index_pedidos_proveedor():
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_pedido = PedidoInterno.getPedidoInternos()
         lista_sucursales = sucursalDao.get_all_sucursales()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','generado','anular','aprobado'] ]
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','generado','anular','aprobado','utilizado'] ]
         lista_items = itemDao.getItems()
         if lista_sucursales:
             for item in lista_sucursales:
@@ -294,6 +294,9 @@ def registrar_pedido():
             if errores:
                 return jsonify({'error': 'Errores en el detalle del pedido', 'detalles': errores}), 400
             
+            if id_estado == "8":
+                return jsonify({'error': 'No se puede editar un pedido en estado "Utilizado"'}), 400
+        
 
             if not force:
        

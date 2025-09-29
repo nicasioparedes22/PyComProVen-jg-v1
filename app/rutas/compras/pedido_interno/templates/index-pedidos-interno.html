@@ -55,10 +55,14 @@
                     <select class="form-control select2bs4" id="estado" name="estado" required>
                       <option value="">Seleccione...</option>
                       {% for e in estados %}
-                        <option value="{{ e.id_estado }}"
-                                {% if solicitud and solicitud.id_estado == e.id_estado %}selected{% endif %}>
+                      <option value="{{ e.id_estado }}"
+                          {% if modo == "alta" and e.id_estado == 5 %}
+                              selected
+                          {% elif modo != "alta" and solicitud and solicitud.id_estado == e.id_estado %}
+                              selected
+                          {% endif %}>
                           {{ e.estado }}
-                        </option>
+                      </option>
                       {% endfor %}
                     </select>
                   </div>
@@ -248,7 +252,6 @@
               {data: 'funcionario_registro' },
               {data: 'estado' },
               {data: 'observacion_saldo'},
-              { data: 'estado' },
               {
                 data: null,
                 orderable: false,
@@ -479,6 +482,7 @@
                       filasValidas++;
                   }
               });
+        
 
               if (filasValidas === 0) {
                   errores.push("Debe agregar al menos un insumo con cantidad válida en el detalle.");
@@ -564,7 +568,7 @@
           .then(async response => {
               if (!response.ok) {
                   const errData = await response.json();
-                  mostrarFlash(errData.error || errData.msg || 'Error en el servidor', 'danger');
+                  mostrarFlash(errData.detalle || errData.msg || 'Error en el servidor', 'danger');
                   throw new Error();
               }
               return response.json();
@@ -634,6 +638,8 @@
             // Opcional: deshabilitar botones tras aprobar
             $('#btnAprobar, #btnAnular, #Guardar').prop('disabled', true);
             // Refrescar tabla
+             $('#btnLimpiar').click();
+
             tablaSolicitudes.ajax.reload(null, false);
           })
           .catch(() => {});
@@ -668,6 +674,8 @@
             // Opcional: deshabilitar botones tras aprobar
             $('#btnAprobar, #btnAnular, #Guardar').prop('disabled', true);
             // Refrescar tabla
+                          $('#btnLimpiar').click();
+
             tablaSolicitudes.ajax.reload(null, false);
           })
           .catch(() => {});

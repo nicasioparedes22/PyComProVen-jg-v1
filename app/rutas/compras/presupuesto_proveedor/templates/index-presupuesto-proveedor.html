@@ -99,10 +99,18 @@
                   class="form-control select2">
                   <option value="">Seleccione...</option>
                   {% for e in estados %}
-                    <option value="{{ e.id_estado }}" >
-                      {{ e.estado }}
-                    </option>
+                      <option value="{{ e.id_estado }}"
+                          {% if modo == "alta_pedido_proveedor" and e.id_estado == 9 %}
+                              selected
+                          {% elif modo != "alta_pedido_proveedor" and solicitud and solicitud.id_estado == e.id_estado %}
+                              selected
+                          {% endif %}>
+                          {{ e.estado }}
+                      </option>
                   {% endfor %}
+
+                    
+
                 </select>
                <input type="hidden"
                                 class="form-control"
@@ -1042,42 +1050,42 @@ $(document).ready(function() {
         });
         
         function limpiarFormularioCompleto() {
-                // 1. Resetea los campos del formulario (inputs, textareas, dates)
-                $('#formCotizacionProveedor')[0].reset();
+                    // 1. Resetea los campos del formulario (inputs, textareas, dates)
+                    $('#formCotizacionProveedor')[0].reset();
 
-                // 2. Limpia el selector de Estado (Select2)
-                $('#estado_id').val(null).trigger('change');
+                    // 2. Limpia el selector de Estado (Select2)
+                    $('#estado_id').val(null).trigger('change');
 
-                // 3. Vacía la tabla de detalles de la cotización
-                $('#detalleCotizacionTable tbody').empty();
+                    // 3. Vacía la tabla de detalles de la cotización
+                    $('#detalleCotizacionTable tbody').empty();
 
-                // 4. Elimina el panel de resumen de totales
-                $('#resumen-totales').remove();
+                    // 4. Elimina el panel de resumen de totales
+                    $('#resumen-totales').remove();
 
-                // 5. Limpia campos ocultos y de solo lectura que no se resetean automáticamente
-                $('#pedido_presupuesto_id').val('');
-                $('#nro_presupuesto').val('0');
-                $('#pedido_compra_id').val('');
-                $('#id_proveedor').val('');
-                $('#id_solicitud').val('');
+                    // 5. Limpia campos ocultos y de solo lectura que no se resetean automáticamente
+                    $('#pedido_presupuesto_id').val('');
+                    $('#nro_presupuesto').val('0');
+                    $('#pedido_compra_id').val('');
+                    $('#id_proveedor').val('');
+                    $('#id_solicitud').val('');
 
-                // 6. Rehabilita todos los campos y botones que pudieran estar inactivos
-                $('#nro_presupuesto').next('.input-group-append').find('button').prop('disabled', false);
-                $('#pedido_compra_texto').next('.input-group-append').find('button').prop('disabled', false);
-                $('#estado_id').prop('disabled', false).trigger('change');
+                    // 6. Rehabilita todos los campos y botones que pudieran estar inactivos
+                    $('#nro_presupuesto').next('.input-group-append').find('button').prop('disabled', false);
+                    $('#pedido_compra_texto').next('.input-group-append').find('button').prop('disabled', false);
+                    $('#estado_id').prop('disabled', false).trigger('change');
 
-                // 7. Restablece los botones de acción a su estado inicial (inactivos)
-                $('#btnAprobar').prop('disabled', true);
-                $('#btnAnular').prop('disabled', true);
+                    // 7. Restablece los botones de acción a su estado inicial (inactivos)
+                    $('#btnAprobar').prop('disabled', true);
+                    $('#btnAnular').prop('disabled', true);
 
-                // 8. Asegura que el botón principal vuelva a ser "Guardar"
-                const btnGuardar = $('#btnGuardar');
-                btnGuardar.attr('name', 'alta');
-                btnGuardar.html('<i class="fas fa-save"></i> Guardar'); // Usar .html() para el ícono
-                btnGuardar.removeClass('btn-primary').addClass('btn-success');
-                
-                console.log('Formulario limpiado y restablecido.');
-}
+                    // 8. Asegura que el botón principal vuelva a ser "Guardar"
+                    const btnGuardar = $('#btnGuardar');
+                    btnGuardar.attr('name', 'alta');
+                    btnGuardar.html('<i class="fas fa-save"></i> Guardar'); // Usar .html() para el ícono
+                    btnGuardar.removeClass('btn-primary').addClass('btn-success');
+                    
+                    console.log('Formulario limpiado y restablecido.');
+    }
 
     $('#formCotizacionProveedor').on('submit', function(e) {
             e.preventDefault();
@@ -1143,6 +1151,39 @@ $(document).ready(function() {
                 const estadoText = $('#estado_id option:selected').text().trim();
                 if (estadoText !== 'Creado') {
                     mostrarFlash('El estado debe ser "Creado" para crear una nueva cotización.', 'danger');
+                    return;
+                }
+            }
+            // validar fechas de vigencia y vencimiento y pedido
+          // Validar fechas de vigencia, vencimiento y pedido
+            const fechaVigencia = $('#fecha_vigencia').val();
+            const fechaVencimiento = $('#fecha_vencimiento').val();
+            const fechaPedido = $('#fecha_pedido').val();
+
+            // 1. Convertir todas las fechas a objetos Date para poder compararlas
+            // Se usa || null para que la conversión a new Date() sea segura si el campo está vacío.
+            const dateVigencia = fechaVigencia ? new Date(fechaVigencia) : null;
+            const dateVencimiento = fechaVencimiento ? new Date(fechaVencimiento) : null;
+            const datePedido = fechaPedido ? new Date(fechaPedido) : null;
+
+
+            // 2. VALIDACIÓN 1: Vigencia no puede ser posterior a Vencimiento
+            if (dateVigencia && dateVencimiento) {
+                if (dateVigencia > dateVencimiento) {
+                    mostrarFlash('La Fecha de Vigencia no puede ser posterior a la Fecha de Vencimiento.', 'danger');
+                    return;
+                }
+            }
+
+
+            // 3. VALIDACIÓN 2: Pedido debe estar entre Vigencia y Vencimiento
+            if (datePedido && dateVigencia && dateVencimiento) {
+                // La fecha de pedido debe ser:
+                // a) Mayor o igual (>=) a la Fecha de Vigencia, Y
+                // b) Menor o igual (<=) a la Fecha de Vencimiento.
+                
+                if (datePedido < dateVigencia || datePedido > dateVencimiento) {
+                    mostrarFlash('La Fecha de Pedido debe estar entre la Fecha de Vigencia y la Fecha de Vencimiento.', 'danger');
                     return;
                 }
             }

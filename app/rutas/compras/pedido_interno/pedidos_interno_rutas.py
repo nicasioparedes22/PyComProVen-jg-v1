@@ -32,7 +32,7 @@ def index_pedidos_interno():
     try:
         listar_funcio = funcDao.getFuncionarios()
         lista_estados_sin_filtro = estadoDao.getEstado()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in [ 'pendiente']]
+        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in [ 'pendiente','utilizado','aprobado','anular']]
         lista_items = itemDao.getItems()
         if lista_items:
             for item in lista_items:
@@ -200,7 +200,7 @@ def save_pedido_interno():
             id_solicitud = data.get("id_solicitud", 0)
             nroSolcitud = data.get("nroSolicitud", "")
             id_funcionario =data.get("id_funcionario")
-            id_estado      = data.get("id_estado")
+            id_estado      = data.get("id_estado",0)
             fechaEntrega   = data.get("fechaEntrega")
             id_usuario     = data.get("id_usuario")
             detalle        = data.get("detalle", [])
@@ -208,12 +208,17 @@ def save_pedido_interno():
             errores = []
             if not id_funcionario:
                 errores.append("Falta seleccionar funcionario")
-            if not id_estado:
+            if not id_estado :
                 errores.append("Falta seleccionar estado")
+
             if not fechaEntrega:
                 errores.append("Falta Fecha Entrega")
             if not detalle or not isinstance(detalle, list) or len(detalle) == 0:
                 errores.append("Falta detalle o esta vacio")
+
+            if id_estado != "5":
+                errores.append("El estado debe ser Pendiente")
+
             
             for i, item in enumerate(detalle):
                 if not item.get("id_insumo"):

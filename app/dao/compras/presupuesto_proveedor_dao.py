@@ -201,7 +201,6 @@ class PresupuestoProveedorDAO:
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
         """
-        print(f" id solicitud {id_solicitud_original}")
         try:
             tipo_doc = "NRO_PRESU"
             
@@ -227,6 +226,15 @@ class PresupuestoProveedorDAO:
             if not detalle:
                 raise ValueError("El detalle de la cotización está vacío.")
             
+            # 3.1) validar que la fecha de pedido no sea menor de la fecha de emision del presupuesto y la fecha de vencimiento no sea menor a la fecha de vigencia
+            if fecha_entrega < fecha_vigencia:
+                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia.")
+            if fecha_vencimiento < fecha_vigencia:
+                raise ValueError("La fecha de vencimiento no puede ser menor a la fecha de vigencia.")
+            if fecha_entrega < fecha_vencimiento or fecha_vigencia > fecha_entrega:
+                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vencimiento ni mayor a la fecha de vigencia.")
+            
+
             # 4) Insertar cabecera
             cur.execute(sql_insert_cab, (
                 pedido_compra_id,
@@ -702,6 +710,14 @@ class PresupuestoProveedorDAO:
             
             if not detalle:
                 raise ValueError("El detalle de la cotización no puede quedar vacío.")
+                # Paso 2: Validar las fechas
+            if fecha_entrega < fecha_vigencia:
+                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia.")
+            if fecha_vencimiento < fecha_vigencia:
+                raise ValueError("La fecha de vencimiento no puede ser menor a la fecha de vigencia.")
+            if fecha_entrega < fecha_vencimiento or fecha_vigencia > fecha_entrega:
+                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vencimiento ni mayor a la fecha de vigencia.")
+            
 
 
                 # Paso 3: Actualizar la cabecera del documento
@@ -722,6 +738,7 @@ class PresupuestoProveedorDAO:
             
             # 5) Insertar detalle
             for item in detalle:
+
                 cur.execute(sql_insert_det, (
                     pedido_presupuesto_id,
                     item['codigo_item'],

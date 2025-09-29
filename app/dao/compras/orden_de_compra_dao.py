@@ -157,6 +157,10 @@ class OrdenDeCompraDAO:
             id_estado_vigente = 13 # Suponiendo que 13 es el ID para "Vigente"
             # observacion se envia vacio por ahora
             observacion = ''
+            # validar fecha emision no sea menor a la fecha  de entrega
+            if from_iso_date(data.get('fecha_emision')) > from_iso_date(data.get('fecha_entrega')):
+                return {'success': False, 'msg': 'La fecha de emisión no puede ser menor a la fecha de entrega.'}
+            
             cur.execute(query, (
                 nro_actual,
                 id_tipo_documento,

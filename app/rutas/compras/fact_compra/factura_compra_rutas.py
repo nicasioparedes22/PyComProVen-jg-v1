@@ -5,6 +5,8 @@ from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option,redondear_guaranies
 from app.dao.compras.factura_compra_dao import FacturaCompraDAO
 from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
+from app.dao.ref_compras.ItemDao import ItemDao
+from decimal import Decimal
 
 factura_compra_blueprint = Blueprint('factura_compra', __name__, template_folder='templates')
 
@@ -15,10 +17,40 @@ def index_factura_compra():
     estadoDao = EstadoDao()
     modo = "alta_factura_compra"
     page_title = "Gestionar Facturas de Compra"
+    itemDao = ItemDao()
+    diccionario_item = []
 
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['Aprobado','Anulado'] ]
+        lista_items = itemDao.getItems()
+        if lista_items:
+            for item in lista_items:
+                diccionario_item.append({
+                    'codigo_item': item[0],
+                    'descripcion': item[1],
+                    'costo': float(item[2]) if item[2] else 0,  # Convertir Decimal a float
+                    'codigo_de_barras': item[3],
+                    'stock_minimo': float(item[4]) if item[4] else 0,
+                    'stock_maximo': float(item[5]) if item[5] else 0,
+                    'fecha_vecimiento': str(item[6]) if item[6] else None,  # Convertir date a string
+                    'tipo_insumo': item[7],
+                    'unidad_medida': item[8],
+                    'impuesto_descripcion': item[9],
+                    'impuesto_porcentaje': float(item[10]) if item[10] else 0,
+                    'categoria': item[11],
+                    'marca': item[12],
+                    'estado': item[13],
+                    'observaciones': item[14],
+                    'fecha_alta': str(item[15]) if item[15] else None,  # Convertir date a string
+                    'uni_abre': item[16],
+                    'requiere_lote': bool(item[17]) if item[17] else False,
+                    'id_impuesto': item[18],
+                    'divisor_incluido': float(item[19]) if item[19] else None,
+                    'factor_aplicacion': float(item[20]) if item[20] else None
+                })
+
+
         if lista_estados:
                for item in lista_estados:
                    dicc_estados.append({
@@ -30,14 +62,16 @@ def index_factura_compra():
                                 segment = segment,
                                 estados = dicc_estados,
                                 modo = modo,
+                                items_disponibles=diccionario_item,  # Pasar directamente
                                 page_title = page_title,
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")
         return render_template('index-factura-compra.html',
-                           segment = segment,
-                           estados = dicc_estados,
-                           modo = modo,
+                            segment = segment,
+                            estados = dicc_estados,
+                            modo = modo,
+                            items_disponibles=diccionario_item,  # Pasar directamente
                             page_title = page_title
                         )
 @factura_compra_blueprint.route('get-timbrado-by-prove/<int:id>', methods=['GET'])

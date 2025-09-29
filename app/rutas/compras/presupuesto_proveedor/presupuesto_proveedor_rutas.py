@@ -100,7 +100,7 @@ def registrar_cotizacion():
             accion = datos.get('accion')
             username_creado = session.get('username')
             id_usuario = session.get('id_usuario', 0)
-    
+       
             if not accion:
                 return jsonify({ 'error': 'Falta la acción' }), 400
             if accion == "alta":
@@ -115,6 +115,7 @@ def registrar_cotizacion():
                 observacion = datos.get('observacion', '')
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
+
 
 
                 pedido_presu = pedido_proveedor_dao.registrar_cotizacion(
@@ -149,6 +150,7 @@ def registrar_cotizacion():
                 observacion = datos.get('observacion', '')
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
+
                 pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
                     pedido_presupuesto_id,
                     nro_presupuesto,
