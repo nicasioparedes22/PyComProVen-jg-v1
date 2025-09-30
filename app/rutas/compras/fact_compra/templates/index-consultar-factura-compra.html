@@ -273,7 +273,6 @@
     </div>
 </section>
 {% endblock %}
-
 {% block javascripts %}
 {{ super() }}
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
@@ -281,387 +280,400 @@
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
 <script>
-$(document).ready(function() {
-    
-    const URLS = {
-        getFacturas: "{{ url_for('factura_compra.get_facturas_registradas') }}",
-        validarAnulacion: "{{ url_for('factura_compra.validar_anulacion_factura', factura_id=0) }}",
-        anularFactura: "{{ url_for('factura_compra.anular_factura', factura_id=0) }}",
-        getProveedores: "{{ url_for('factura_compra.get_proveedores_con_facturas') }}",
-        verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}"
-    };
+    // Variables globales
+    let tablaFacturas; 
 
-    // Inicializar DataTable con filtros
-    const tablaFacturas = $('#tablaFacturasConsulta').DataTable({
-        ajax: {
-            url: URLS.getFacturas,
-            data: function(d) {
-                // Agregar parámetros de filtros
-                d.proveedor_id = $('#filtroProveedor').val();
-                d.estado = $('#filtroEstado').val();
-                d.fecha_desde = $('#filtroFechaDesde').val();
-                d.fecha_hasta = $('#filtroFechaHasta').val();
-            },
-            dataSrc: 'data'
-        },
-        columns: [
-            { data: 'nro_factura' },
-            { 
-                data: null,
-                render: function(data, type, row) {
-                    return `${row.ruc_proveedor} - ${row.razon_social_proveedor}`;
+    $(document).ready(function() {
+        const URLS = {
+            getFacturas: "{{ url_for('factura_compra.get_facturas_registradas') }}",
+            validarAnulacion: "{{ url_for('factura_compra.validar_anulacion_factura', factura_id=0) }}",
+            anularFactura: "{{ url_for('factura_compra.anular_factura', factura_id=0) }}",
+            getProveedores: "{{ url_for('factura_compra.get_proveedores_con_facturas') }}",
+            verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}"
+        };
+
+        // Función para inicializar DataTable
+        function inicializarDataTable() {
+            // Destruir cualquier instancia existente
+             if ($.fn.DataTable.isDataTable('#tablaFacturasConsulta')) {
+                    $('#tablaFacturasConsulta').DataTable().clear().destroy();
+                    $('#tablaFacturasConsulta').empty(); // Limpiar el contenido HTML
                 }
-            },
-            { 
-                data: 'fecha_emision',
-                render: function(data) {
-                    return formatearFecha(data);
-                }
-            },
-            { 
-                data: 'fecha_recepcion',
-                render: function(data) {
-                    return data ? formatearFecha(data) : '-';
-                }
-            },
-            { 
-                data: 'total',
-                render: function(data) {
-                    return formatearMoneda(data);
-                }
-            },
-            { 
-                data: 'estado_factura',
-                render: function(data) {
-                    const badgeClass = data === 'ANULADA' ? 'badge-anulada' : 'badge-vigente';
-                    return `<span class="badge ${badgeClass}">${data}</span>`;
-                }
-            },
-            { 
-                data: 'monto_pagado',
-                render: function(data, type, row) {
-                    const sinPagos = parseFloat(data) === 0;
-                    const badgeClass = sinPagos ? 'badge-sin-pagos' : 'badge-con-pagos';
-                    const texto = sinPagos ? 'SIN PAGOS' : 'CON PAGOS';
-                    return `<span class="badge ${badgeClass}">${texto}</span>`;
-                }
-            },
-            { 
-                data: 'monto_pagado',
-                render: function(data) {
-                    return formatearMoneda(data);
-                }
-            },
-            { 
-                data: 'saldo_pendiente',
-                render: function(data) {
-                    return formatearMoneda(data);
-                }
-            },
-            {
-                data: null,
-                render: function(data, type, row) {
-                    let botones = '';
-                    
-                    // Botón Ver siempre disponible
-                    botones += `<button class="btn btn-sm btn-info mr-1 ver-factura" 
-                                       data-id="${row.id}" title="Ver detalle">
-                                    <i class="fas fa-eye"></i>
-                               </button>`;
-                    
-                    // Botón Anular solo si está vigente
-                    if (row.estado_factura === 'VIGENTE') {
-                        botones += `<button class="btn btn-sm btn-danger anular-factura" 
-                                           data-id="${row.id}"
-                                           data-nro-factura="${row.nro_factura}"
-                                           data-proveedor="${row.razon_social_proveedor}"
-                                           data-total="${row.total}"
-                                           data-monto-pagado="${row.monto_pagado}"
-                                           data-saldo-pendiente="${row.saldo_pendiente}"
-                                           title="Anular factura">
-                                        <i class="fas fa-ban"></i>
-                                   </button>`;
+            // Inicializar nueva instancia
+            tablaFacturas = $('#tablaFacturasConsulta').DataTable({
+                ajax: {
+                    url: URLS.getFacturas,
+                    data: function(d) {
+                        // Agregar parámetros de filtros
+                        d.proveedor_id = $('#filtroProveedor').val();
+                        d.estado = $('#filtroEstado').val();
+                        d.fecha_desde = $('#filtroFechaDesde').val();
+                        d.fecha_hasta = $('#filtroFechaHasta').val();
+                    },
+                    dataSrc: 'data'
+                },
+                columns: [
+                    { data: 'nro_factura' },
+                    { 
+                        data: null,
+                        render: function(data, type, row) {
+                            return `${row.ruc_proveedor} - ${row.razon_social_proveedor}`;
+                        }
+                    },
+                    { 
+                        data: 'fecha_emision',
+                        render: function(data) {
+                            return formatearFecha(data);
+                        }
+                    },
+                    { 
+                        data: 'fecha_recepcion',
+                        render: function(data) {
+                            return data ? formatearFecha(data) : '-';
+                        }
+                    },
+                    { 
+                        data: 'total',
+                        render: function(data) {
+                            return formatearMoneda(data);
+                        }
+                    },
+                    { 
+                        data: 'estado_factura',
+                        render: function(data) {
+                            const badgeClass = data === 'ANULADA' ? 'badge-anulada' : 'badge-vigente';
+                            return `<span class="badge ${badgeClass}">${data}</span>`;
+                        }
+                    },
+                    { 
+                        data: 'monto_pagado',
+                        render: function(data, type, row) {
+                            const sinPagos = parseFloat(data) === 0;
+                            const badgeClass = sinPagos ? 'badge-sin-pagos' : 'badge-con-pagos';
+                            const texto = sinPagos ? 'SIN PAGOS' : 'CON PAGOS';
+                            return `<span class="badge ${badgeClass}">${texto}</span>`;
+                        }
+                    },
+                    { 
+                        data: 'monto_pagado',
+                        render: function(data) {
+                            return formatearMoneda(data);
+                        }
+                    },
+                    { 
+                        data: 'saldo_pendiente',
+                        render: function(data) {
+                            return formatearMoneda(data);
+                        }
+                    },
+                    {
+                        data: null,
+                        render: function(data, type, row) {
+                            let botones = '';
+                            
+                            // Botón Ver siempre disponible
+                            botones += `<button class="btn btn-sm btn-info mr-1 ver-factura" 
+                                            data-id="${row.id}" title="Ver detalle">
+                                            <i class="fas fa-eye"></i>
+                                    </button>`;
+                            
+                            // Botón Anular solo si está vigente
+                            if (row.estado_factura === 'VIGENTE') {
+                                botones += `<button class="btn btn-sm btn-danger anular-factura" 
+                                                data-id="${row.id}"
+                                                data-nro-factura="${row.nro_factura}"
+                                                data-proveedor="${row.razon_social_proveedor}"
+                                                data-total="${row.total}"
+                                                data-monto-pagado="${row.monto_pagado}"
+                                                data-saldo-pendiente="${row.saldo_pendiente}"
+                                                title="Anular factura">
+                                                <i class="fas fa-ban"></i>
+                                        </button>`;
+                            }
+                            
+                            return botones;
+                        }
                     }
-                    
-                    return botones;
-                }
-            }
-        ],
-        language: {
-            url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
-        },
-        order: [[2, 'desc']], // Ordenar por fecha de emisión descendente
-        responsive: true
-    });
-
-    // Cargar proveedores en el select2
-    function cargarProveedores() {
-        $.ajax({
-            url: URLS.getProveedores,
-            type: 'GET',
-            success: function(response) {
-                const $select = $('#filtroProveedor');
-                
-                // Limpiar opciones existentes (excepto la primera)
-                $select.find('option:not(:first)').remove();
-                
-                // Agregar proveedores
-                response.data.forEach(proveedor => {
-                    $select.append(`
-                        <option value="${proveedor.id}">
-                            ${proveedor.texto_completo} (${proveedor.total_facturas} facturas)
-                        </option>
-                    `);
-                });
-                
-                // Reinicializar Select2
-                $select.trigger('change');
-            },
-            error: function(xhr, status, error) {
-                console.error('Error al cargar proveedores:', error);
-                Swal.fire('Error', 'No se pudieron cargar los proveedores', 'error');
-            }
-        });
-    }
-
-    // Event handlers para filtros
-    $('#btnFiltrar').click(function() {
-        tablaFacturas.ajax.reload();
-    });
-    
-    $('#btnLimpiarFiltros').click(function() {
-        $('#filtroProveedor').val('').trigger('change');
-        $('#filtroEstado').val('').trigger('change');
-        $('#filtroFechaDesde').val('');
-        $('#filtroFechaHasta').val('');
-        tablaFacturas.ajax.reload();
-    });
-
-    // Filtrar automáticamente cuando cambian los selects
-    $('#filtroProveedor, #filtroEstado').on('change', function() {
-        tablaFacturas.ajax.reload();
-    });
-
-    // Filtrar cuando cambian las fechas
-    $('#filtroFechaDesde, #filtroFechaHasta').on('change', function() {
-        tablaFacturas.ajax.reload();
-    });
-
-    // Event handler para ver factura
-    $('#tablaFacturasConsulta tbody').on('click', '.ver-factura', function() {
-        const facturaId = $(this).data('id');
-        verDetalleFactura(facturaId);
-    });
-
-    // Función para ver detalle de factura
-    function verDetalleFactura(facturaId) {
-        const url = URLS.verFactura.replace(/0$/, facturaId);
-        
-        $.ajax({
-            url: url,
-            type: 'GET',
-            beforeSend: function() {
-                Swal.fire({
-                    title: 'Cargando...',
-                    text: 'Obteniendo detalle de la factura',
-                    allowOutsideClick: false,
-                    didOpen: () => {
-                        Swal.showLoading();
-                    }
-                });
-            },
-            success: function(response) {
-                Swal.close();
-                
-                if (response.success && response.data) {
-                    mostrarDetalleFactura(response.data);
-                    $('#modalVerFactura').modal('show');
-                } else {
-                    Swal.fire('Error', 'No se pudo obtener el detalle de la factura', 'error');
-                }
-            },
-            error: function(xhr) {
-                Swal.close();
-                const mensaje = xhr.responseJSON?.message || 'Error al obtener detalle de factura';
-                Swal.fire('Error', mensaje, 'error');
-            }
-        });
-    }
-
-    // Función para mostrar el detalle en el modal
-    function mostrarDetalleFactura(data) {
-        const cabecera = data.cabecera;
-        const items = data.items;
-        
-        // Llenar datos de cabecera
-        $('#verNroFactura').text(cabecera.nro_factura);
-        $('#verFechaEmision').text(formatearFecha(cabecera.fecha_emision));
-        $('#verFechaRecepcion').text(cabecera.fecha_recepcion ? formatearFecha(cabecera.fecha_recepcion) : '-');
-        $('#verEstadoFactura').html(`<span class="badge ${cabecera.estado === 'Anulado' ? 'badge-danger' : 'badge-success'}">${cabecera.estado}</span>`);
-        $('#verCondicionPago').text(cabecera.condicion_pago_descripcion || '-');
-        $('#verOrdenCompra').text(cabecera.nro_oc ? `OC-${cabecera.nro_oc.toString().padStart(7, '0')}` : '-');
-        
-        // Llenar datos del proveedor
-        $('#verRucProveedor').text(cabecera.proveedor_ruc);
-        $('#verRazonSocial').text(cabecera.proveedor_razon_social);
-        
-        // Llenar datos de pagos
-        $('#verTotalFactura').text(formatearMoneda(cabecera.total));
-        $('#verMontoPagado').text(formatearMoneda(cabecera.monto_pagado));
-        $('#verSaldoPendiente').text(formatearMoneda(cabecera.saldo_pendiente));
-        
-        // Estado de pago
-        const sinPagos = parseFloat(cabecera.monto_pagado) === 0;
-        const estadoPagoClass = sinPagos ? 'badge-info' : 'badge-warning';
-        const estadoPagoTexto = sinPagos ? 'SIN PAGOS' : 'CON PAGOS';
-        $('#verEstadoPago').removeClass('badge-info badge-warning badge-success').addClass(estadoPagoClass).text(estadoPagoTexto);
-        
-        // Llenar tabla de items
-        const tbody = $('#tablaDetalleItems tbody');
-        tbody.empty();
-        
-        if (items && items.length > 0) {
-            items.forEach(item => {
-                const row = `
-                    <tr>
-                        <td>${item.item_id}</td>
-                        <td>${item.descripcion}</td>
-                        <td class="text-right">${item.cantidad}</td>
-                        <td class="text-right">${formatearMoneda(item.precio_unitario)}</td>
-                        <td class="text-right">${formatearMoneda(item.iva)}</td>
-                        <td class="text-right">${formatearMoneda(item.valor_total)}</td>
-                        <td class="text-center">${item.lote || '-'}</td>
-                        <td class="text-center">${item.fecha_vencimiento ? formatearFecha(item.fecha_vencimiento) : '-'}</td>
-                    </tr>
-                `;
-                tbody.append(row);
+                ],
+                language: {
+                    url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
+                },
+                order: [[2, 'desc']], // Ordenar por fecha de emisión descendente
+                responsive: true
             });
-        } else {
-            tbody.html('<tr><td colspan="8" class="text-center">No hay items registrados</td></tr>');
-        }
-    }
 
-    // Event handler para anular factura
-    $('#tablaFacturasConsulta tbody').on('click', '.anular-factura', function() {
-        const facturaId = $(this).data('id');
-        const nroFactura = $(this).data('nro-factura');
-        const proveedor = $(this).data('proveedor');
-        const total = $(this).data('total');
-        const montoPagado = parseFloat($(this).data('monto-pagado'));
-        const saldoPendiente = $(this).data('saldo-pendiente');
-        
-        // Validar si se puede anular
-        const url = URLS.validarAnulacion.replace(/0$/, facturaId);
-        
-        $.ajax({
-            url: url,
-            type: 'GET',
-            success: function(response) {
-                if (response.puede_anular) {
-                    // Mostrar modal de anulación
-                    $('#facturaAnular').text(nroFactura);
-                    $('#proveedorAnular').text(proveedor);
-                    $('#totalAnular').text(formatearMoneda(total));
-                    $('#idFacturaAnular').val(facturaId);
-                    $('#motivoAnulacion').val('');
-                    $('#modalAnularFactura').modal('show');
-                } else {
-                    // Mostrar modal de nota de crédito
-                    $('#facturaNotaCredito').text(nroFactura);
-                    $('#montoPagadoNotaCredito').text(formatearMoneda(montoPagado));
-                    $('#saldoPendienteNotaCredito').text(formatearMoneda(saldoPendiente));
-                    $('#modalNotaCredito').modal('show');
-                }
-            },
-            error: function(xhr) {
-                Swal.fire('Error', 'No se pudo validar el estado de la factura', 'error');
-            }
-        });
-    });
-
-    // Confirmar anulación
-    $('#btnConfirmarAnulacion').click(function() {
-        const facturaId = $('#idFacturaAnular').val();
-        const motivo = $('#motivoAnulacion').val().trim();
-        
-        if (!motivo) {
-            Swal.fire('Atención', 'Debe ingresar un motivo de anulación', 'warning');
-            return;
+            // Configurar eventos de la tabla
+            configurarEventosTabla();
         }
-        
-        const url = URLS.anularFactura.replace(/0$/, facturaId);
-        
-        $.ajax({
-            url: url,
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify({ motivo: motivo }),
-            beforeSend: function() {
-                $('#btnConfirmarAnulacion').prop('disabled', true);
-            },
-            success: function(response) {
-                if (response.success) {
-                    $('#modalAnularFactura').modal('hide');
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Factura Anulada',
-                        text: `La factura ${response.nro_factura} ha sido anulada correctamente`,
-                        showConfirmButton: true
-                    }).then(() => {
-                        tablaFacturas.ajax.reload();
+
+        // Función para configurar eventos de la tabla
+        function configurarEventosTabla() {
+            // Limpiar y configurar eventos
+            $('#tablaFacturasConsulta tbody')
+                .off('click', '.ver-factura')
+                .on('click', '.ver-factura', function() {
+                    const facturaId = $(this).data('id');
+                    verDetalleFactura(facturaId);
+                })
+                .off('click', '.anular-factura')
+                .on('click', '.anular-factura', function() {
+                    const facturaId = $(this).data('id');
+                    const nroFactura = $(this).data('nro-factura');
+                    const proveedor = $(this).data('proveedor');
+                    const total = $(this).data('total');
+                    const montoPagado = parseFloat($(this).data('monto-pagado'));
+                    const saldoPendiente = $(this).data('saldo-pendiente');
+                    
+                    // Validar si se puede anular
+                    const url = URLS.validarAnulacion.replace(/0$/, facturaId);
+                    
+                    $.ajax({
+                        url: url,
+                        type: 'GET',
+                        success: function(response) {
+                            if (response.puede_anular) {
+                                // Mostrar modal de anulación
+                                $('#facturaAnular').text(nroFactura);
+                                $('#proveedorAnular').text(proveedor);
+                                $('#totalAnular').text(formatearMoneda(total));
+                                $('#idFacturaAnular').val(facturaId);
+                                $('#motivoAnulacion').val('');
+                                $('#modalAnularFactura').modal('show');
+                            } else {
+                                // Mostrar modal de nota de crédito
+                                $('#facturaNotaCredito').text(nroFactura);
+                                $('#montoPagadoNotaCredito').text(formatearMoneda(montoPagado));
+                                $('#saldoPendienteNotaCredito').text(formatearMoneda(saldoPendiente));
+                                $('#modalNotaCredito').modal('show');
+                            }
+                        },
+                        error: function(xhr) {
+                            Swal.fire('Error', 'No se pudo validar el estado de la factura', 'error');
+                        }
                     });
-                } else {
-                    Swal.fire('Error', response.message, 'error');
+                });
+        }
+
+        // Inicializar DataTable al cargar
+        inicializarDataTable();
+
+        // Cargar proveedores en el select2
+        function cargarProveedores() {
+            $.ajax({
+                url: URLS.getProveedores,
+                type: 'GET',
+                success: function(response) {
+                    const $select = $('#filtroProveedor');
+                    
+                    // Limpiar opciones existentes (excepto la primera)
+                    $select.find('option:not(:first)').remove();
+                    
+                    // Agregar proveedores
+                    response.data.forEach(proveedor => {
+                        $select.append(`
+                            <option value="${proveedor.id}">
+                                ${proveedor.texto_completo} (${proveedor.total_facturas} facturas)
+                            </option>
+                        `);
+                    });
+                    
+                    // Reinicializar Select2
+                    $select.trigger('change');
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error al cargar proveedores:', error);
+                    Swal.fire('Error', 'No se pudieron cargar los proveedores', 'error');
                 }
-            },
-            error: function(xhr) {
-                const mensaje = xhr.responseJSON?.message || 'Error al anular la factura';
-                Swal.fire('Error', mensaje, 'error');
-            },
-            complete: function() {
-                $('#btnConfirmarAnulacion').prop('disabled', false);
-            }
+            });
+        }
+
+        // Event handlers para filtros
+        $('#btnFiltrar').click(function() {
+            tablaFacturas.ajax.reload();
         });
-    });
+        
+        $('#btnLimpiarFiltros').click(function() {
+            $('#filtroProveedor').val('').trigger('change');
+            $('#filtroEstado').val('').trigger('change');
+            $('#filtroFechaDesde').val('');
+            $('#filtroFechaHasta').val('');
+            tablaFacturas.ajax.reload();
+        });
 
-    // Event handler para imprimir
-    $('#btnImprimirFactura').click(function() {
-        // Aquí puedes implementar la funcionalidad de impresión
-        Swal.fire('Info', 'Funcionalidad de impresión pendiente de implementar', 'info');
-    });
+        // Filtrar automáticamente cuando cambian los selects
+        $('#filtroProveedor, #filtroEstado, #filtroFechaDesde, #filtroFechaHasta').on('change', function() {
+            tablaFacturas.ajax.reload();
+        });
 
-    // Funciones auxiliares
-    function formatearMoneda(valor) {
-        return new Intl.NumberFormat('es-PY', {
-            style: 'currency',
-            currency: 'PYG',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(valor);
-    }
-    
-    function formatearFecha(fecha) {
-        return new Date(fecha).toLocaleDateString('es-PY');
-    }
-    
-    // Inicializar Select2
-    $('.select2').select2({
-        theme: 'bootstrap4',
-        width: '100%',
-        placeholder: 'Seleccione...',
-        allowClear: true
+        // Función para ver detalle de factura
+        function verDetalleFactura(facturaId) {
+            const url = URLS.verFactura.replace(/0$/, facturaId);
+            
+            $.ajax({
+                url: url,
+                type: 'GET',
+                beforeSend: function() {
+                    Swal.fire({
+                        title: 'Cargando...',
+                        text: 'Obteniendo detalle de la factura',
+                        allowOutsideClick: false,
+                        didOpen: () => {
+                            Swal.showLoading();
+                        }
+                    });
+                },
+                success: function(response) {
+                    Swal.close();
+                    
+                    if (response.success && response.data) {
+                        mostrarDetalleFactura(response.data);
+                        $('#modalVerFactura').modal('show');
+                    } else {
+                        Swal.fire('Error', 'No se pudo obtener el detalle de la factura', 'error');
+                    }
+                },
+                error: function(xhr) {
+                    Swal.close();
+                    const mensaje = xhr.responseJSON?.message || 'Error al obtener detalle de factura';
+                    Swal.fire('Error', mensaje, 'error');
+                }
+            });
+        }
+
+        // Función para mostrar el detalle en el modal
+        function mostrarDetalleFactura(data) {
+            const cabecera = data.cabecera;
+            const items = data.items;
+            
+            // Llenar datos de cabecera
+            $('#verNroFactura').text(cabecera.nro_factura);
+            $('#verFechaEmision').text(formatearFecha(cabecera.fecha_emision));
+            $('#verFechaRecepcion').text(cabecera.fecha_recepcion ? formatearFecha(cabecera.fecha_recepcion) : '-');
+            $('#verEstadoFactura').html(`<span class="badge ${cabecera.estado === 'Anulado' ? 'badge-danger' : 'badge-success'}">${cabecera.estado}</span>`);
+            $('#verCondicionPago').text(cabecera.condicion_pago_descripcion || '-');
+            $('#verOrdenCompra').text(cabecera.nro_oc ? `OC-${cabecera.nro_oc.toString().padStart(7, '0')}` : '-');
+            
+            // Llenar datos del proveedor
+            $('#verRucProveedor').text(cabecera.proveedor_ruc);
+            $('#verRazonSocial').text(cabecera.proveedor_razon_social);
+            
+            // Llenar datos de pagos
+            $('#verTotalFactura').text(formatearMoneda(cabecera.total));
+            $('#verMontoPagado').text(formatearMoneda(cabecera.monto_pagado));
+            $('#verSaldoPendiente').text(formatearMoneda(cabecera.saldo_pendiente));
+            
+            // Estado de pago
+            const sinPagos = parseFloat(cabecera.monto_pagado) === 0;
+            const estadoPagoClass = sinPagos ? 'badge-info' : 'badge-warning';
+            const estadoPagoTexto = sinPagos ? 'SIN PAGOS' : 'CON PAGOS';
+            $('#verEstadoPago').removeClass('badge-info badge-warning badge-success').addClass(estadoPagoClass).text(estadoPagoTexto);
+            
+            // Llenar tabla de items
+            const tbody = $('#tablaDetalleItems tbody');
+            tbody.empty();
+            
+            if (items && items.length > 0) {
+                items.forEach(item => {
+                    const row = `
+                        <tr>
+                            <td>${item.item_id}</td>
+                            <td>${item.descripcion}</td>
+                            <td class="text-right">${item.cantidad}</td>
+                            <td class="text-right">${formatearMoneda(item.precio_unitario)}</td>
+                            <td class="text-right">${formatearMoneda(item.iva)}</td>
+                            <td class="text-right">${formatearMoneda(item.valor_total)}</td>
+                            <td class="text-center">${item.lote || '-'}</td>
+                            <td class="text-center">${item.fecha_vencimiento ? formatearFecha(item.fecha_vencimiento) : '-'}</td>
+                        </tr>
+                    `;
+                    tbody.append(row);
+                });
+            } else {
+                tbody.html('<tr><td colspan="8" class="text-center">No hay items registrados</td></tr>');
+            }
+        }
+
+        // Confirmar anulación
+        $('#btnConfirmarAnulacion').click(function() {
+            const facturaId = $('#idFacturaAnular').val();
+            const motivo = $('#motivoAnulacion').val().trim();
+            
+            if (!motivo) {
+                Swal.fire('Atención', 'Debe ingresar un motivo de anulación', 'warning');
+                return;
+            }
+            
+            const url = URLS.anularFactura.replace(/0$/, facturaId);
+            
+            $.ajax({
+                url: url,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({ motivo: motivo }),
+                beforeSend: function() {
+                    $('#btnConfirmarAnulacion').prop('disabled', true);
+                },
+                success: function(response) {
+                    if (response.success) {
+                        $('#modalAnularFactura').modal('hide');
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Factura Anulada',
+                            text: `La factura ${response.nro_factura} ha sido anulada correctamente`,
+                            showConfirmButton: true
+                        }).then(() => {
+                            tablaFacturas.ajax.reload();
+                        });
+                    } else {
+                        Swal.fire('Error', response.message, 'error');
+                    }
+                },
+                error: function(xhr) {
+                    const mensaje = xhr.responseJSON?.message || 'Error al anular la factura';
+                    Swal.fire('Error', mensaje, 'error');
+                },
+                complete: function() {
+                    $('#btnConfirmarAnulacion').prop('disabled', false);
+                }
+            });
+        });
+
+        // Event handler para imprimir
+        $('#btnImprimirFactura').click(function() {
+            // Aquí puedes implementar la funcionalidad de impresión
+            Swal.fire('Info', 'Funcionalidad de impresión pendiente de implementar', 'info');
+        });
+
+        // Funciones auxiliares
+        function formatearMoneda(valor) {
+            return new Intl.NumberFormat('es-PY', {
+                style: 'currency',
+                currency: 'PYG',
+                minimumFractionDigits: 0,
+                maximumFractionDigits: 0
+            }).format(valor);
+        }
+        
+        function formatearFecha(fecha) {
+            return new Date(fecha).toLocaleDateString('es-PY');
+        }
+        
+        // Inicializar Select2
+        $('.select2').select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            placeholder: 'Seleccione...',
+            allowClear: true
+        });
+        
+        // Establecer fecha por defecto (último mes)
+        const hoy = new Date();
+        const hace30Dias = new Date();
+        hace30Dias.setDate(hoy.getDate() - 30);
+        
+        $('#filtroFechaDesde').val(hace30Dias.toISOString().split('T')[0]);
+        $('#filtroFechaHasta').val(hoy.toISOString().split('T')[0]);
+        cargarProveedores();
     });
-    
-    // Cargar datos iniciales
-    
-    // Establecer fecha por defecto (último mes)
-    const hoy = new Date();
-    const hace30Dias = new Date();
-    hace30Dias.setDate(hoy.getDate() - 30);
-    
-    $('#filtroFechaDesde').val(hace30Dias.toISOString().split('T')[0]);
-    $('#filtroFechaHasta').val(hoy.toISOString().split('T')[0]);
-    cargarProveedores();
-});
 </script>
 {% endblock %}

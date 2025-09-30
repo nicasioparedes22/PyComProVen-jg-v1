@@ -194,7 +194,7 @@
                             <div id="formularioPrincipalFC" style="display: none;">
                                 <h6 class="agrupador">Datos de la Factura</h6>
                                 <div class="form-row col-md-12">
-                                    <div class="form-group col-md-1">
+                                    <div class="form-group col-md-2">
                                         <label for="nroFactura">N° de Factura <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control" id="nroFactura" name="nro_factura" 
                                                placeholder="001-001-0001234" required>
@@ -202,9 +202,9 @@
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="fechaEmision" name="fecha_emision"  required>
+                                        <input type="date" class="form-control" readonly id="fechaEmision" name="fecha_emision"  required>
                                     </div>
-                                    <div class="form-group col-md-2">
+                                    <div class="form-group col-md-2" style="display: none;">
                                         <label for="fechaRecepcion">Fecha Recepción</label>
                                         <input type="date" class="form-control" id="fechaRecepcion" name="fecha_recepcion">
                                     </div>
@@ -1081,10 +1081,7 @@ window.quitarItem = function(index) {
                 es_item_adicional: item.es_item_adicional || false
             }))
         };
-   
-        console.log('Datos a enviar:', datosFactura);
-        return;
-        
+
         $.ajax({
             url: URLS.registrar_factura,
             type: 'POST',
@@ -1101,7 +1098,7 @@ window.quitarItem = function(index) {
                 });
             },
             success: function(response) {
-            
+                console.log('Factura guardada:', response);
                 Swal.fire({
                     icon: 'success',
                     title: 'Factura Guardada',
@@ -1116,20 +1113,32 @@ window.quitarItem = function(index) {
                         window.location.href = '/compras/index-factura-compra';
                     }
                 });
-            },
-            error: function(xhr) {
-               if (xhr.responseJSON?.errors) {
-            const mensajeDeError = xhr.responseJSON.errors; 
-            Swal.fire({
-                icon: 'error',
-                title: 'Errores en el formulario',
-                html: mensajeDeError 
-            });
-        } else {
-            const mensaje = xhr.responseJSON?.message || 'Error al guardar la factura';
-            Swal.fire('Error', mensaje, 'error');
-        }
-
+            },error: function(xhr) {
+                if (xhr.responseJSON?.error) {
+                    const errores = xhr.responseJSON.error; 
+                    
+                    // Convertir el objeto de errores a HTML legible
+                    let mensajeHTML = '<ul style="text-align: left; margin: 0; padding-left: 20px;">';
+                    for (const [campo, mensaje] of Object.entries(errores)) {
+                        // Convertir el nombre del campo a formato legible (snake_case a Título)
+                        const campoFormateado = campo
+                            .split('_')
+                            .map(palabra => palabra.charAt(0).toUpperCase() + palabra.slice(1))
+                            .join(' ');
+                        
+                        mensajeHTML += `<li><strong>${campoFormateado}:</strong> ${mensaje}</li>`;
+                    }
+                    mensajeHTML += '</ul>';
+                    
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Errores en el formulario',
+                        html: mensajeHTML
+                    });
+                } else {
+                    const mensaje = xhr.responseJSON?.message || 'Error al guardar la factura';
+                    Swal.fire('Error', mensaje, 'error');
+                }
             }
         });
     }
@@ -1159,6 +1168,17 @@ window.quitarItem = function(index) {
             Swal.fire('Atención', 'La fecha de emisión no puede ser futura', 'warning');
             return false;
         }
+        // validar la fecha de recepción y que no sea menor a la de emisión
+        const fechaRecepcionVal = $('#fechaRecepcion').val();
+        if (fechaRecepcionVal) {
+            const fechaRecepcion = new Date(fechaRecepcionVal);
+            if (fechaRecepcion < fechaEmision) {
+                Swal.fire('Atención', 'La fecha de recepción no puede ser anterior a la de emisión', 'warning');
+                return false;
+            }
+        }
+
+        
         
         if (!$('#selectTimbrado').val()) {
             Swal.fire('Atención', 'Debe seleccionar un timbrado', 'warning');
@@ -1264,10 +1284,7 @@ window.quitarItem = function(index) {
         return;
     }
     
-    console.log('===== ITEM ENCONTRADO =====');
-    console.log('Columnas:', Object.keys(itemCompleto));
-    console.log('Valores:', itemCompleto);
-    console.log('===========================');
+
 
     // Crear nuevo item con TODOS los campos
     const nuevoItem = {

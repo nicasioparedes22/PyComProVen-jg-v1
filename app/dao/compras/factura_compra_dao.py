@@ -285,7 +285,8 @@ class FacturaCompraDAO:
                         resultados['monto_iva'],  # Usa el IVA redondeado
                         item['lote'],
                         item['fecha_vencimiento'],
-                        item['porcentaje']
+                        item['porcentaje'],
+                        item.get('es_item_adicional', False)
                     ))
 
                 # Redondea los totales finales para la cabecera de la factura
@@ -321,8 +322,8 @@ class FacturaCompraDAO:
             sql_detalle = """
             INSERT INTO public.compra_detalle_fac (
                 compra_fac_id, item_id, cantidad, precio_unitario,
-                valor_total, iva, lote, fecha_vencimiento, porcentaje_impuesto
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
+                valor_total, iva, lote, fecha_vencimiento, porcentaje_impuesto,es_item_adicional
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             """
             detalles_final = [(id_compra_fac,) + detalle for detalle in detalles_para_insercion]
             execute_batch(cur, sql_detalle, detalles_final)

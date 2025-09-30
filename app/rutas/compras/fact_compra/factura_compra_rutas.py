@@ -1,7 +1,7 @@
 from flask import Blueprint,session, render_template, request, redirect, url_for, jsonify, flash
 from app.router import get_segment 
 from app.dao.ref_sistema.EstadoDao import EstadoDao
-from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,to_iso_date_comparar,validar_rango_fechas
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option,redondear_guaranies
 from app.dao.compras.factura_compra_dao import FacturaCompraDAO
 from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
@@ -152,10 +152,14 @@ def registrar_factura():
                errores['cantidad_cuotas'] = 'La cantidad de cuotas es obligatoria para pagos a crédito.'
           if 'intervalo_dias' not in data or not data['intervalo_dias']:
               errores['intervalo_dias'] = 'El intervalo de días es obligatorio para pagos a crédito.'
-     
 
+     if to_iso_date_comparar(data.get('fecha_recepcion')) < to_iso_date_comparar(data.get('fecha_emision')):
+        errores['fecha_recepcion'] = 'La fecha de recepción no puede ser anterior a la fecha de emisión.'
+     print(errores)
      if errores:
           return jsonify({'error': errores}), 400
+
+
      # validar items 
      if 'items' in data and isinstance(data['items'], list):
         for index, item in enumerate(data['items']):
@@ -176,6 +180,7 @@ def registrar_factura():
     # Si hay errores, retornar una respuesta con los errores
      if errores:
         return jsonify({'success': False, 'errors': errores}), 400
+     
      try:
         factura_compra = FacturaCompraDAO()
         # validar si la factura ya existe para el proveedor
@@ -191,7 +196,7 @@ def registrar_factura():
 
      except Exception as e:
         flash(f'Error al registrar la factura: {str(e)}')
-        return jsonify({'success': False, 'errors': f'Error al registrar la factura: {str(e)}'}), 500
+        return jsonify({'error': False, 'errors': f'Error al registrar la factura: {str(e)}'}), 500
      
 #ruta para consultar facturas
 @factura_compra_blueprint.route('consultar-facturas')

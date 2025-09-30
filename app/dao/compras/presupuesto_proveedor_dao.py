@@ -1,7 +1,7 @@
 from app.conexion.Conexion import Conexion
 from app.dao.ref_sistema.TipoDocumento import TipoDocumentoDAO
 import psycopg2
-from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,validar_rango_fechas
 
 class PresupuestoProveedorDAO:
     def obtener_presupuesto_proveedor(self):
@@ -231,9 +231,8 @@ class PresupuestoProveedorDAO:
                 raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia.")
             if fecha_vencimiento < fecha_vigencia:
                 raise ValueError("La fecha de vencimiento no puede ser menor a la fecha de vigencia.")
-            if fecha_entrega < fecha_vencimiento or fecha_vigencia > fecha_entrega:
-                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vencimiento ni mayor a la fecha de vigencia.")
             
+       
 
             # 4) Insertar cabecera
             cur.execute(sql_insert_cab, (

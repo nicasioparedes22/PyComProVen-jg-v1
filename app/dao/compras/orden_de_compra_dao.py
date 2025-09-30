@@ -144,7 +144,6 @@ class OrdenDeCompraDAO:
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
-        print(id_usuario)
         try:
             tipo_documento_dao = TipoDocumentoDAO() 
             tipo_doc = tipo_documento_dao.obtener_datos_documento_by_sucursal_val_timbrado_fecha(data['id_sucursal'], 'OC')

@@ -1,7 +1,7 @@
 from flask import Blueprint,session, render_template, request, redirect, url_for, jsonify, flash
 from app.router import get_segment
 from app.dao.ref_sistema.EstadoDao import EstadoDao
-from app.rutas.referencial.sistema.complementos.fechas import to_iso_date
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,fecha_hora_actual_gmt,validar_rango_fechas
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option
 from app.dao.compras.presupuesto_proveedor_dao import PresupuestoProveedorDAO
 from app.dao.compras.pedido_proveedor_dao import PedidoProveedorDAO
@@ -15,6 +15,8 @@ def index_presupuesto_proveedor():
     modo = "alta_pedido_proveedor"
     page_title = "Gestionar Presupuestos de Proveedor"
     estadoDao = EstadoDao()
+    fecha_actual, hora = fecha_hora_actual_gmt(-3)
+
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['creado','aprobado','anular'] ]
@@ -29,7 +31,8 @@ def index_presupuesto_proveedor():
                                 segment = segment,
                                 estados = dicc_estados,
                                 modo = modo,
-                                page_title = page_title
+                                page_title = page_title,
+                                fecha_actual = fecha_actual,
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")
@@ -37,6 +40,8 @@ def index_presupuesto_proveedor():
                            segment = segment,
                            estados = dicc_estados,
                            modo = modo,
+                           fecha_actual = fecha_actual,
+                           page_title = page_title
                         )
    
 
@@ -116,8 +121,9 @@ def registrar_cotizacion():
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
 
-
-
+                if not validar_rango_fechas(fecha_entrega, fecha_vigencia, fecha_vencimiento):
+                    raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia ni mayor a la fecha de vencimiento.")
+           
                 pedido_presu = pedido_proveedor_dao.registrar_cotizacion(
                     pedido_presupuesto_id,
                     nro_presupuesto,

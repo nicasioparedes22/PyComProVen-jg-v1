@@ -67,3 +67,47 @@ def fecha_hora_actual_gmt(offset_horas=0):
     fecha = ahora.strftime('%Y-%m-%d')
     hora = ahora.strftime('%H:%M:%S')  # formato 24h
     return fecha, hora
+
+
+def validar_rango_fechas(fecha_entrega, fecha_vigencia, fecha_vencimiento):
+    """
+    Verifica que la fecha de entrega esté dentro del rango de vigencia y vencimiento.
+    
+    :return: True si es válido, False si no lo es
+    """
+    # Si la fecha está fuera del rango, retorna False
+    if fecha_entrega < fecha_vigencia or fecha_entrega > fecha_vencimiento:
+        return False
+
+    return True
+
+
+def to_iso_date_comparar(value):
+    """
+    Convierte una cadena de fecha a un objeto datetime en el formato ISO.
+    Intenta el formato DD/MM/YYYY y, si falla, intenta el formato YYYY-MM-DD.
+
+    :param value: Cadena de fecha a convertir (ej: '29/09/2025' o '2025-09-29').
+    :return: Objeto datetime.date.
+    :raises ValueError: Si la cadena no coincide con ninguno de los formatos esperados.
+    """
+    if not value:
+        return None
+    
+    # 1. Intentar el formato 'DD/MM/YYYY' primero
+    try:
+        dt = datetime.strptime(value, '%d/%m/%Y')
+        return dt.date()
+    except ValueError:
+        pass  # Si falla, continuar al siguiente intento
+    
+    # 2. Intentar el formato 'YYYY-MM-DD' (ISO format)
+    try:
+        dt = datetime.strptime(value, '%Y-%m-%d')
+        return dt.date()
+    except ValueError:
+        # Si ambos intentos fallan, lanzamos un error claro
+        raise ValueError(
+            f"Cadena de fecha '{value}' no coincide con los formatos "
+            f"esperados: DD/MM/YYYY o YYYY-MM-DD"
+        )
