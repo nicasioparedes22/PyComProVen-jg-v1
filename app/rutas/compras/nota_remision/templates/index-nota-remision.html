@@ -3,10 +3,7 @@
     {{ page_title }} 
 {% endblock page_title %}
 <style>
-#resumenTotalesNR table td {
-    cursor: default;
-    user-select: none;
-}
+/* Mantener solo los estilos necesarios para la tabla y el layout */
 #detalleNotaRemisionTable tbody {
     max-height: 350px;
     overflow-y: auto;
@@ -14,40 +11,6 @@
 }
 #detalleNotaRemisionTable thead {
     display: block;
-}
-.badge-fc {
-    font-size: 0.9rem;
-    padding: 5px 10px;
-}
-.info-fc-card {
-    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-    color: white;
-    border-radius: 10px;
-}
-.item-con-diferencia {
-    background-color: #fff3cd !important;
-}
-.item-sin-diferencia {
-    background-color: #d4edda !important;
-}
-.diferencia-negativa {
-    color: #dc3545;
-    font-weight: bold;
-}
-.diferencia-positiva {
-    color: #28a745;
-    font-weight: bold;
-}
-.paso-card {
-    transition: all 0.3s ease;
-    border: 2px solid transparent;
-}
-.paso-card.activo {
-    border-color: #28a745;
-    box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
-}
-.paso-card.completado {
-    background: #d4edda !important;
 }
 </style>
 
@@ -59,250 +22,250 @@
                 <div class="card card-primary">
                     <div class="card-header">
                         <h3 class="card-title">
-                            <i class="fas fa-clipboard-check"></i> Verificación de Remisión del Proveedor
+                            <i class="fas fa-truck-moving"></i> Generar Nota de Remisión por **Transferencia de Stock**
                         </h3>
                         <div class="card-tools">
-                            <span class="badge badge-warning">Control de Recepción</span>
+                            <span class="badge badge-success">Movimiento Interno</span>
                         </div>
                     </div>
 
-                    <form id="formNotaRemision" onsubmit="return false;">
+                    <form id="formNotaRemisionTransferencia" onsubmit="return false;">
                         <div class="card-body">
 
                             <div id="flash-messages-nr">
                                 {% include 'includes/flash_messages.html' %}
                             </div>
 
-                            <!-- Card de información de Factura Compra seleccionada -->
-                            <div id="infoFCSeleccionada" class="card info-fc-card mb-3" style="display: none;">
-                                <div class="card-body p-2">
-                                    <div class="row align-items-center">
-                                        <input type="hidden" id="id_proveedor" value="0">
-                                        <input type="hidden" id="id_factura_compra" value="0">
-                                        <div class="col-md-2">
-                                            <span class="badge badge-light badge-fc">FC #<span id="numeroFC">---</span></span>
-                                        </div>
-                                        <div class="col-md-3">
-                                            <small>Proveedor:</small><br>
-                                            <strong id="proveedorFC">---</strong>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <small>RUC:</small><br>
-                                            <strong id="rucFC">---</strong>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <small>Fecha FC:</small><br>
-                                            <strong id="fechaFC">---</strong>
-                                        </div>
-                                        <div class="col-md-2">
-                                            <small>Stock Actualizado:</small><br>
-                                            <span class="badge badge-success">SÍ</span>
-                                        </div>
-                                        <div class="col-md-1 text-right">
-                                            <button type="button" class="btn btn-sm btn-warning" onclick="cambiarFacturaCompra()">
-                                                <i class="fas fa-exchange-alt"></i> Cambiar
-                                            </button>
-                                        </div>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <!-- Pasos simplificados -->
+                            <h6 class="agrupador text-primary"><i class="fas fa-warehouse"></i> Origen y Destino</h6>
                             <div class="form-row">
-                                <!-- Paso 1: Seleccionar FC -->
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso1Card">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-danger">1</span> Factura de Compra Registrada
-                                            <span class="text-danger">*</span>
-                                        </h6>
-                                        <p class="small text-muted" style="font-size: 0.7rem;">
-                                            Selecciona la FC que ya fue registrada y actualizada en stock
-                                        </p>
-                                        <div class="input-group">
-                                            <input type="hidden" id="id_sucursal" name="id_sucursal" required>
-                                            <input type="text" class="form-control form-control-sm" id="factura_compra_texto" 
-                                                   placeholder="Seleccionar FC..." readonly>
-                                            <div class="input-group-append">
-                                                <button type="button" class="btn btn-primary btn-sm" id="btnBuscarFC" 
-                                                        data-toggle="modal" data-target="#modalBuscarFacturaCompra">
-                                                    <i class="fas fa-search"></i> Buscar
-                                                </button>
+                                     <div class="form-group col-md-2">
+                                            <label for="sucursal">Sucursal Origen <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                    <select
+                                                    id="sucursal_origen"
+                                                    name="sucursal_origen"
+                                                    class="form-control select2">
+                                                    <option value="">Seleccione...</option>
+                                                    {% for sucu in dicc_sucursales %}
+                                                        <option value="{{ sucu.id_sucursal }}">
+                                                        {{ sucu.nombre_sucursal }}
+                                                        </option>
+                                                    {% endfor %}
+                                                    </select>
+                                    
                                             </div>
-                                        </div>
-                                    </div>
+                                       </div>     
+                                <div class="form-group col-md-2">
+                                    <label for="id_deposito_origen">Depósito Origen <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm select2" id="id_deposito_origen" name="id_deposito_origen" required>
+                                    
+                                        </select>
                                 </div>
 
-                                <!-- Paso 2: Verificación Física -->
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso2Card">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-info">2</span> Verificación Física
-                                        </h6>
-                                        <p class="small text-muted" style="font-size: 0.7rem;">
-                                            Comparar lo recibido físicamente vs lo facturado
-                                        </p>
-                                        <div class="custom-control custom-checkbox">
-                                            <input type="checkbox" class="custom-control-input" id="verificacionCompleta">
-                                            <label class="custom-control-label small" for="verificacionCompleta">
-                                                Verificación completa realizada
-                                            </label>
-                                        </div>
-                                        <div class="mt-2">
-                                            <span class="badge badge-secondary" id="estadoVerificacion">Pendiente</span>
-                                        </div>
+                                <div class="form-group col-md-2">
+                                            <label for="sucursal">Sucursal Destino <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                    <select
+                                                    id="sucursal_destino"
+                                                    name="sucursal_destino"
+                                                    class="form-control select2">
+                                                    <option value="">Seleccione...</option>
+                                                    {% for sucu in dicc_sucursales %}
+                                                        <option value="{{ sucu.id_sucursal }}">
+                                                        {{ sucu.nombre_sucursal }}
+                                                        </option>
+                                                    {% endfor %}
+                                                    </select>
+                                    
+                                            </div>
+                                       </div> 
+
+
+                                <div class="form-group col-md-2">
+                                    <label for="id_deposito_destino">Depósito Destino <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm select2" id="id_deposito_destino" name="id_deposito_destino" required>
+                                        </select>
+                                </div>
+
+                                <div class="form-group col-md-2">
+                                    <label for="fecha_traslado">Fecha de Traslado <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="fecha_traslado" name="fecha_traslado" required>
+                                </div>
+                            
+
+                            </div>
+
+                            <div class="form-row">
+    
+                            <div class="form-group col-md-3">
+                                <input type="text" class="form-control" id="nro_nota_remision_interna_id" name="nro_nota_remision_interna_id" value="0">
+
+                                <label for="nro_nota_remision_interna">Nro. Nota Remisión</label>
+                                <div class="input-group">
+                                    <input
+                                        type="text"
+                                        class="form-control"
+                                        id="nro_nota_remision_interna"
+                                        name="nro_nota_remision_interna"
+                                        readonly
+                                        value="0"
+                                    >
+                                    <div class="input-group-append">
+                                        <button
+                                            class="btn btn-outline-secondary"
+                                            type="button"
+                                            data-toggle="modal"
+                                            data-target="#modalBuscarNotaRemision"
+                                            title="Buscar pedido"
+                                        >
+                                            <i class="fas fa-search"></i>
+                                        </button>
                                     </div>
                                 </div>
                             </div>
 
-                            <hr>
-
-                            <div id="formularioPrincipalNR" style="display: none;">
-                                
-                                <!-- Datos de la Remisión del Proveedor -->
-                                <h6 class="agrupador">Datos de la Nota de Remisión del Proveedor</h6>
-                                <div class="form-row">
-
-                                    <div class="form-group col-md-2">
-                                        <label for="selectTimbrado">N° Timbrado <span class="text-danger">*</span></label>
-                                     <select class="form-control form-control-sm select2" id="selectTimbrado" disabled>
-                                            <option selected>Esperando OC...</option>
-                                        </select>
-                                        <div class="mt-1">
-                                            <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
-                                        </div>
-                                    </div>
-
-
-                                    <div class="form-group col-md-2">
-                                        <label for="nroNotaRemision">N° Remisión Proveedor <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="nroNotaRemision" name="nro_nota_remision" 
-                                               placeholder="001-001-0001234" required>
-                                        <small class="text-muted">Número del documento del proveedor</small>
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="fechaEmisionNR">Fecha Remisión <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="fechaEmisionNR" name="fecha_emision" required>
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="fechaVerificacion">Fecha Verificación <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" id="fechaVerificacion" name="fecha_verificacion" required>
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="responsableVerificacion">Responsable Verificación <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="responsableVerificacion" 
-                                               placeholder="Nombre del verificador" required>
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="nroGuiaTransporte">N° Guía Transporte</label>
-                                        <input type="text" class="form-control" id="nroGuiaTransporte" 
-                                               placeholder="Guía del transportista">
-                                    </div>
-                                </div>
-
-                                <!-- Tabla de verificación -->
-                                <div class="card card-primary mt-3">
-                                    <div class="card-header">
-                                        <h3 class="card-title mb-0">
-                                            <i class="fas fa-check-double"></i> Verificación de Items
-                                            <small class="ml-2">
-                                                <span class="badge badge-light">Total Items: <span id="totalItems">0</span></span>
-                                                <span class="badge badge-success ml-1">Correctos: <span id="itemsCorrectos">0</span></span>
-                                                <span class="badge badge-warning ml-1">Con Diferencia: <span id="itemsDiferencia">0</span></span>
-                                            </small>
-                                        </h3>
-                                        <div class="card-tools">
-                                            <button type="button" class="btn btn-info btn-sm" id="btnRecalcular">
-                                                <i class="fas fa-calculator"></i> Recalcular Diferencias
-                                            </button>
-                                        </div>
-                                    </div>
-                                    <div class="card-body p-3">
-                                        <table id="detalleNotaRemisionTable" class="table table-bordered table-striped table-sm w-100">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width: 3%">#</th>
-                                                    <th style="width: 8%">Código</th>
-                                                    <th style="width: 18%">Descripción</th>
-                                                    <th style="width: 5%">Unidad</th>
-                                                    <th style="width: 8%">Cant. Facturada</th>
-                                                    <th style="width: 8%">Stock Actual</th>
-                                                    <th style="width: 10%">Cant. Fisica Nota Remisión</th>
-                                                    <th style="width: 8%">Diferencia</th>
-                                                    <th style="width: 10%">Lote</th>
-                                                    <th style="width: 8%">Venc.</th>
-                                                    <th style="width: 14%">Observación</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                </div>
-                                                                
+                            <div class="form-group col-md-4">
+                                <label for="motivo_traslado">Motivo del Traslado</label>
+                                <input 
+                                    type="text" 
+                                    class="form-control" 
+                                    id="motivo_traslado" 
+                                    name="motivo_traslado" 
+                                    placeholder="Ej: Reposición de Stock, Cambio de Depósito"
+                                >
                             </div>
                         </div>
 
-                        <div class="card-footer text-center text-md-right">
-                            <div class="row">
-                                <div class="col-12 col-md-auto mb-2 mb-md-0">
-                                    <button type="button" class="btn btn-info btn-block btn-md-inline" id="btnConsultarRemisiones">
-                                        <i class="fas fa-search"></i> Consultar Verificaciones
-                                    </button>
+                            
+                            <hr>
+
+                            <h6 class="agrupador text-primary"><i class="fas fa-boxes"></i> Productos a Transferir</h6>
+                            
+                           <div class="form-row mb-3 p-3 border rounded bg-white shadow-sm">
+                                <div class="form-group col-md-4 mb-2">
+                                    <label for="selectProducto" class="small font-weight-bold mb-0">Buscar Producto</label>
+                                    
+                                    <select class="form-control form-control-sm custom-select" id="selectProducto" style="width: 100%;">
+                                        <option value="">Escriba código o descripción</option>
+                                    </select>
+                                    
+                                    <div id="infoProducto" class="mt-1 d-flex justify-content-between align-items-center d-none">
+                                        <span class="badge badge-info text-white p-1">
+                                            Stock en Origen: <strong id="stockActualOrigen">0</strong>
+                                        </span>
+                                        <span class="badge badge-secondary p-1">
+                                            Codigo Item: <strong id="codigoProducto">N/A</strong>
+                                        </span>
+                                        
+                                    </div>
                                 </div>
-                                <div class="col-12 col-md-auto mb-2 mb-md-0">
-                                    <button type="button" class="btn btn-primary btn-block btn-md-inline" id="btnGuardarVerificacion" disabled>
-                                        <i class="fas fa-save"></i> Guardar Verificación
-                                    </button>
+
+                                <div class="form-group col-md-3 mb-2" id="divSelectLote" style="display:none;">
+                                        <label for="selectLote" class="small font-weight-bold mb-0">
+                                            Lote <span class="text-danger">*</span>
+                                        </label>
+                                        <select class="form-control form-control-sm custom-select" id="selectLote">
+                                            <option value="">Seleccione un lote...</option>
+                                        </select>
+                                        <div id="infoLote" class="mt-1 d-none">
+                                            <span class="badge badge-warning text-white p-1">
+                                                Vence: <strong id="fechaVencimientoLote">N/A</strong>
+                                            </span>
+                                            <span class="badge badge-info text-white p-1 ml-1">
+                                                Stock Lote: <strong id="stockLote">0</strong>
+                                            </span>
+                                        </div>
+                                    </div>
+                                
+                                <div class="form-group col-md-2 mb-2">
+                                    <label for="cantidad_a_mover" class="small font-weight-bold mb-0">Cantidad a Mover</label>
+                                    <input type="number" class="form-control form-control-sm" id="cantidad_a_mover" 
+                                        min="1" value="1" disabled style="height: 31px;">
                                 </div>
-                                <div class="col-12 col-md-auto">
-                                    <button type="button" id="btnLimpiarNR" class="btn btn-secondary btn-block btn-md-inline">
-                                        <i class="fas fa-broom"></i> Limpiar Todo
+                                
+                                <div class="form-group col-md-2 d-flex align-items-end mb-2">
+                                    <button type="button" class="btn btn-success btn-sm btn-block shadow-sm" id="btnAgregarItem" disabled style="height: 31px;">
+                                        <i class="fas fa-plus"></i> Agregar Item
                                     </button>
                                 </div>
                             </div>
+                            
+                            <div class="card card-secondary mt-3">
+                                <div class="card-header">
+                                    <h3 class="card-title mb-0">
+                                        Detalle de Productos para Traslado
+                                        <small class="ml-2">Total Productos: <span id="totalItemsTransferir">0</span></small>
+                                    </h3>
+                                </div>
+                                <div class="card-body p-3">
+                                    <table id="detalleNotaRemisionTable" class="table table-bordered table-striped table-sm w-100">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 5%">Acción</th>
+                                                <th style="width: 10%">Código</th>
+                                                <th style="width: 30%">Descripción</th>
+                                                <th style="width: 15%">Stock en Origen</th> <th style="width: 15%">Cantidad a Transferir</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                                
+                        </div>
+
+                        <div class="card-footer text-center text-md-right">
+                              <button type="submit" class="btn btn-success btn-lg" id="btnRecepcion" {% if modo =='gestion_nota_remision' %}disabled{% endif %}>
+                                <i class="fas fa-paper-plane"></i> Confirmar Recepcion
+                            </button>
+
+                            <button type="submit" class="btn btn-primary btn-lg" id="btnConfirmarTransferencia">
+                                <i class="fas fa-paper-plane"></i> Confirma Transferencia
+                            </button>
+                            <button type="button" id="btnLimpiarNR" class="btn btn-secondary btn-lg ml-2">
+                                <i class="fas fa-broom"></i> Limpiar Formulario
+                            </button>
                         </div>
                     </form>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- Modal para buscar Factura de Compra -->
-    <div class="modal fade" id="modalBuscarFacturaCompra" tabindex="-1" aria-hidden="true">
-        <div class="modal-dialog modal-xl">
-            <div class="modal-content">
-                <div class="modal-header bg-primary text-white">
-                    <h5 class="modal-title">Seleccionar Factura de Compra para Verificar</h5>
-                    <button type="button" class="close" data-dismiss="modal">
-                        <span aria-hidden="true">&times;</span>
-                    </button>
-                </div>
-                <div class="modal-body">
-                    <div class="alert alert-info">
-                        <i class="fas fa-info-circle"></i> 
-                        Facturas de compra ya registradas con stock actualizado
-                    </div>
-                    <table id="tablaFacturasCompra" class="table table-bordered table-striped w-100">
-                        <thead>
-                            <tr>
-                                <th>N° Factura</th>
-                                <th>Proveedor</th>
-                                <th>RUC</th>
-                                <th>Fecha Emisión</th>
-                                <th>Estado Verificación</th>
-                                <th>Total</th>
-                                <th>Acción</th>
-                            </tr>
-                        </thead>
-                        <tbody></tbody>
-                    </table>
-                </div>
-            </div>
-        </div>
-    </div>
 </section>
-{% endblock %}
 
+
+
+  <div class="modal fade" id="modalBuscarNotaRemision" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+      <div class="modal-content">
+        <div class="modal-header bg-primary">
+          <h5 class="modal-title">Buscar Nota Remision</h5>
+          <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+            <span aria-hidden="true">&times;</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          <table id="tablaNotaRemision" class="table table-bordered table-striped w-100">
+            <thead>
+              <tr>
+                <th>Nro Remision</th>
+                <th>Fecha Operacion</th>
+                <th>Estado</th>
+                <th>Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+
+{% endblock %}
 {% block javascripts %}
 {{ super() }}
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
@@ -311,446 +274,223 @@
 
 <script>
 $(document).ready(function() {
-    let detalleItems = [];
-    let facturaCompraActual = null;
+    // Array para almacenar los productos que se van a transferir
+    let detalleItemsTransferencia = [];
+    // Objeto para manejar el producto seleccionado en la búsqueda temporalmente
+    let productoSeleccionado = null; 
     
+    // Objeto con las URLs para la nueva funcionalidad 
     const URLS = {
-        getFacturasCompra: "{{ url_for('nota_remision_compra_rutas.get_fact_nota_remision') }}",
-        getFacturaCompraById: "{{ url_for('nota_remision_compra_rutas.get_factura_compra_detalle', id=0) }}",
-        getStockActual: "{{ url_for('nota_remision_compra_rutas.get_stock_actual_items') }}",
-        guardarVerificacion: "{{ url_for('nota_remision_compra_rutas.guardar_verificacion_remision') }}",
-        consultarVerificaciones: "{{ url_for('nota_remision_compra_rutas.consultar_verificaciones') }}",
-        getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
+        getDepositos: "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
+        buscarProducto: "{{ url_for('nota_remision_compra_rutas.buscar_producto_con_stock', id_deposito='0') }}",
+        guardarTransferencia: "{{ url_for('nota_remision_compra_rutas.guardar_transferencia_stock') }}",
+        consultarTransferencias: "{{ url_for('nota_remision_compra_rutas.consultar_transferencias') }}",
+        obtener_detalle_transferencia: "{{ url_for('nota_remision_compra_rutas.obtener_detalle_transferencia', id_nota_remision='0') }}",
+        confirmarEnvio: "{{ url_for('nota_remision_compra_rutas.confirmar_transferencia') }}"
     };
+    
 
-    // Inicializar DataTable
-    const tablaFC = $('#tablaFacturasCompra').DataTable({
+    $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+    });
+
+    // Inicialización de Select2 para la BÚSQUEDA DE PRODUCTOS
+    $('#selectProducto').select2({
+        
+        placeholder: "Escriba código o descripción",
+        allowClear: true,
+        language: "es", 
         ajax: {
-            url: URLS.getFacturasCompra,
-            dataSrc: 'data'
-        },
-        columns: [
-            { data: 'nro_factura' },
-            { data: 'razon_social_proveedor' },
-            { data: 'ruc_proveedor' },
-            { 
-                data: 'fecha_emision',
-                render: function(data) {
-                    return formatearFecha(data);
+            url: function(params) {
+                const idDeposito = $('#id_deposito_origen').val();
+                if (!idDeposito) {
+                    // Si no hay depósito, se retorna null y no se ejecuta la petición
+                    return null; 
                 }
+                // Construye la URL usando el ID del depósito
+                return URLS.buscarProducto.replace('0', idDeposito);
             },
-            { 
-                data: 'estado_verificacion',
-                render: function(data) {
-                    const badges = {
-                        'Sin verificar': 'secondary',
-                        'Verificado': 'success',
-                        'Con discrepancias': 'warning'
-                    };
-                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data || 'Sin verificar'}</span>`;
-                }
+            dataType: 'json',
+            delay: 250, 
+            data: function (params) {
+                // Envía el término de búsqueda como 'query'
+                return { query: params.term };
             },
-            { 
-                data: 'total',
-                render: function(data) {
-                    return formatearMoneda(data);
-                }
-            },
-            {
-                data: null,
-                render: function(data) {
-                    return `<button class="btn btn-sm btn-primary seleccionarFacturaCompra" 
-                            data-id="${data.id_factura_compra}">
-                            <i class="fas fa-check"></i> Seleccionar
-                        </button>`;
-                }
-            }
-        ],
-        language: {
-            url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
-        }
-    });
-
-    // Formato de nota de remisión
-    $('#nroNotaRemision').on('input', function() {
-        let valor = $(this).val().replace(/[^0-9]/g, '');
-        valor = valor.substring(0, 13);
-        
-        let formateado = '';
-        if (valor.length >= 3) {
-            formateado += valor.substring(0, 3);
-        } else {
-            formateado += valor;
-        }
-        
-        if (valor.length > 3) {
-            formateado += '-' + valor.substring(3, 6);
-        }
-        
-        if (valor.length > 6) {
-            formateado += '-' + valor.substring(6, 13);
-        }
-        
-        $(this).val(formateado);
-    });
-
-    // Seleccionar factura de compra
-    $('#tablaFacturasCompra tbody').on('click', '.seleccionarFacturaCompra', function() {
-        const idFC = $(this).data('id');
-        const url_ruta = URLS.getFacturaCompraById.replace(/0$/, idFC);
-        
-        $.ajax({
-            url: url_ruta,
-            type: 'GET',
-            success: function(response) {
-                console.log(response);
-                if (!response || !response.data) {
-                    Swal.fire('Error', 'No se encontraron datos de la factura', 'error');
-                    return;
+           // En tu Select2 configuration
+            processResults: function (response) {
+                
+                // Verificar la estructura de la respuesta
+                if (!response.success) {
+                    console.error("Error en la respuesta:", response.message);
+                    return { results: [] };
                 }
                 
-                $('#modalBuscarFacturaCompra').modal('hide');
-                facturaCompraActual = response.data;
-                console.log(facturaCompraActual);
-                
-                // Actualizar información
-                $('#id_factura_compra').val(facturaCompraActual.cabecera.id_factura);
-                $('#id_proveedor').val(facturaCompraActual.cabecera.id_proveedor);
-                $('#id_sucursal').val(facturaCompraActual.cabecera.id_sucursal);
-                
-                $('#factura_compra_texto').val(facturaCompraActual.cabecera.nro_factura);
-                $('#numeroFC').text(facturaCompraActual.cabecera.nro_factura);
-                $('#proveedorFC').text(facturaCompraActual.cabecera.proveedor_razon_social);
-                $('#rucFC').text(facturaCompraActual.cabecera.proveedor_ruc);
-                $('#fechaFC').text(formatearFecha(facturaCompraActual.cabecera.fecha_emision));
-                
-                $('#infoFCSeleccionada').fadeIn();
-                $('#formularioPrincipalNR').fadeIn();
-                
-                // Marcar pasos como activos
-                $('#paso1Card').addClass('completado');
-                $('#paso2Card').addClass('activo');
-                
-                // Fecha de verificación = hoy
-                $('#fechaVerificacion').val(new Date().toISOString().split('T')[0]);
-                
-                // Cargar items para verificación
-                cargarItemsParaVerificacion(facturaCompraActual.items);
-                cargarTimbradosProveedor(facturaCompraActual.cabecera.id_proveedor);
-                validarFormulario();
-            },
-            error: function(xhr) {
-                Swal.fire('Error', 'No se pudo cargar la factura', 'error');
-            }
-        });
-    });
-
-    // Cargar items para verificación
-    function cargarItemsParaVerificacion(items) {
-        detalleItems = items.map((item, index) => ({
-            ...item,
-            cantidad_fisica: item.cantidad, // Inicialmente igual a la facturada
-            stock_actual: item.stock_actual || 0,
-            diferencia: 0,
-            observacion: ''
-        }));
-        
-        actualizarTablaVerificacion();
-        actualizarContadores();
-    }
-
-    // Actualizar tabla de verificación
-    function actualizarTablaVerificacion() {
-        const tbody = $('#detalleNotaRemisionTable tbody');
-        tbody.empty();
-        
-        detalleItems.forEach((item, index) => {
-            const diferencia = item.cantidad_fisica - item.cantidad;
-            const claseDiferencia = diferencia === 0 ? '' : (diferencia < 0 ? 'item-con-diferencia' : 'item-con-diferencia');
-            const textoDiferencia = diferencia === 0 ? 
-                '<span class="text-success">OK</span>' : 
-                `<span class="${diferencia < 0 ? 'diferencia-negativa' : 'diferencia-positiva'}">${diferencia > 0 ? '+' : ''}${diferencia}</span>`;
-            
-            const row = `
-                <tr class="${claseDiferencia}">
-                    <td>${index + 1}</td>
-                    <td>${item.codigo_item}</td>
-                    <td>${item.descripcion}</td>
-                    <td class="text-center">${item.unidad}</td>
-                    <td class="text-right">${item.cantidad}</td>
-                    <td class="text-right">${item.stock_actual}</td>
-                    <td>
-                        <input type="number" class="form-control form-control-sm cantidad-fisica" 
-                               data-index="${index}" value="${item.cantidad_fisica}" 
-                               min="0">
-                    </td>
-                    <td class="text-center diferencia-col" data-index="${index}">${textoDiferencia}</td>
-                    <td>
-                        <input type="text" class="form-control form-control-sm lote-input" 
-                               data-index="${index}" value="${item.lote || ''}" 
-                               placeholder="Lote">
-                    </td>
-                    <td>
-                        <input type="date" class="form-control form-control-sm fecha-venc" 
-                               data-index="${index}" value="${item.fecha_vencimiento || ''}">
-                    </td>
-                    <td>
-                        <input type="text" class="form-control form-control-sm observacion-item" 
-                               data-index="${index}" value="${item.observacion || ''}" 
-                               placeholder="Observación">
-                    </td>
-                </tr>
-            `;
-            tbody.append(row);
-        });
-    }
-
-    // Actualizar cantidad física
-    $(document).on('input', '.cantidad-fisica', function() {
-        const index = $(this).data('index');
-        const cantidadFisica = parseFloat($(this).val()) || 0;
-        const item = detalleItems[index];
-        
-        item.cantidad_fisica = cantidadFisica;
-        item.diferencia = cantidadFisica - item.cantidad;
-        
-        // Actualizar celda de diferencia
-        const $fila = $(this).closest('tr');
-        const diferencia = item.diferencia;
-        
-        if (diferencia === 0) {
-            $fila.removeClass('item-con-diferencia');
-            $fila.find('.diferencia-col').html('<span class="text-success">OK</span>');
-        } else {
-            $fila.addClass('item-con-diferencia');
-            const clase = diferencia < 0 ? 'diferencia-negativa' : 'diferencia-positiva';
-            $fila.find('.diferencia-col').html(`<span class="${clase}">${diferencia > 0 ? '+' : ''}${diferencia}</span>`);
-        }
-        
-        actualizarContadores();
-    });
-
-    // Actualizar observación
-    $(document).on('input', '.observacion-item', function() {
-        const index = $(this).data('index');
-        detalleItems[index].observacion = $(this).val();
-    });
-
-    // Actualizar lote
-    $(document).on('input', '.lote-input', function() {
-        const index = $(this).data('index');
-        detalleItems[index].lote = $(this).val();
-    });
-
-    // Actualizar fecha vencimiento
-    $(document).on('input', '.fecha-venc', function() {
-        const index = $(this).data('index');
-        detalleItems[index].fecha_vencimiento = $(this).val();
-    });
-
-    // Checkbox de verificación completa
-    $('#verificacionCompleta').change(function() {
-        if ($(this).is(':checked')) {
-            $('#estadoVerificacion').text('Completada').removeClass('badge-secondary').addClass('badge-success');
-            $('#paso2Card').addClass('completado');
-        } else {
-            $('#estadoVerificacion').text('Pendiente').removeClass('badge-success').addClass('badge-secondary');
-            $('#paso2Card').removeClass('completado');
-        }
-        validarFormulario();
-    });
-
-    // Recalcular diferencias
-    $('#btnRecalcular').click(function() {
-        actualizarContadores();
-        Swal.fire({
-            icon: 'info',
-            title: 'Recalculado',
-            text: 'Las diferencias han sido recalculadas',
-            timer: 1500,
-            showConfirmButton: false
-        });
-    });
-
-    // Actualizar contadores
-    function actualizarContadores() {
-        const totalItems = detalleItems.length;
-        const itemsCorrectos = detalleItems.filter(i => i.diferencia === 0).length;
-        const itemsDiferencia = detalleItems.filter(i => i.diferencia !== 0).length;
-        
-        $('#totalItems').text(totalItems);
-        $('#itemsCorrectos').text(itemsCorrectos);
-        $('#itemsDiferencia').text(itemsDiferencia);
-        
-        if (itemsDiferencia > 0) {
-            $('#itemsDiferencia').parent().removeClass('badge-success').addClass('badge-warning');
-        } else {
-            $('#itemsDiferencia').parent().removeClass('badge-warning').addClass('badge-success');
-        }
-    }
-
-    // Validar formulario
-    function validarFormulario() {
-        const fcSeleccionada = $('#id_factura_compra').val();
-        const nroRemision = $('#nroNotaRemision').val();
-        const fechaEmision = $('#fechaEmisionNR').val();
-        const fechaVerificacion = $('#fechaVerificacion').val();
-        const responsable = $('#responsableVerificacion').val();
-        const verificacionCompleta = $('#verificacionCompleta').is(':checked');
-        // validar timbrado
-        const timbradoSeleccionado = $('#selectTimbrado').val();
-
-        const formularioValido = fcSeleccionada && nroRemision && fechaEmision && 
-                                 fechaVerificacion && responsable && verificacionCompleta && timbradoSeleccionado;
-        console.log({
-                fcSeleccionada,
-                nroRemision,
-                fechaEmision,
-                fechaVerificacion,
-                responsable,
-                verificacionCompleta
-            });                         
-        
-        $('#btnGuardarVerificacion').prop('disabled', !formularioValido);
-    }
-
-    // Guardar verificación
-    $('#btnGuardarVerificacion').click(function() {
-        guardarVerificacion();
-    });
-
-    function cargarTimbradosProveedor(idProveedor) {
-        const url_timbrado = URLS.getTimbrado.replace(/0$/, idProveedor);
-
-        $.ajax({
-            url: url_timbrado,
-            type: 'GET',
-            success: function(response) {
-                const select = $('#selectTimbrado');
-                select.empty();
-                select.prop('disabled', false);
-                
-                if (response.data.length === 0) {
-                    select.append('<option selected disabled>Sin timbrados activos</option>');
-                    $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
-                } else {
-                    select.append('<option selected disabled>Seleccione timbrado...</option>');
-                    response.data.forEach(timbrado => {
-                        const fechaVenc = new Date(timbrado.fecha_vencimiento);
-                        const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
-                        select.append(`
-                            <option value="${timbrado.id_timbrado}">
-                                ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
-                            </option>
-                        `);
-                    });
-                    $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
+                if (!response.data || response.data.length === 0) {
+                    return { results: [] };
                 }
-            }
-        });
-    }
-
-    // Función para guardar verificación
-    function guardarVerificacion() {
-        const id_timbra = $('#selectTimbrado').val();
-
-        const datosVerificacion = {
-            id_factura_compra: parseInt($('#id_factura_compra').val() || 0),
-            id_proveedor: parseInt($('#id_proveedor').val() || 0),
-            nro_remision_proveedor: $('#nroNotaRemision').val(),
-            fecha_remision: $('#fechaEmisionNR').val(),
-            fecha_verificacion: $('#fechaVerificacion').val(),
-            responsable_verificacion: $('#responsableVerificacion').val(),
-            nro_guia_transporte: $('#nroGuiaTransporte').val() || null,
-            observacion_general: null,
-            timbrado_id: parseInt(id_timbra || 0),
-            items: detalleItems.map(item => ({
-                codigo_item: item.codigo_item,
-                cantidad_facturada: item.cantidad,
-                cantidad_fisica: item.cantidad_fisica,
-                diferencia: item.diferencia,
-                stock_actual: item.stock_actual,
-                lote: item.lote || null,
-                fecha_vencimiento: item.fecha_vencimiento || null,
-                observacion: item.observacion || null
-            }))
-        };
-
-        
-        $.ajax({
-            url: URLS.guardarVerificacion,
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(datosVerificacion),
-            beforeSend: function() {
-                Swal.fire({
-                    title: 'Procesando...',
-                    text: 'Guardando verificación...',
-                    allowOutsideClick: false,
-                    didOpen: () => {
-                        Swal.showLoading();
+                
+                // Procesar los resultados
+                const resultados = response.data.map(producto => {
+                    let textoMostrar;
+                    
+                    if (producto.requiere_lote && producto.lotes) {
+                        // Producto CON lotes
+                        const totalStock = producto.lotes.reduce((sum, lote) => 
+                            sum + parseFloat(lote.stock_actual || 0), 0);
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${totalStock.toFixed(2)} ${producto.unidad})`;
+                    } else if (producto.requiere_lote === false) {
+                        // Producto SIN lotes
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual} ${producto.unidad})`;
+                    } else {
+                        // Formato por defecto si no hay info de lotes
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual || 0} ${producto.unidad})`;
                     }
+                    
+                    return {
+                        id: producto.codigo_item,
+                        text: textoMostrar,
+                        producto_data: producto
+                    };
                 });
+                
+                return { results: resultados };
             },
-            success: function(response) {
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Éxito',
-                    text: 'Verificación guardada correctamente',
-                    showConfirmButton: true
-                }).then(() => {
-                    limpiarFormulario();
-                });
-            },
-            error: function(xhr) {
-                const mensaje = xhr.responseJSON?.message || 'Error al procesar la verificación';
-                Swal.fire('Error', mensaje, 'error');
-            }
-        });
-    }
-
-    // Generar reporte
-
-
-    // Consultar verificaciones anteriores
-    $('#btnConsultarRemisiones').click(function() {
-        window.location.href = URLS.consultarVerificaciones;
+            cache: true
+        },
+        minimumInputLength: 1
     });
 
-    // Cambiar factura de compra
-    window.cambiarFacturaCompra = function() {
-        Swal.fire({
-            title: '¿Cambiar factura de compra?',
-            text: 'Se perderán los datos de verificación ingresados',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Sí, cambiar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                limpiarFormulario();
-                $('#modalBuscarFacturaCompra').modal('show');
-            }
-        });
-    };
 
-    // Limpiar formulario
-    function limpiarFormulario() {
-        $('#formNotaRemision')[0].reset();
-        $('#id_factura_compra').val('');
-        $('#factura_compra_texto').val('');
-        $('#infoFCSeleccionada').hide();
-        $('#formularioPrincipalNR').hide();
-        
-        detalleItems = [];
-        
-        $('.paso-card').removeClass('activo completado');
-        $('#estadoVerificacion').text('Pendiente').removeClass('badge-success').addClass('badge-secondary');
-        
-        $('#btnGuardarVerificacion').prop('disabled', true);
+// Función para cargar lotes (si la necesitas)
+$('#selectProducto').on('select2:select', function (e) {
+    const data = e.params.data.producto_data;
+
+    if (!data) {
+        limpiarCamposProducto();
+        return;
     }
 
-    // Botón limpiar todo
+    productoSeleccionado = data;
+    let tieneStock = false;
+
+    if (data.requiere_lote && data.lotes) {
+        // Producto CON manejo de lotes
+        tieneStock = data.lotes.some(lote => lote.stock_actual > 0);
+
+        if (tieneStock) {
+            $('#divSelectLote').show();
+            lotesDisponibles = data.lotes;
+            cargarSelectLotes(data.lotes);
+            $('#cantidad_a_mover').prop('disabled', true);
+            $('#btnAgregarItem').prop('disabled', true);
+            $('#infoProducto').removeClass('d-none');
+            $('#codigoProducto').text(data.codigo_item);
+        }
+    } else {
+        // Producto SIN manejo de lotes - TAMBIÉN TIENE id_registro_stock
+        tieneStock = data.stock_actual > 0;
+
+        if (tieneStock) {
+            // IMPORTANTE: Guardar el id_registro_stock para productos sin lote
+            productoSeleccionado.id_registro_stock = data.id_registro_stock;
+            $('#divSelectLote').hide();
+            actualizarInterfazProducto(productoSeleccionado);
+        }
+    }
+
+    if (!tieneStock) {
+        Swal.fire('Sin Stock', 'El producto seleccionado no tiene stock disponible en el depósito de origen.', 'warning');
+        limpiarCamposProducto();
+    }
+});
+
+
+function cargarSelectLotes(lotes) {
+    const $selectLote = $('#selectLote');
+    $selectLote.empty();
+    $selectLote.append('<option value="">Seleccione un lote...</option>');
+
+    lotes.forEach(lote => {
+        const fechaVenc = lote.fecha_vencimiento
+            ? new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY')
+            : 'Sin vencimiento';
+
+        // CRÍTICO: Cada lote debe tener su id_registro_stock
+        $selectLote.append(
+            `<option value="${lote.numero_lote}" 
+                data-id-registro-stock="${lote.id_registro_stock}"
+                data-stock="${lote.stock_actual || 0}" 
+                data-vencimiento="${lote.fecha_vencimiento || ''}">
+                Lote: ${lote.numero_lote} | Stock: ${lote.stock_actual || 0} | Vence: ${fechaVenc}
+            </option>`
+        );
+    });
+
+    $selectLote.prop('disabled', false);
+}
+
+// Si necesitas manejar la selección de lote
+
+$('#selectLote').on('change', function() {
+    const loteNro = $(this).val();
+    const idRegistroStock = $(this).find(':selected').data('id-registro-stock');
+
+    if (loteNro && productoSeleccionado.requiere_lote) {
+        const lote = lotesDisponibles.find(l => l.numero_lote === loteNro);
+        if (lote) {
+            loteSeleccionado = { 
+                ...lote,
+                id_registro_stock: idRegistroStock // ahora SIEMPRE tendrá el ID correcto
+            };
+
+            // actualizar interfaz
+            $('#stockLote').text(lote.stock_actual);
+            $('#fechaVencimientoLote').text(
+                lote.fecha_vencimiento ? 
+                new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY') : 
+                'Sin vencimiento'
+            );
+            $('#infoLote').removeClass('d-none');
+
+            $('#cantidad_a_mover')
+                .val(1)
+                .attr('max', lote.stock_actual)
+                .prop('disabled', false);
+
+            $('#stockActualOrigen').text(`${lote.stock_actual} ${productoSeleccionado.unidad}`);
+            $('#btnAgregarItem').prop('disabled', false);
+        }
+    } else {
+        loteSeleccionado = null;
+        $('#infoLote').addClass('d-none');
+        $('#cantidad_a_mover').prop('disabled', true);
+        $('#btnAgregarItem').prop('disabled', true);
+    }
+});
+
+
+
+    $('#selectProducto').on('select2:unselect', function (e) {
+        limpiarCamposProducto();
+    });
+    
+    $('#btnAgregarItem').click(function() {
+        agregarItemATabla();
+    });
+
+    $('#sucursal_origen').on('change', cargarDepositosOrigen);
+    $('#sucursal_destino').on('change', cargarDepositosDestino);
+
+    $('#id_deposito_origen, #id_deposito_destino, #fecha_traslado, #motivo_traslado').on('change keyup', validarFormularioTransferencia);
+    
+    // Listener para guardar Transferencia
+    $('#btnConfirmarTransferencia').click(function(e) {
+        e.preventDefault(); 
+        guardarTransferencia();
+
+    });
+
     $('#btnLimpiarNR').click(function() {
         Swal.fire({
             title: '¿Limpiar formulario?',
@@ -761,35 +501,636 @@ $(document).ready(function() {
             cancelButtonText: 'Cancelar'
         }).then((result) => {
             if (result.isConfirmed) {
-                limpiarFormulario();
+                reiniciarFormularioTransferencia();                
             }
         });
     });
 
-    // Funciones auxiliares
-    function formatearMoneda(valor) {
-        return new Intl.NumberFormat('es-PY', {
-            style: 'currency',
-            currency: 'PYG',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(valor);
+    $('#fecha_traslado').val(new Date().toISOString().split('T')[0]);
+ function cargarDepositosOrigen(callback) {
+    const id_sucu = $('#sucursal_origen').val();
+    
+    limpiarCamposProducto(); 
+    $('#id_deposito_origen').val(null).trigger('change');
+
+    if (!id_sucu) {
+        if (callback && typeof callback === 'function') callback();
+        return;
     }
 
-    function formatearFecha(fecha) {
-        return new Date(fecha).toLocaleDateString('es-PY');
+    const url_get_deposito_by_id = URLS.getDepositos.replace(/0$/, id_sucu);
+    $.ajax({
+        url: url_get_deposito_by_id,
+        type: 'GET',
+        success: function(response) {
+            const selectMasivo = $('#id_deposito_origen');
+            selectMasivo.empty();
+            selectMasivo.append('<option selected disabled>Seleccione depósito...</option>');
+            
+            response.data.forEach(deposito => {
+                selectMasivo.append(`<option value="${deposito.id}"> ( ${deposito.id} ) ${deposito.nombre}</option>`);
+            });
+            
+            selectMasivo.trigger('change');
+            
+            if (callback && typeof callback === 'function') callback();
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al cargar depósitos:', error);
+            limpiarCamposProducto();
+            if (callback && typeof callback === 'function') callback();
+        }
+    });
+}
+  function cargarDepositosDestino(callback) {
+    const id_sucu = $('#sucursal_destino').val();
+    
+    if (!id_sucu) {
+        if (callback && typeof callback === 'function') callback();
+        return;
+    }
+    
+    const url_get_deposito_by_id = URLS.getDepositos.replace(/0$/, id_sucu);
+    $.ajax({
+        url: url_get_deposito_by_id,
+        type: 'GET',
+        success: function(response) {
+            const selectMasivo = $('#id_deposito_destino');
+            selectMasivo.empty();
+            selectMasivo.append('<option selected disabled>Seleccione depósito...</option>');
+            
+            response.data.forEach(deposito => {
+                selectMasivo.append(`<option value="${deposito.id}">( ${deposito.id} ) ${deposito.nombre}</option>`);
+            });
+            
+            if (callback && typeof callback === 'function') callback();
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al cargar depósitos:', error);
+            if (callback && typeof callback === 'function') callback();
+        }
+    });
+}
+
+
+
+    function agregarItemATabla() {
+    if (!productoSeleccionado) {
+        Swal.fire('Error', 'Debe seleccionar un producto válido.', 'error');
+        return;
     }
 
-    // Validar en tiempo real
-    $('#nroNotaRemision, #fechaEmisionNR, #fechaVerificacion, #responsableVerificacion').on('change keyup', function() {
-        validarFormulario();
+    if (productoSeleccionado.requiere_lote && !loteSeleccionado) {
+        Swal.fire('Error', 'Debe seleccionar un lote válido para este producto.', 'error');
+        return;
+    }
+
+    const valorInput = $('#cantidad_a_mover').val().replace(',', '.');
+    const cantidadMover = parseFloat(valorInput);
+
+    if (isNaN(cantidadMover) || cantidadMover <= 0) {
+        Swal.fire('Error', 'La cantidad a transferir debe ser un número positivo.', 'error');
+        return;
+    }
+
+    let stockDisponible;
+    let idRegistroStock;
+
+    if (productoSeleccionado.requiere_lote) {
+        // Producto CON lote
+        stockDisponible = loteSeleccionado.stock_actual;
+        idRegistroStock = loteSeleccionado.id_registro_stock;
+    } else {
+        // Producto SIN lote - TAMBIÉN tiene id_registro_stock
+        stockDisponible = productoSeleccionado.stock_actual;
+        idRegistroStock = productoSeleccionado.id_registro_stock;
+    }
+
+    if (!idRegistroStock) {
+        Swal.fire('Error', 'No se pudo identificar el registro de stock. Por favor, seleccione el producto nuevamente.', 'error');
+        return;
+    }
+
+    if (cantidadMover > stockDisponible) {
+        Swal.fire('Error', `Stock insuficiente. Solo hay ${stockDisponible} unidades disponibles.`, 'error');
+        return;
+    }
+
+    const nuevoItem = {
+        id_producto: productoSeleccionado.codigo_item,
+        codigo: productoSeleccionado.codigo_item,
+        descripcion: productoSeleccionado.descripcion,
+        unidad: productoSeleccionado.unidad,
+        id_registro_stock: idRegistroStock, // SIEMPRE incluir este ID
+        numero_lote: productoSeleccionado.requiere_lote ? loteSeleccionado.numero_lote : 'SIN LOTE',
+        stock_en_origen: stockDisponible,
+        cantidad_a_transferir: cantidadMover
+    };
+
+
+    detalleItemsTransferencia.push(nuevoItem);
+    actualizarTablaTransferencia();
+    actualizarContadores();
+    limpiarCamposProducto();
+}
+
+
+
+
+    // --- 5. GESTIÓN Y VISUALIZACIÓN DE LA TABLA DE ITEMS ---
+    function actualizarEventosInputs() {
+    const MINIMO_ACEPTABLE = 0.00001; 
+
+    const validarYActualizarCantidad = function(event) {
+        const $input = $(this);
+        const index = $input.data('index');
+        const valorInput = $input.val();
+        
+        let errorEnValidacion = false; 
+
+        if (valorInput === '' || valorInput === '.' || valorInput === '-') {
+             detalleItemsTransferencia[index].cantidad_a_transferir = 0.0;
+             actualizarContadores();
+             
+             if (event.type === 'blur' && valorInput !== '') {
+                 $input.val(MINIMO_ACEPTABLE);
+                 detalleItemsTransferencia[index].cantidad_a_transferir = MINIMO_ACEPTABLE;
+                 Swal.fire('Error', `La cantidad mínima aceptada es ${MINIMO_ACEPTABLE}.`, 'error');
+                 errorEnValidacion = true; 
+             }
+             
+             if (detalleItemsTransferencia[index].cantidad_a_transferir <= 0 || errorEnValidacion) {
+                 $('#btnConfirmarTransferencia').prop('disabled', true);
+             }
+             return; 
+        }
+
+        const valorLimpio = valorInput.replace(',', '.');
+        let nuevaCantidad = parseFloat(valorLimpio); 
+        const maxStock = parseFloat($input.attr('max')); 
+        
+        if (isNaN(nuevaCantidad) || nuevaCantidad < 0 || (nuevaCantidad > 0 && nuevaCantidad < MINIMO_ACEPTABLE)) {
+            
+            nuevaCantidad = MINIMO_ACEPTABLE;
+            $input.val(MINIMO_ACEPTABLE); 
+            
+            Swal.fire('Error', `La cantidad debe ser positiva, mínimo ${MINIMO_ACEPTABLE}.`, 'error');
+            errorEnValidacion = true;
+        } 
+        
+        else if (nuevaCantidad > maxStock) {
+            nuevaCantidad = maxStock;
+            $input.val(maxStock);
+            Swal.fire('Advertencia', 'No puedes transferir más stock del que hay disponible.', 'warning');
+            errorEnValidacion = true;
+        } 
+        
+        detalleItemsTransferencia[index].cantidad_a_transferir = nuevaCantidad;
+        
+        if (errorEnValidacion) {
+             $('#btnConfirmarTransferencia').prop('disabled', true);
+        }
+
+        actualizarContadores();
+    };
+
+
+    $('.cantidad-transferir-input').off('input blur').on('input blur', validarYActualizarCantidad);
+
+    $('.btn-eliminar-item').off('click').on('click', function() {
+        const index = $(this).data('index');
+        detalleItemsTransferencia.splice(index, 1);
+        actualizarTablaTransferencia();
+        actualizarContadores();
+        Swal.fire({ icon: 'info', title: 'Eliminado', text: 'Item retirado de la transferencia.', timer: 1000, showConfirmButton: false });
+    });
+}
+
+function actualizarTablaTransferencia() {
+    const tbody = $('#detalleNotaRemisionTable tbody');
+    tbody.empty();
+
+    detalleItemsTransferencia.forEach((item, index) => {
+        const row = `
+            <tr data-id-producto="${item.id_producto}" data-id-lote="${item.id_lote || ''}">
+                <td class="text-center">
+                    <button type="button" class="btn btn-xs btn-danger btn-eliminar-item" data-index="${index}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+                <td>${item.codigo}</td>
+                <td>${item.descripcion}</td>
+                <td>${item.numero_lote} (${item.stock_en_origen} ${item.unidad})</td>
+                <td>
+                    <input type="text" 
+                        class="form-control form-control-sm cantidad-transferir-input" 
+                        data-index="${index}" 
+                        value="${item.cantidad_a_transferir}" 
+                        min="1" 
+                        max="${item.stock_en_origen}">
+                </td>
+            </tr>
+        `;
+        tbody.append(row);
     });
 
-    // Inicializar Select2
-    $('.select2').select2({
-        theme: 'bootstrap4',
-        width: '100%'
+    actualizarEventosInputs();
+}
+
+
+    function actualizarContadores() {
+        // Asumo que tienes un elemento con ID totalItemsTransferir
+        $('#totalItemsTransferir').text(detalleItemsTransferencia.length); 
+        validarFormularioTransferencia();
+    }
+    
+
+    function validarFormularioTransferencia() {
+    const origen = $('#id_deposito_origen').val();
+    const destino = $('#id_deposito_destino').val();
+    // Motivo del Traslado (se mantiene como obligatorio según tu última versión)
+    const motivo = $('#motivo_traslado').val();
+
+    const bandera_nota = $('#nro_nota_remision_interna_id').val() === '0';
+    const items = detalleItemsTransferencia.length > 0; 
+    const depostiosDiferentes = origen && motivo && destino && (origen !== destino);
+    const formularioValido = depostiosDiferentes && items && bandera_nota;
+    
+    $('#btnConfirmarTransferencia').prop('disabled', !formularioValido); 
+    
+    return formularioValido;
+}
+
+    function actualizarInterfazProducto(producto) {
+        // Rellena el campo de cantidad a mover y establece el límite máximo (max)
+        $('#cantidad_a_mover')
+            .val(1)
+            .prop('max', producto.stock_actual)
+            .prop('disabled', false); 
+            
+        // Muestra la información del producto
+        $('#stockActualOrigen').text(`${producto.stock_actual} ${producto.unidad}`); 
+        $('#codigoProducto').text(producto.codigo_item);
+        $('#infoProducto').removeClass('d-none');
+
+        // Habilita el botón de agregar
+        $('#btnAgregarItem').prop('disabled', false);
+    }
+    
+    function limpiarCamposProducto() {
+        productoSeleccionado = null;
+        $('#selectProducto').val(null).trigger('change'); // Limpia Select2
+        $('#cantidad_a_mover').val(1).prop('max', 0).prop('disabled', true);
+        $('#stockActualOrigen').text('0');
+        $('#codigoProducto').text('N/A');
+        $('#selectLote').val(null).prop('disabled', true);
+        $('#infoLote').addClass('d-none');
+        $('#divSelectLote').hide();
+        $('#infoProducto').addClass('d-none');
+        $('#btnAgregarItem').prop('disabled', true);
+        loteSeleccionado = null;
+        lotesDisponibles = [];
+    }
+
+    // Función para resetear todo el estado del formulario
+ function limpiarFormulario() {
+    // Primero desvincula temporalmente los eventos change
+    $('#sucursal_origen').off('change');
+    $('#sucursal_destino').off('change');
+    
+    // Reinicia todos los selects a nulo sin disparar eventos
+    $('.select2').val(null).trigger('change.select2'); // Usa change.select2 para solo actualizar la vista
+    
+    detalleItemsTransferencia = [];
+    productoSeleccionado = null;
+    
+    // Limpiar tabla y contadores
+    actualizarTablaTransferencia(); 
+    actualizarContadores();
+    limpiarCamposProducto();
+    
+    $('#fecha_traslado').val(new Date().toISOString().split('T')[0]);
+    $('#motivo_traslado').val('');
+    $('#nro_nota_remision_interna_id').val('0');
+    $('#nro_nota_remision_interna').val('');
+    
+    // Vuelve a vincular los eventos change
+    $('#sucursal_origen').on('change', cargarDepositosOrigen);
+    $('#sucursal_destino').on('change', cargarDepositosDestino);
+}
+
+
+     // Función para confirmar la transferencia
+    function confirmarTransferencia() {
+        
+        Swal.fire({
+            title: 'Confirmar Transferencia',
+            text: '¿Está seguro de que desea confirmar esta transferencia de stock?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, confirmar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                // Aquí puedes llamar a la función para guardar la transferencia
+        $('#btnConfirmarTransferencia').prop('disabled', true); // Evita múltiples clics
+        id_nota_remi = $('#nro_nota_remision_interna_id').val();
+
+        if (id_nota_remi && id_nota_remi !== '0') {
+           // llamada ajax para guardar la transferencia
+           
+              const datosTransferencia = {
+                id_nota_remision : id_nota_remi,
+                id_deposito_origen: parseInt($('#id_deposito_origen').val()),
+                id_deposito_destino: parseInt($('#id_deposito_destino').val()),
+                fecha_traslado: $('#fecha_traslado').val(),
+                motivo_traslado: $('#motivo_traslado').val() || null,
+                items: detalleItemsTransferencia.map(item => ({
+                    codigo_item: item.id_producto,
+                    cantidad: item.cantidad_a_transferir,
+                    id_registro_stock: item.id_registro_stock, // CRÍTICO: Enviar el ID del registro
+                    stock_origen_snapshot: item.stock_en_origen
+                }))
+            };
+
+           $.ajax({
+                url: URLS.confirmarEnvio,
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(datosTransferencia), // ✅ Enviar directamente el objeto
+                success: function(response) {
+                    if (response.success) {
+                        Swal.fire('Éxito', 'La transferencia se ha guardado correctamente.', 'success');
+                        reiniciarFormularioTransferencia();
+
+                    } else {
+                        Swal.fire('Error', response.message || 'Ocurrió un error al guardar la transferencia.', 'error');
+                    }
+                },
+                error: function(xhr, status, error) {
+                    console.error('Error al guardar transferencia:', error);
+                    Swal.fire('Error', 'Ocurrió un error al guardar la transferencia.', 'error');
+                },
+                complete: function() {
+                    $('#btnConfirmarTransferencia').prop('disabled', false); // Rehabilita el botón
+                }
+            });
+        } else {
+            Swal.fire('Error', 'No se ha seleccionado una nota de remisión válida.', 'error');
+            $('#btnConfirmarTransferencia').prop('disabled', false); // Rehabilita el botón
+        }
+            }
+        });
+    }
+
+    // llamar al boton para aprobar la transferencia 
+    $('#btnRecepcion').click(function(e) {
+        e.preventDefault(); 
+        confirmarTransferencia();
     });
+
+
+function guardarTransferencia() {
+    if (!validarFormularioTransferencia()) return;
+    
+    const datosTransferencia = {
+        id_nota_remision : $('#nro_nota_remision_interna_id').val() || '0',
+        id_deposito_origen: parseInt($('#id_deposito_origen').val()),
+        id_deposito_destino: parseInt($('#id_deposito_destino').val()),
+        fecha_traslado: $('#fecha_traslado').val(),
+        motivo_traslado: $('#motivo_traslado').val() || null,
+        items: detalleItemsTransferencia.map(item => ({
+            codigo_item: item.id_producto,
+            cantidad: item.cantidad_a_transferir,
+            id_registro_stock: item.id_registro_stock, // CRÍTICO: Enviar el ID del registro
+            stock_origen_snapshot: item.stock_en_origen
+        }))
+    };  
+  
+    $.ajax({
+        url: URLS.guardarTransferencia,
+        type: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify(datosTransferencia),
+        success: function(response) {
+            if (response.success) {
+                Swal.fire('Éxito', 'La transferencia se ha guardado correctamente.', 'success');
+                reiniciarFormularioTransferencia();
+            } else {
+                Swal.fire('Error', response.message || 'Ocurrió un error al guardar la transferencia.', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al guardar transferencia:', error);
+            Swal.fire('Error', 'Ocurrió un error al guardar la transferencia.', 'error');
+        }
+    });
+}
+
+  
+
+ // Inicializar tabla de notas de remisión
+        const tablaNotaRemision = $('#tablaNotaRemision').DataTable({
+            responsive: true,
+            ajax: {
+                url: URLS.consultarTransferencias,
+                type: 'GET'
+            },
+            columns: [
+                { data: 'nro_remision' },
+                { data: 'fecha_traslado' },
+                { data: 'estado' },
+                { 
+                    data: null,
+                    render: function(data, type, row) {
+                        const jsonString = JSON.stringify(row); 
+            
+                        // ¡CLAVE! Codificar la cadena JSON
+                        const encodedData = encodeURIComponent(jsonString);
+
+                        return `<button class="btn btn-sm btn-primary btn-seleccionar-nr" data-completo="${encodedData}" data-id="${row.id_nota_remision}">
+                                    <i class="fas fa-check"></i> Seleccionar
+                                </button>`;
+                    },
+                    orderable: false,
+                    searchable: false
+                }
+            ],
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json'
+            },
+            lengthMenu: [5, 10, 25],
+            pageLength: 5,
+            order: [[1, 'desc']]
+        });
+
+        // evento boton para confirmar transferencia
+        
+
+        $('#tablaNotaRemision tbody').on('click', '.btn-seleccionar-nr', function() {
+            const idNotaRemision = $(this).data('id');
+            const encodedData = $(this).data('completo'); 
+            const decodedString = decodeURIComponent(encodedData); 
+            const datosCompletos = JSON.parse(decodedString);
+                    
+            // Completar campos básicos
+            $('#nro_nota_remision_interna_id').val(datosCompletos.id_nota_remision);
+            $('#nro_nota_remision_interna').val(datosCompletos.nro_remision);
+            $('#fecha_traslado').val(datosCompletos.fecha_traslado);
+            $('#motivo_traslado').val(datosCompletos.motivo_traslado);
+            
+            // Establecer sucursales
+            $('#sucursal_origen').val(datosCompletos.id_sucursal_origen).trigger('change');
+            $('#sucursal_destino').val(datosCompletos.id_sucursal_destino).trigger('change');            
+            // Cargar depósitos con callbacks
+            //inactivar los elementos segun estado de la nota de remision
+            if (datosCompletos.estado === 'Pendiente') {
+                $('#sucursal_origen').prop('disabled', true);
+                $('#sucursal_destino').prop('disabled', true);
+                $('#id_deposito_origen').prop('disabled', true);
+                $('#id_deposito_destino').prop('disabled', true);
+                $('#fecha_traslado').prop('disabled', true);
+                $('#motivo_traslado').prop('disabled', true);
+                $('#selectProducto').prop('disabled', true);
+                $('#cantidad_a_mover').prop('disabled', true);
+                $('#btnAgregarItem').prop('disabled', true);
+                $('#btnConfirmarTransferencia').prop('disabled', true);
+                $('#btnRecepcion').prop('disabled', false);
+
+                // desabilitar el detalle la cantidad a transferir
+
+            } else if (datosCompletos.estado === 'Confirmado') {
+                  $('#sucursal_origen').prop('disabled', true);
+                $('#sucursal_destino').prop('disabled', true);
+                $('#id_deposito_origen').prop('disabled', true);
+                $('#id_deposito_destino').prop('disabled', true);
+                $('#fecha_traslado').prop('disabled', true);
+                $('#motivo_traslado').prop('disabled', true);
+                $('#selectProducto').prop('disabled', true);
+                $('#cantidad_a_mover').prop('disabled', true);
+                $('#btnAgregarItem').prop('disabled', true);
+              $('#btnConfirmarTransferencia').prop('disabled', true);
+                $('#btnRecepcion').prop('disabled', true);
+
+            }
+
+
+
+
+            cargarDepositosOrigen(function() {                
+                const $selectOrigen = $('#id_deposito_origen');
+                const id_deposito_origen_str = String(datosCompletos.id_deposito_origen); 
+                $selectOrigen.val(id_deposito_origen_str).trigger('change');
+
+                cargarDepositosDestino(function() {                    
+                    const $selectDestino = $('#id_deposito_destino');
+                    const id_deposito_destino_str = String(datosCompletos.id_deposito_destino); 
+                    
+                    $selectDestino.val(id_deposito_destino_str).trigger('change');
+                    
+                    const urlDetalle = URLS.obtener_detalle_transferencia.replace('0', idNotaRemision);
+                    $.ajax({
+                        url: urlDetalle,
+                        type: 'GET',
+                        success: function(response) {
+                            
+                            if (response.success) {
+                                const datosDetalle = response.detalles;
+                                
+                                detalleItemsTransferencia = []; 
+                                
+                                datosDetalle.forEach(item => {
+                                        detalleItemsTransferencia.push({
+                                        id_producto: item.codigo_item,
+                                        codigo: item.codigo_item,
+                                        descripcion: item.item_descripcion,
+                                        unidad: item.unidad,
+                                        stock_en_origen: item.stock_origen_snapshot,
+                                        cantidad_a_transferir: item.cantidad_transferida,
+                                        id_registro_stock: item.id_registro_stock,
+                                        numero_lote: item.lote || 'SIN LOTE'
+                                    });
+                                });
+
+              
+                                
+                                actualizarTablaTransferencia();
+                                actualizarContadores();
+                                limpiarCamposProducto();
+                                if (datosCompletos.estado === 'Pendiente') {
+                                 $('#btnConfirmarTransferencia').prop('disabled', true);
+                                }
+                                 $('#modalBuscarNotaRemision').modal('hide');
+                                 //inactivar input de la tabla
+                                    $('#detalleNotaRemisionTable').find('input.cantidad-transferir-input').prop('disabled', true);
+                                
+                            } else {
+                                Swal.fire('Error', 'Error al obtener los detalles de la nota de remisión.', 'error');
+                            }
+                        },
+                        error: function(xhr, status, error) {
+                            Swal.fire('Error', 'Ocurrió un error al obtener los detalles de la nota de remisión.', 'error');
+                        }
+                    });
+                });
+            });
+        });
+
+
+
+                
+        // Alternativa: Modifica reiniciarFormularioTransferencia para que no llame a limpiarFormulario
+        function reiniciarFormularioTransferencia() {
+            // Desvincula temporalmente los eventos
+            $('#sucursal_origen').off('change');
+            $('#sucursal_destino').off('change');
+            
+            // Limpiar arrays y variables
+            detalleItemsTransferencia = [];
+            productoSeleccionado = null;
+            loteSeleccionado = null;
+            lotesDisponibles = [];
+            
+            // Limpiar tabla y contadores
+            actualizarTablaTransferencia();
+            actualizarContadores();
+            limpiarCamposProducto();
+            
+            // Habilitar/deshabilitar campos según corresponda
+            $('#sucursal_origen').prop('disabled', false);
+            $('#sucursal_destino').prop('disabled', false);
+            $('#id_deposito_origen').prop('disabled', false);
+            $('#id_deposito_destino').prop('disabled', false);
+            $('#fecha_traslado').prop('disabled', false);
+            $('#motivo_traslado').prop('disabled', false);
+            $('#selectProducto').prop('disabled', false);
+            $('#cantidad_a_mover').prop('disabled', false);
+            $('#btnAgregarItem').prop('disabled', false);
+   
+            
+            // Limpiar valores
+            $('#fecha_traslado').val(new Date().toISOString().split('T')[0]);
+            $('#motivo_traslado').val('');
+            $('#nro_nota_remision_interna_id').val('0');
+            $('#nro_nota_remision_interna').val('');
+            
+            // Reiniciar selects sin disparar eventos
+            $('#sucursal_origen').val(null).trigger('change.select2');
+            $('#sucursal_destino').val(null).trigger('change.select2');
+            $('#id_deposito_origen').empty().append('<option selected disabled>Seleccione depósito...</option>');
+            $('#id_deposito_destino').empty().append('<option selected disabled>Seleccione depósito...</option>');
+            
+            // Volver a vincular los eventos
+            $('#sucursal_origen').on('change', cargarDepositosOrigen);
+            $('#sucursal_destino').on('change', cargarDepositosDestino);
+            
+            // Limpiar tabla de ítems
+            $('#tablaItemsTransferencia tbody').empty();
+            // llamar la tabla de tablaNotaRemision para que se recargue
+            tablaNotaRemision.ajax.reload();
+            $('#btnConfirmarTransferencia').prop('disabled', true);
+            $('#btnRecepcion').prop('disabled', true);
+        }
 });
 </script>
 {% endblock %}

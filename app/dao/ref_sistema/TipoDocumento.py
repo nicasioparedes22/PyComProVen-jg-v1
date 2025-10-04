@@ -110,10 +110,6 @@ class TipoDocumentoDAO:
                 cur.close()
             if con is not None:
                 con.close()
-   
-
-
-    
     
     def actualizar_numero_documento(self,id_tipo_documento, nuevo_nro, cur):
         """
@@ -125,4 +121,28 @@ class TipoDocumentoDAO:
             WHERE id_tipo_documento = %s
         """
         cur.execute(sql_update, (nuevo_nro, id_tipo_documento))
+        return cur.rowcount > 0
+
+
+
+
+    def obtener_datos_documento_by_por_id_tipo_docu(self,id_tipo_documento, cur):
+            """
+            Obtiene datos del documento: id, nro_actual, nro_fin.
+            Deja al llamador decidir cuándo actualizar.
+            """
+            sql_select = """
+                SELECT id_tipo_documento, nro_actual, nro_fin, tipo_documen
+                FROM tipo_documento
+                WHERE id_tipo_documento = %s AND estado = true 
+                FOR UPDATE
+            """
+         
+            try:
+                cur.execute(sql_select, (id_tipo_documento,))
+                return cur.fetchall()
+            except Exception as e:
+                print(f"Error al obtener los tipo documento: {e}")
+                return []
+               
 
