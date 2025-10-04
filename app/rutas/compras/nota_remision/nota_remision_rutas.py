@@ -13,7 +13,7 @@ nota_remision_compra_rutas = Blueprint('nota_remision_compra_rutas', __name__, t
 def index_nota_remision():
     segmento = get_segment(request)
     sucursalDao = SucursalDao()
-    page_title = "Gestionar Nota de Remisión trnasferencia de Items"
+    page_title = "Gestionar Nota de Remisión de Compra"
     modo = "gestion_nota_remision"
     dicc_sucursales = []
     lista_sucursales = sucursalDao.get_all_sucursales()
