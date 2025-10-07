@@ -43,6 +43,8 @@ from app.rutas.compras.pdf.pdf_compra_rutas import pdfcomprasmod  # Importa la f
 from app.rutas.compras.orden_compra.orden_compra_rutas import orden_compra_blueprint
 from app.rutas.compras.fact_compra.factura_compra_rutas import factura_compra_blueprint
 from app.rutas.compras.nota_remision.nota_remision_rutas import nota_remision_compra_rutas
+from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
+
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
 ref_compras = '/referencial/ref_compras'
@@ -86,6 +88,7 @@ app.register_blueprint(presupuesto_proveedor_blueprint, url_prefix=f'{modulo_com
 app.register_blueprint(orden_compra_blueprint, url_prefix=f'{modulo_compras}')
 app.register_blueprint(factura_compra_blueprint, url_prefix=f'{modulo_compras}')
 app.register_blueprint(nota_remision_compra_rutas, url_prefix=f'{modulo_compras}')
+app.register_blueprint(ajuste_stock_rutas, url_prefix=f'{modulo_compras}')
 
 
 @app.before_request

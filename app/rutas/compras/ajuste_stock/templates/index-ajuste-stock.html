@@ -1,0 +1,1033 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }} 
+{% endblock page_title %}
+<style>
+#detalleAjusteStockTable tbody {
+    max-height: 350px;
+    overflow-y: auto;
+    display: block;
+}
+#detalleAjusteStockTable thead {
+    display: block;
+}
+</style>
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-boxes"></i> Gestión de Ajustes de Stock
+                        </h3>
+                        <div class="card-tools">
+                            <span class="badge badge-info">Inventario</span>
+                        </div>
+                    </div>
+
+                    <form id="formAjusteStock" onsubmit="return false;">
+                        <div class="card-body">
+
+                            <div id="flash-messages-as">
+                                {% include 'includes/flash_messages.html' %}
+                            </div>
+
+                            <h6 class="agrupador text-primary"><i class="fas fa-info-circle"></i> Información General</h6>
+                            <div class="form-row">
+                                <div class="form-group col-md-2">
+                                    <label for="sucursal">Sucursal <span class="text-danger">*</span></label>
+                                    <div class="input-group">
+                                        <select
+                                            id="sucursal"
+                                            name="sucursal"
+                                            class="form-control select2">
+                                            <option value="">Seleccione...</option>
+                                            {% for sucu in dicc_sucursales %}
+                                                <option value="{{ sucu.id_sucursal }}">
+                                                    {{ sucu.nombre_sucursal }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>     
+                                <div class="form-group col-md-2">
+                                    <label for="id_deposito">Depósito <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm select2" id="id_deposito" name="id_deposito" required>
+                                        <option value="">Seleccione depósito...</option>
+                                        {% for deposito in depositos %}
+                                            <option value="{{ deposito.id }}">
+                                                ({{ deposito.id }}) {{ deposito.nombre }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group col-md-3">
+                                    <label for="id_motivo_ajuste">Motivo de Ajuste <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm select2" id="id_motivo_ajuste" name="id_motivo_ajuste" required>
+                                        <option value="">Seleccione motivo...</option>
+                                        {% for motivo in motivos %}
+                                            <option value="{{ motivo.id_motivo }}">
+                                                {{ motivo.descripcion }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
+                                <div class="form-group col-md-2">
+                                    <label for="fecha_ajuste">Fecha <span class="text-danger">*</span></label>
+                                    <input type="date" class="form-control" id="fecha_ajuste" name="fecha_ajuste" required>
+                                </div>
+                                <div class="form-group col-md-3">
+                                    <label for="id_estado">Estado <span class="text-danger">*</span></label>
+                                    <select class="form-control form-control-sm select2" id="id_estado" name="id_estado" required>
+                                        <option value="">Seleccione estado...</option>
+                                        {% for estado in estados %}
+                                            <option value="{{ estado.id }}"
+                                            {% if estado.id == 5 %} selected {% endif %}>
+                                                {{ estado.descripcion }}
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <div class="form-row">
+                                <div class="form-group col-md-3">
+                                    <input type="hidden" class="form-control" id="id_ajuste_stock" name="id_ajuste_stock" value="0">
+                                    <label for="nro_ajuste">Nro. Ajuste</label>
+                                    <div class="input-group">
+                                        <input
+                                            type="text"
+                                            class="form-control"
+                                            id="nro_ajuste"
+                                            name="nro_ajuste"
+                                            readonly
+                                            value="0"
+                                        >
+                                        <div class="input-group-append">
+                                            <button
+                                                class="btn btn-outline-secondary"
+                                                type="button"
+                                                data-toggle="modal"
+                                                data-target="#modalBuscarAjuste"
+                                                title="Buscar ajuste"
+                                            >
+                                                <i class="fas fa-search"></i>
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="form-group col-md-9">
+                                    <label for="observaciones">Observaciones</label>
+                                    <input 
+                                        type="text" 
+                                        class="form-control" 
+                                        id="observaciones" 
+                                        name="observaciones" 
+                                        placeholder="Ej: Diferencia detectada en inventario físico, Productos dañados, etc."
+                                    >
+                                </div>
+                            </div>
+                            
+                            <hr>
+
+                            <h6 class="agrupador text-primary"><i class="fas fa-boxes"></i> Productos a Ajustar</h6>
+                            
+                            <div class="form-row mb-3 p-3 border rounded bg-white shadow-sm">
+                                <div class="form-group col-md-4 mb-2">
+                                    <label for="selectProducto" class="small font-weight-bold mb-0">Buscar Producto</label>
+                                    
+                                    <select class="form-control form-control-sm custom-select" id="selectProducto" style="width: 100%;">
+                                        <option value="">Escriba código o descripción</option>
+                                    </select>
+                                    
+                                    <div id="infoProducto" class="mt-1 d-flex justify-content-between align-items-center d-none">
+                                        <span class="badge badge-info text-white p-1">
+                                            Stock Actual: <strong id="stockActual">0</strong>
+                                        </span>
+                                        <span class="badge badge-secondary p-1">
+                                            Código Item: <strong id="codigoProducto">N/A</strong>
+                                        </span>
+                                    </div>
+                                </div>
+
+                                <div class="form-group col-md-3 mb-2" id="divSelectLote" style="display:none;">
+                                    <label for="selectLote" class="small font-weight-bold mb-0">
+                                        Lote <span class="text-danger">*</span>
+                                    </label>
+                                    <select class="form-control form-control-sm custom-select" id="selectLote">
+                                        <option value="">Seleccione un lote...</option>
+                                    </select>
+                                    <div id="infoLote" class="mt-1 d-none">
+                                        <span class="badge badge-warning text-white p-1">
+                                            Vence: <strong id="fechaVencimientoLote">N/A</strong>
+                                        </span>
+                                        <span class="badge badge-info text-white p-1 ml-1">
+                                            Stock Lote: <strong id="stockLote">0</strong>
+                                        </span>
+                                    </div>
+                                </div>
+                                
+                                <div class="form-group col-md-2 mb-2">
+                                    <label for="cantidad_ajuste" class="small font-weight-bold mb-0">Cantidad Ajuste</label>
+                                    <input type="number" class="form-control form-control-sm" id="cantidad_ajuste" 
+                                        min="-999999" value="0" step="any" disabled style="height: 31px;">
+                                    <small class="form-text text-muted">Positivo = entrada, Negativo = salida</small>
+                                </div>
+                                
+                                <div class="form-group col-md-2 d-flex align-items-end mb-2">
+                                    <button type="button" class="btn btn-success btn-sm btn-block shadow-sm" id="btnAgregarItem" disabled style="height: 31px;">
+                                        <i class="fas fa-plus"></i> Agregar Item
+                                    </button>
+                                </div>
+                            </div>
+                            
+                            <div class="card card-secondary mt-3">
+                                <div class="card-header">
+                                    <h3 class="card-title mb-0">
+                                        Detalle de Productos a Ajustar
+                                        <small class="ml-2">Total Items: <span id="totalItemsAjuste">0</span></small>
+                                    </h3>
+                                </div>
+                                <div class="card-body p-3">
+                                    <table id="detalleAjusteStockTable" class="table table-bordered table-striped table-sm w-100">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 5%">Acción</th>
+                                                <th style="width: 10%">Código</th>
+                                                <th style="width: 30%">Descripción</th>
+                                                <th style="width: 15%">Stock Actual</th>
+                                                <th style="width: 15%">Cantidad Ajuste</th>
+                                                <th style="width: 10%">Tipo</th>
+                                                <th style="width: 15%">Stock Final</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="card-footer text-center text-md-right">
+                            <button type="submit" class="btn btn-danger btn-lg" id="btnAnularAjuste">
+                                <i class="fas fa-ban"></i> Anular Ajuste
+                            </button>
+                            <button type="submit" class="btn btn-primary btn-lg" id="btnConfirmarAjuste">
+                                <i class="fas fa-save"></i> Confirmar Ajuste
+                            </button>
+                            <button type="button" id="btnLimpiarAjuste" class="btn btn-secondary btn-lg ml-2">
+                                <i class="fas fa-broom"></i> Limpiar Formulario
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal para buscar ajustes existentes -->
+<div class="modal fade" id="modalBuscarAjuste" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title">Buscar Ajuste de Stock</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <table id="tablaAjustes" class="table table-bordered table-striped w-100">
+                    <thead>
+                        <tr>
+                            <th>Nro Ajuste</th>
+                            <th>Fecha</th>
+                            <th>Depósito</th>
+                            <th>Motivo</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+    // Array para almacenar los productos a ajustar
+    let detalleItemsAjuste = [];
+    // Objeto para manejar el producto seleccionado en la búsqueda temporalmente
+    let productoSeleccionado = null;
+    let loteSeleccionado = null;
+    let lotesDisponibles = [];
+    
+    // Objeto con las URLs para la funcionalidad
+    const URLS = {
+        getDepositos: "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
+        buscarProducto: "{{ url_for('ajuste_stock_rutas.buscar_producto_con_stock', id_deposito='0') }}",
+        guardarAjuste: "{{ url_for('ajuste_stock_rutas.guardar_ajuste_stock') }}",
+        consultarAjustes: "{{ url_for('ajuste_stock_rutas.consultar_ajustes') }}",
+        obtenerDetalleAjuste: "{{ url_for('ajuste_stock_rutas.obtener_detalle_ajuste', id_ajuste='0') }}",
+        anularAjuste: "{{ url_for('ajuste_stock_rutas.anular_ajuste') }}"
+    };
+
+    
+    // Inicialización de componentes Select2
+    $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+    });
+
+    // Establecer fecha actual por defecto
+    $('#fecha_ajuste').val(new Date().toISOString().split('T')[0]);
+
+    // Inicialización de Select2 para la BÚSQUEDA DE PRODUCTOS
+    $('#selectProducto').select2({
+        placeholder: "Escriba código o descripción",
+        allowClear: true,
+        language: "es",
+        ajax: {
+            url: function(params) {
+                const idDeposito = $('#id_deposito').val();
+                if (!idDeposito) {
+                    return null;
+                }
+                return URLS.buscarProducto.replace('0', idDeposito);
+            },
+            dataType: 'json',
+            delay: 250,
+            data: function(params) {
+                return { query: params.term };
+            },
+            processResults: function(response) {
+                if (!response.success) {
+                    console.error("Error en la respuesta:", response.message);
+                    return { results: [] };
+                }
+                
+                if (!response.data || response.data.length === 0) {
+                    return { results: [] };
+                }
+                
+                const resultados = response.data.map(producto => {
+                    let textoMostrar;
+                    
+                    if (producto.requiere_lote && producto.lotes) {
+                        const totalStock = producto.lotes.reduce((sum, lote) => 
+                            sum + parseFloat(lote.stock_actual || 0), 0);
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${totalStock.toFixed(2)} ${producto.unidad})`;
+                    } else if (producto.requiere_lote === false) {
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual} ${producto.unidad})`;
+                    } else {
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual || 0} ${producto.unidad})`;
+                    }
+                    
+                    return {
+                        id: producto.codigo_item,
+                        text: textoMostrar,
+                        producto_data: producto
+                    };
+                });
+                
+                return { results: resultados };
+            },
+            cache: true
+        },
+        minimumInputLength: 1
+    });
+
+    // Manejo de eventos al seleccionar un producto
+    $('#selectProducto').on('select2:select', function(e) {
+        const data = e.params.data.producto_data;
+
+        if (!data) {
+            limpiarCamposProducto();
+            return;
+        }
+
+        productoSeleccionado = data;
+
+        if (data.requiere_lote && data.lotes) {
+            // Producto CON manejo de lotes
+            $('#divSelectLote').show();
+            lotesDisponibles = data.lotes;
+            cargarSelectLotes(data.lotes);
+            $('#cantidad_ajuste').prop('disabled', true);
+            $('#btnAgregarItem').prop('disabled', true);
+            $('#infoProducto').removeClass('d-none');
+            $('#codigoProducto').text(data.codigo_item);
+        } else {
+            // Producto SIN manejo de lotes
+            productoSeleccionado.id_registro_stock = data.id_registro_stock;
+            $('#divSelectLote').hide();
+            actualizarInterfazProducto(productoSeleccionado);
+        }
+    });
+
+    // Función para cargar lotes en el select
+    function cargarSelectLotes(lotes) {
+        const $selectLote = $('#selectLote');
+        $selectLote.empty();
+        $selectLote.append('<option value="">Seleccione un lote...</option>');
+
+        lotes.forEach(lote => {
+            const fechaVenc = lote.fecha_vencimiento
+                ? new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY')
+                : 'Sin vencimiento';
+
+            $selectLote.append(
+                `<option value="${lote.numero_lote}" 
+                    data-id-registro-stock="${lote.id_registro_stock}"
+                    data-stock="${lote.stock_actual || 0}" 
+                    data-vencimiento="${lote.fecha_vencimiento || ''}">
+                    Lote: ${lote.numero_lote} | Stock: ${lote.stock_actual || 0} | Vence: ${fechaVenc}
+                </option>`
+            );
+        });
+
+        $selectLote.prop('disabled', false);
+    }
+
+    // Manejo de evento al seleccionar un lote
+    $('#selectLote').on('change', function() {
+        const loteNro = $(this).val();
+        const idRegistroStock = $(this).find(':selected').data('id-registro-stock');
+
+        if (loteNro && productoSeleccionado.requiere_lote) {
+            const lote = lotesDisponibles.find(l => l.numero_lote === loteNro);
+            if (lote) {
+                loteSeleccionado = { 
+                    ...lote,
+                    id_registro_stock: idRegistroStock
+                };
+
+                $('#stockLote').text(lote.stock_actual);
+                $('#fechaVencimientoLote').text(
+                    lote.fecha_vencimiento ? 
+                    new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY') : 
+                    'Sin vencimiento'
+                );
+                $('#infoLote').removeClass('d-none');
+
+                $('#cantidad_ajuste')
+                    .val(0)
+                    .prop('disabled', false);
+
+                $('#stockActual').text(`${lote.stock_actual} ${productoSeleccionado.unidad}`);
+                $('#btnAgregarItem').prop('disabled', false);
+            }
+        } else {
+            loteSeleccionado = null;
+            $('#infoLote').addClass('d-none');
+            $('#cantidad_ajuste').prop('disabled', true);
+            $('#btnAgregarItem').prop('disabled', true);
+        }
+    });
+
+    // Limpia la selección de producto
+    $('#selectProducto').on('select2:unselect', function(e) {
+        limpiarCamposProducto();
+    });
+    
+    // Evento al agregar item
+    $('#btnAgregarItem').click(function() {
+        agregarItemATabla();
+    });
+
+    // Cargar depósitos al cambiar sucursal
+    $('#sucursal').on('change', cargarDepositosPorSucursal);
+    
+    // Validación del formulario
+    $('#id_deposito, #id_motivo_ajuste, #fecha_ajuste, #id_estado, #observaciones').on('change keyup', validarFormularioAjuste);
+    
+    // Botón confirmar ajuste
+    $('#btnConfirmarAjuste').click(function(e) {
+        e.preventDefault();
+        guardarAjusteStock();
+    });
+
+    // Botón limpiar formulario
+    $('#btnLimpiarAjuste').click(function() {
+        Swal.fire({
+            title: '¿Limpiar formulario?',
+            text: 'Se perderán todos los datos ingresados',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, limpiar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                reiniciarFormularioAjuste();                
+            }
+        });
+    });
+
+    // Función para cargar depósitos por sucursal
+    function cargarDepositosPorSucursal(callback) {
+        const id_sucu = $('#sucursal').val();
+        
+        limpiarCamposProducto(); 
+        $('#id_deposito').val(null).trigger('change');
+
+        if (!id_sucu) {
+            if (callback && typeof callback === 'function') callback();
+            return;
+        }
+
+        const url_get_deposito_by_id = URLS.getDepositos.replace(/0$/, id_sucu);
+        $.ajax({
+            url: url_get_deposito_by_id,
+            type: 'GET',
+            success: function(response) {
+                const selectDeposito = $('#id_deposito');
+                selectDeposito.empty();
+                selectDeposito.append('<option value="">Seleccione depósito...</option>');
+                
+                response.data.forEach(deposito => {
+                    selectDeposito.append(`<option value="${deposito.id}"> ( ${deposito.id} ) ${deposito.nombre}</option>`);
+                });
+                
+                selectDeposito.trigger('change');
+                
+                if (callback && typeof callback === 'function') callback();
+            },
+            error: function(xhr, status, error) {
+                console.error('Error al cargar depósitos:', error);
+                if (callback && typeof callback === 'function') callback();
+            }
+        });
+    }
+
+    // Función para agregar item a la tabla
+    function agregarItemATabla() {
+        if (!productoSeleccionado) {
+            Swal.fire('Error', 'Debe seleccionar un producto válido.', 'error');
+            return;
+        }
+
+        if (productoSeleccionado.requiere_lote && !loteSeleccionado) {
+            Swal.fire('Error', 'Debe seleccionar un lote válido para este producto.', 'error');
+            return;
+        }
+
+        const valorInput = $('#cantidad_ajuste').val().replace(',', '.');
+        const cantidadAjuste = parseFloat(valorInput);
+
+        if (isNaN(cantidadAjuste) || cantidadAjuste === 0) {
+            Swal.fire('Error', 'La cantidad de ajuste no puede ser cero.', 'error');
+            return;
+        }
+
+        let stockActual;
+        let idRegistroStock;
+
+        if (productoSeleccionado.requiere_lote) {
+            // Producto CON lote
+            stockActual = loteSeleccionado.stock_actual;
+            idRegistroStock = loteSeleccionado.id_registro_stock;
+        } else {
+            // Producto SIN lote
+            stockActual = productoSeleccionado.stock_actual;
+            idRegistroStock = productoSeleccionado.id_registro_stock;
+        }
+
+        if (!idRegistroStock) {
+            Swal.fire('Error', 'No se pudo identificar el registro de stock. Por favor, seleccione el producto nuevamente.', 'error');
+            return;
+        }
+
+        // Validar que el ajuste negativo no deje stock negativo
+        if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > stockActual) {
+            Swal.fire('Error', `El ajuste negativo no puede ser mayor al stock actual (${stockActual}).`, 'error');
+            return;
+        }
+
+        // Calcula stock final
+        const stockFinal = parseFloat(stockActual) + parseFloat(cantidadAjuste);
+
+        const nuevoItem = {
+            id_producto: productoSeleccionado.codigo_item,
+            codigo: productoSeleccionado.codigo_item,
+            descripcion: productoSeleccionado.descripcion,
+            unidad: productoSeleccionado.unidad,
+            id_registro_stock: idRegistroStock,
+            numero_lote: productoSeleccionado.requiere_lote ? loteSeleccionado.numero_lote : 'SIN LOTE',
+            stock_actual: stockActual,
+            cantidad_ajuste: cantidadAjuste,
+            tipo_ajuste: cantidadAjuste > 0 ? 'Entrada' : 'Salida',
+            stock_final: stockFinal
+        };
+
+        // Verificar si ya existe este producto+lote en la tabla
+        const itemExistente = detalleItemsAjuste.findIndex(item => 
+            item.id_producto === nuevoItem.id_producto && 
+            item.numero_lote === nuevoItem.numero_lote
+        );
+
+        if (itemExistente >= 0) {
+            Swal.fire({
+                title: 'Producto ya agregado',
+                text: 'Este producto/lote ya está en la lista. ¿Desea reemplazarlo?',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, reemplazar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    detalleItemsAjuste[itemExistente] = nuevoItem;
+                    actualizarTablaAjuste();
+                    actualizarContadores();
+                    limpiarCamposProducto();
+                }
+            });
+        } else {
+            detalleItemsAjuste.push(nuevoItem);
+            actualizarTablaAjuste();
+            actualizarContadores();
+            limpiarCamposProducto();
+        }
+    }
+
+    // Actualización de eventos para los inputs de la tabla
+    function actualizarEventosInputs() {
+        $('.cantidad-ajuste-input').off('input blur').on('input blur', function() {
+            const $input = $(this);
+            const index = $input.data('index');
+            const valorInput = $input.val().replace(',', '.');
+            const cantidadAjuste = parseFloat(valorInput);
+            
+            if (isNaN(cantidadAjuste)) {
+                Swal.fire('Error', 'La cantidad de ajuste debe ser un número válido.', 'error');
+                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
+                return;
+            }
+
+            if (cantidadAjuste === 0) {
+                Swal.fire('Error', 'La cantidad de ajuste no puede ser cero.', 'error');
+                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
+                return;
+            }
+
+            // Validar que el ajuste negativo no deje stock negativo
+            if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > detalleItemsAjuste[index].stock_actual) {
+                Swal.fire('Error', `El ajuste negativo no puede ser mayor al stock actual (${detalleItemsAjuste[index].stock_actual}).`, 'error');
+                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
+                return;
+            }
+
+            // Actualizar el item y recalcular stock final
+            detalleItemsAjuste[index].cantidad_ajuste = cantidadAjuste;
+            detalleItemsAjuste[index].tipo_ajuste = cantidadAjuste > 0 ? 'Entrada' : 'Salida';
+            detalleItemsAjuste[index].stock_final = parseFloat(detalleItemsAjuste[index].stock_actual) + parseFloat(cantidadAjuste);
+            
+            // Actualizar la visualización del tipo y stock final
+            $input.closest('tr').find('.tipo-ajuste').text(detalleItemsAjuste[index].tipo_ajuste);
+            $input.closest('tr').find('.stock-final').text(detalleItemsAjuste[index].stock_final);
+            
+            validarFormularioAjuste();
+        });
+
+        $('.btn-eliminar-item').off('click').on('click', function() {
+            const index = $(this).data('index');
+            
+            Swal.fire({
+                title: '¿Eliminar item?',
+                text: 'Se eliminará este producto del ajuste',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonText: 'Sí, eliminar',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+                    detalleItemsAjuste.splice(index, 1);
+                    actualizarTablaAjuste();
+                    actualizarContadores();
+                }
+            });
+        });
+    }
+
+    // Actualiza la tabla de ajuste
+    function actualizarTablaAjuste() {
+        const tbody = $('#detalleAjusteStockTable tbody');
+        tbody.empty();
+
+        detalleItemsAjuste.forEach((item, index) => {
+            const row = `
+                <tr data-id-producto="${item.id_producto}" data-id-lote="${item.id_lote || ''}">
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-danger btn-eliminar-item" data-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                    <td>${item.codigo}</td>
+                    <td>${item.descripcion}</td>
+                    <td>${item.stock_actual} ${item.unidad}</td>
+                    <td>
+                        <input type="text" 
+                            class="form-control form-control-sm cantidad-ajuste-input" 
+                            data-index="${index}" 
+                            value="${item.cantidad_ajuste}">
+                    </td>
+                    <td class="tipo-ajuste">${item.tipo_ajuste}</td>
+                    <td class="stock-final">${item.stock_final} ${item.unidad}</td>
+                </tr>
+            `;
+            tbody.append(row);
+        });
+
+        actualizarEventosInputs();
+    }
+
+    // Función para actualizar contadores
+    function actualizarContadores() {
+        $('#totalItemsAjuste').text(detalleItemsAjuste.length);
+        validarFormularioAjuste();
+    }
+
+    // Validar formulario completo
+    function validarFormularioAjuste() {
+        const sucursal = $('#sucursal').val();
+        const deposito = $('#id_deposito').val();
+        const motivo = $('#id_motivo_ajuste').val();
+        const fecha = $('#fecha_ajuste').val();
+        const estado = $('#id_estado').val();
+        const items = detalleItemsAjuste.length > 0;
+        
+
+        
+        const formularioValido = sucursal && deposito && motivo && fecha && estado && items;
+        
+        $('#btnConfirmarAjuste').prop('disabled', !formularioValido);
+        
+        return formularioValido;
+    }
+
+    // Actualizar interfaz al seleccionar producto
+    function actualizarInterfazProducto(producto) {
+        $('#cantidad_ajuste')
+            .val(0)
+            .prop('disabled', false);
+            
+        $('#stockActual').text(`${producto.stock_actual} ${producto.unidad}`);
+        $('#codigoProducto').text(producto.codigo_item);
+        $('#infoProducto').removeClass('d-none');
+
+        $('#btnAgregarItem').prop('disabled', false);
+    }
+    
+    // Limpiar campos del producto
+    function limpiarCamposProducto() {
+        productoSeleccionado = null;
+        loteSeleccionado = null;
+        $('#selectProducto').val(null).trigger('change');
+        $('#cantidad_ajuste').val(0).prop('disabled', true);
+        $('#stockActual').text('0');
+        $('#codigoProducto').text('N/A');
+        $('#selectLote').val(null).prop('disabled', true);
+        $('#infoLote').addClass('d-none');
+        $('#divSelectLote').hide();
+        $('#infoProducto').addClass('d-none');
+        $('#btnAgregarItem').prop('disabled', true);
+        lotesDisponibles = [];
+    }
+
+    // Función para guardar el ajuste de stock
+    function guardarAjusteStock() {
+        if (!validarFormularioAjuste()) return;
+        
+      const datosAjuste = {
+            id_ajuste: $('#id_ajuste_stock').val() || '0',  // Cambiar id_ajuste_stock a id_ajuste
+            id_deposito: parseInt($('#id_deposito').val()),
+            id_motivo_ajuste: parseInt($('#id_motivo_ajuste').val()),
+            id_estado: parseInt($('#id_estado').val()),
+            fecha_ajuste: $('#fecha_ajuste').val(),
+            observaciones: $('#observaciones').val() || null,
+            items: detalleItemsAjuste.map(item => ({
+                codigo_item: item.id_producto,
+                cantidad_ajuste: item.cantidad_ajuste,
+                id_registro_stock: item.id_registro_stock,
+                stock_actual_snapshot: item.stock_actual
+            }))
+        };
+      
+        $.ajax({
+            url: URLS.guardarAjuste,
+            type: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(datosAjuste),
+            success: function(response) {
+                if (response.success) {
+                    Swal.fire('Éxito', 'El ajuste de stock se ha guardado correctamente.', 'success');
+                    reiniciarFormularioAjuste();
+                } else {
+                    Swal.fire('Error', response.message || 'Ocurrió un error al guardar el ajuste.', 'error');
+                }
+            },
+            error: function(xhr, status, error) {
+                Swal.fire('Error', 'Ocurrió un error al guardar el ajuste.', 'error');
+            }
+        });
+    }
+
+    // Inicializar tabla de ajustes existentes
+    const tablaAjustes = $('#tablaAjustes').DataTable({
+        responsive: true,
+        ajax: {
+            url: URLS.consultarAjustes,
+            type: 'GET'
+        },
+        columns: [
+            { data: 'nro_ajuste' },
+            { data: 'fecha_ajuste' },
+            { data: 'nombre_deposito' },
+            { data: 'motivo_descripcion' },
+            { data: 'estado_descripcion' },
+            { 
+                data: null,
+                render: function(data, type, row) {
+                    const jsonString = JSON.stringify(row);
+                    const encodedData = encodeURIComponent(jsonString);
+                    
+                    return `<button class="btn btn-sm btn-primary btn-seleccionar-ajuste" data-completo="${encodedData}" data-id="${row.id_ajuste}">
+                                <i class="fas fa-check"></i> Seleccionar
+                            </button>`;
+                },
+                orderable: false,
+                searchable: false
+            }
+        ],
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.10.25/i18n/Spanish.json'
+        },
+        lengthMenu: [5, 10, 25],
+        pageLength: 5,
+        order: [[1, 'desc']]
+    });
+
+    // Evento para seleccionar un ajuste existente
+   
+
+
+    // evento para anaular ajuste aplicado 
+    $('#btnAnularAjuste').click(function() {
+        const idAjuste = $('#id_ajuste_stock').val();
+        
+        if (!idAjuste || idAjuste === '0') {
+            Swal.fire('Error', 'No hay un ajuste seleccionado para anular.', 'error');
+            return;
+        }
+        
+        Swal.fire({
+            title: '¿Anular ajuste?',
+            text: 'Esta acción no se puede deshacer. ¿Desea continuar?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, anular',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                
+                $.ajax({
+                    url: URLS.anularAjuste,
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        id_ajuste: parseInt(idAjuste),
+                    }),
+                    success: function(response) {
+                        if (response.success) {
+                            Swal.fire('Éxito', 'El ajuste ha sido anulado correctamente.', 'success');
+                            reiniciarFormularioAjuste();
+                        } else {
+                            Swal.fire('Error', response.message || 'Ocurrió un error al anular el ajuste.', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        console.error('Error al anular ajuste:', error);
+                        Swal.fire('Error', 'Ocurrió un error al anular el ajuste.', 'error');
+                    }
+                });
+            }
+        });
+    });
+
+    $('#tablaAjustes tbody').on('click', '.btn-seleccionar-ajuste', function() {
+    const idAjuste = $(this).data('id');
+    
+    // Cargar detalle del ajuste directamente
+    const urlDetalle = URLS.obtenerDetalleAjuste.replace('0', idAjuste);
+    
+    $.ajax({
+        url: urlDetalle,
+        type: 'GET',
+        success: function(response) {
+            if (response.success) {
+                // Obtener datos de cabecera y detalles
+                const cabecera = response.detalles.cabecera;
+                const datosDetalle = response.detalles.detalles;
+                
+                console.log('Datos recibidos:', response);
+                
+                // Establecer sucursal primero
+                $('#sucursal').val(cabecera.id_sucursal).trigger('change');
+                
+                // Cargar depósitos con callback para asegurar que estén cargados
+                cargarDepositosPorSucursal(function() {
+                    // Una vez cargados los depósitos, establecer los demás valores
+                    $('#id_deposito').val(cabecera.deposito_id).trigger('change');
+                    $('#id_motivo_ajuste').val(cabecera.motivo_id).trigger('change');
+                    $('#id_estado').val(cabecera.estado_id).trigger('change');
+                    $('#fecha_ajuste').val(cabecera.fecha);
+                    $('#observaciones').val(cabecera.observacion || '');
+                    $('#id_ajuste_stock').val(cabecera.id_ajuste);
+                    $('#nro_ajuste').val(cabecera.nro_ajuste); // o el campo que corresponda
+                    
+                    // Verificar estado para habilitar/deshabilitar edición
+                    const estadoFinalizado = ['Pendiente', 'Aprobado', 'Anulado'].includes(cabecera.estado_desc);
+                    
+                    if (estadoFinalizado) {
+                        $('#sucursal').prop('disabled', true);
+                        $('#id_deposito').prop('disabled', true);
+                        $('#id_motivo_ajuste').prop('disabled', true);
+                        $('#id_estado').prop('disabled', true);
+                        $('#fecha_ajuste').prop('disabled', true);
+                        $('#observaciones').prop('disabled', true);
+                        $('#selectProducto').prop('disabled', true);
+                        $('#cantidad_ajuste').prop('disabled', true);
+                        $('#btnAgregarItem').prop('disabled', true);
+                        $('#btnLimpiarAjuste').prop('disabled', false);
+                        if (cabecera.estado_desc === 'Aprobado' || cabecera.estado_desc === 'Pendiente') {
+                            $('#btnAnularAjuste').show();
+                            $('#btnConfirmarAjuste').prop('disabled', true);
+                            $('#btnConfirmarAjuste').hide();
+                        } else if(cabecera.estado_desc === 'Anulado') {
+                            $('#btnAnularAjuste').hide();
+                            $('#btnConfirmarAjuste').prop('disabled', true);
+                            $('#btnConfirmarAjuste').hide();
+                        } else {
+                            $('#btnAnularAjuste').hide();
+                            $('#btnConfirmarAjuste').show();
+                        }
+                        
+                      
+                    }
+                    
+                    // Limpiar y cargar detalles
+                    detalleItemsAjuste = [];
+                    
+                    // Verificar que datosDetalle sea un array
+                    if (!Array.isArray(datosDetalle)) {
+                        Swal.fire('Error', 'La estructura de datos del detalle no es válida.', 'error');
+                        return;
+                    }
+                    
+
+                    datosDetalle.forEach(item => {
+                        const stockFinal = parseFloat(item.cantidad_stock) + parseFloat(item.cantidad_ajustar);
+                        
+                        detalleItemsAjuste.push({
+                            id_producto: item.items_codigo,
+                            codigo: item.items_codigo,
+                            descripcion: item.producto_desc,
+                            unidad: item.presentacion,
+                            stock_actual: item.cantidad_stock,
+                            cantidad_ajuste: item.cantidad_ajustar,
+                            tipo_ajuste: item.cantidad_ajustar > 0 ? 'Entrada' : 'Salida',
+                            stock_final: stockFinal,
+                            id_registro_stock: item.stock_lote_deposito_id,
+                            numero_lote: item.lote || 'SIN LOTE'
+                        });
+                    });
+                    
+                    actualizarTablaAjuste();
+                    actualizarContadores();
+                    limpiarCamposProducto();
+                    
+                    if (estadoFinalizado) {
+                        // Deshabilitar edición de ítems en la tabla
+                        $('#detalleAjusteStockTable').find('input.cantidad-ajuste-input').prop('disabled', true);
+                        $('#detalleAjusteStockTable').find('.btn-eliminar-item').prop('disabled', true);
+                    }
+                    
+                    $('#modalBuscarAjuste').modal('hide');
+                });
+                
+            } else {
+                Swal.fire('Error', 'Error al obtener los detalles del ajuste.', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al obtener detalle:', error);
+            Swal.fire('Error', 'Ocurrió un error al obtener los detalles del ajuste.', 'error');
+        }
+    });
+});
+
+
+    // Reiniciar completamente el formulario
+    function reiniciarFormularioAjuste() {
+        // Desvincula eventos
+        $('#sucursal').off('change');
+        
+        // Limpiar arrays y variables
+        detalleItemsAjuste = [];
+        productoSeleccionado = null;
+        loteSeleccionado = null;
+        lotesDisponibles = [];
+        
+        // Limpiar tabla y contadores
+        actualizarTablaAjuste();
+        actualizarContadores();
+        limpiarCamposProducto();
+        
+        // Habilitar campos
+        $('#sucursal').prop('disabled', false);
+        $('#id_deposito').prop('disabled', false);
+        $('#id_motivo_ajuste').prop('disabled', false);
+        $('#id_estado').prop('disabled', false);
+        $('#fecha_ajuste').prop('disabled', false);
+        $('#observaciones').prop('disabled', false);
+        $('#selectProducto').prop('disabled', false);
+        
+        // Limpiar valores
+        $('#fecha_ajuste').val(new Date().toISOString().split('T')[0]);
+        $('#observaciones').val('');
+        $('#id_ajuste_stock').val('0');
+        $('#nro_ajuste').val('0');
+        
+        // Reiniciar selects
+        $('#sucursal').val(null).trigger('change.select2');
+        $('#id_deposito').val(null).trigger('change.select2');
+        $('#id_motivo_ajuste').val(null).trigger('change.select2');
+        $('#id_estado').val(null).trigger('change.select2');
+        
+        // Volver a vincular eventos
+        $('#sucursal').on('change', cargarDepositosPorSucursal);
+        
+        // Recargar tabla de ajustes
+        tablaAjustes.ajax.reload();
+        
+        // Deshabilitar botón de confirmación
+        $('#btnConfirmarAjuste').prop('disabled', true);
+    }
+});
+</script>
+{% endblock %}
