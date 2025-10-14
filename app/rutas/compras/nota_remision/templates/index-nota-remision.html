@@ -204,6 +204,7 @@
                                                 <th style="width: 5%">Acción</th>
                                                 <th style="width: 10%">Código</th>
                                                 <th style="width: 30%">Descripción</th>
+                                               <th style="width: 15%">Lote</th> 
                                                 <th style="width: 15%">Stock en Origen</th> <th style="width: 15%">Cantidad a Transferir</th>
                                             </tr>
                                         </thead>
@@ -720,7 +721,8 @@ function actualizarTablaTransferencia() {
                 </td>
                 <td>${item.codigo}</td>
                 <td>${item.descripcion}</td>
-                <td>${item.numero_lote} (${item.stock_en_origen} ${item.unidad})</td>
+                <td>${item.numero_lote}</td>
+                <td>(${item.stock_en_origen} ${item.unidad})</td>
                 <td>
                     <input type="text" 
                         class="form-control form-control-sm cantidad-transferir-input" 
