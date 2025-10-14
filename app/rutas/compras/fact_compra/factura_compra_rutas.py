@@ -226,6 +226,7 @@ def get_proveedores_con_facturas():
     factura_compra_dao = FacturaCompraDAO()
     try:
         proveedores = factura_compra_dao.get_proveedores_con_facturas()
+        print(proveedores)
         return jsonify({'data': proveedores}), 200
     except Exception as e:
         return jsonify({'error': f'Error al obtener proveedores: {str(e)}'}), 500
