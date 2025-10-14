@@ -44,6 +44,7 @@ from app.rutas.compras.orden_compra.orden_compra_rutas import orden_compra_bluep
 from app.rutas.compras.fact_compra.factura_compra_rutas import factura_compra_blueprint
 from app.rutas.compras.nota_remision.nota_remision_rutas import nota_remision_compra_rutas
 from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
+from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
@@ -89,6 +90,7 @@ app.register_blueprint(orden_compra_blueprint, url_prefix=f'{modulo_compras}')
 app.register_blueprint(factura_compra_blueprint, url_prefix=f'{modulo_compras}')
 app.register_blueprint(nota_remision_compra_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(ajuste_stock_rutas, url_prefix=f'{modulo_compras}')
+app.register_blueprint(compra_nc_rutas, url_prefix=f'{modulo_compras}')
 
 
 @app.before_request
