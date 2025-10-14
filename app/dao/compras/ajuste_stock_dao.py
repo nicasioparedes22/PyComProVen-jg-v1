@@ -759,3 +759,303 @@ class AjusteStockDao:
                     cur.close()
                 if con:
                     con.close()
+
+    def validar_stock_nota_credito(self, items_solicitados, id_factura):
+        """
+        Valida si hay stock suficiente para la nota de crédito
+        y calcula cómo se distribuirá el descuento entre depósitos
+        """
+        conexion = Conexion()
+        con = None
+        cur = None
+        
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+            
+            resultado = {
+                'success': True,
+                'stock_suficiente': True,
+                'errores': [],
+                'detalle_afectacion': []
+            }
+            
+            for item_solicitado in items_solicitados:
+                item_id = item_solicitado['item_id']
+                cantidad_solicitada = float(item_solicitado['cantidad_solicitada'])
+                descripcion = item_solicitado.get('descripcion', 'Item sin descripción')
+                
+                print(f"DEBUG: Procesando item_id={item_id}, cantidad={cantidad_solicitada}")
+                
+                # CORREGIDO: Obtener información del item específico desde la factura original
+                query_item_factura = '''
+                    SELECT df.item_id as codigo_item, i.descripcion, i.requiere_lote
+                    FROM compra_detalle_fac df
+                    INNER JOIN items i ON df.item_id = i.codigo_item
+                    WHERE df.compra_fac_id = %s 
+                    AND df.item_id = %s
+                    LIMIT 1
+                '''
+                
+                print(f"DEBUG: Buscando item_id={item_id} en compra_fac_id={id_factura}")
+                cur.execute(query_item_factura, (id_factura, item_id))
+                item_info = cur.fetchone()
+                print(f"DEBUG: Resultado query_item_factura: {item_info}")
+                
+                if not item_info:
+                    print(f"ERROR: No se encontró item {item_id} en factura {id_factura}")
+                    resultado['errores'].append({
+                        'item_id': item_id,
+                        'descripcion': descripcion,
+                        'cantidad_solicitada': cantidad_solicitada,
+                        'stock_actual': 0
+                    })
+                    resultado['stock_suficiente'] = False
+                    continue
+                
+                codigo_item = item_info[0]
+                descripcion_real = item_info[1]
+                requiere_lote = item_info[2]
+                
+                print(f"DEBUG: Item encontrado - codigo_item={codigo_item}, descripcion={descripcion_real}, requiere_lote={requiere_lote}")
+                
+                # NUEVO: Primero obtener el/los lotes de esta factura específica
+                if requiere_lote:
+                    query_lotes_factura = '''
+                        SELECT DISTINCT sld.lote
+                        FROM stock_lote_deposito sld
+                        WHERE sld.items_codigo = %s 
+                        AND sld.compra_fac_id = %s
+                        AND sld.lote IS NOT NULL
+                    '''
+                    
+                    print(f"DEBUG: Obteniendo lotes de la factura {id_factura} para item {codigo_item}")
+                    cur.execute(query_lotes_factura, (codigo_item, id_factura))
+                    lotes_factura = cur.fetchall()
+                    
+                    print(f"DEBUG: Lotes encontrados en la factura: {[lote[0] for lote in lotes_factura]}")
+                    
+                    if not lotes_factura:
+                        print(f"ERROR: No se encontraron lotes para item {codigo_item} en factura {id_factura}")
+                        resultado['errores'].append({
+                            'item_id': item_id,
+                            'descripcion': descripcion_real,
+                            'cantidad_solicitada': cantidad_solicitada,
+                            'stock_actual': 0
+                        })
+                        resultado['stock_suficiente'] = False
+                        continue
+                    
+                    # Ahora buscar TODO el stock de esos lotes específicos (en todos los depósitos)
+                    registros_stock = []
+                    
+                    for lote_row in lotes_factura:
+                        lote_numero = lote_row[0]
+                        print(f"DEBUG: Buscando stock del lote {lote_numero} en todos los depósitos")
+                        
+                        query_stock_lote = '''
+                            SELECT 
+                                sld.deposito_id,
+                                d.descripcion as deposito_nombre,
+                                sld.id as id_registro_stock,
+                                sld.lote,
+                                sld.fecha_vencimiento,
+                                COALESCE(sld.cantidad, 0) as stock_actual,
+                                sld.compra_fac_id
+                            FROM stock_lote_deposito sld
+                            INNER JOIN depositos d ON sld.deposito_id = d.id
+                            WHERE sld.items_codigo = %s 
+                            AND sld.cantidad > 0
+                            AND sld.lote = %s  AND sld.compra_fac_id = %s
+                            ORDER BY sld.fecha_vencimiento ASC, sld.fecha_compra ASC
+                        '''
+                        
+                        cur.execute(query_stock_lote, (codigo_item, lote_numero, id_factura))
+                        registros_lote = cur.fetchall()
+                        print(f"DEBUG: Encontrados {len(registros_lote)} registros para lote {lote_numero}")
+                        
+                        for reg in registros_lote:
+                            print(f"  - Depósito: {reg[1]}, Stock: {reg[5]}, Lote: {reg[3]}")
+                            registros_stock.append(reg)
+                    
+                    print(f"DEBUG: Total registros stock encontrados: {len(registros_stock)}")
+                    
+                else:
+                    # Para items sin lote, usar la consulta original
+                    query_stock = '''
+                        SELECT 
+                            sld.deposito_id,
+                            d.descripcion as deposito_nombre,
+                            sld.id as id_registro_stock,
+                            'SIN LOTE' as lote,
+                            NULL as fecha_vencimiento,
+                            COALESCE(sld.cantidad, 0) as stock_actual,
+                            sld.compra_fac_id
+                        FROM stock_lote_deposito sld
+                        INNER JOIN depositos d ON sld.deposito_id = d.id
+                        WHERE sld.items_codigo = %s 
+                        AND sld.cantidad > 0
+                        AND sld.compra_fac_id = %s
+                        ORDER BY sld.fecha_compra ASC
+                    '''
+                    
+                    print(f"DEBUG: Ejecutando query_stock SIN LOTE con codigo_item={codigo_item}, id_factura={id_factura}")
+                    cur.execute(query_stock, (codigo_item, id_factura))
+                    registros_stock = cur.fetchall()
+                    
+                    print(f"DEBUG: Registros stock encontrados: {len(registros_stock)}")
+                    for i, reg in enumerate(registros_stock):
+                        print(f"  Registro {i+1}: deposito_id={reg[0]}, deposito={reg[1]}, stock={reg[5]}")
+                
+                # Calcular stock total disponible
+                stock_total = sum(float(reg[5]) for reg in registros_stock)
+                print(f"DEBUG: Stock total calculado: {stock_total}")
+                
+                if stock_total < cantidad_solicitada:
+                    print(f"ERROR: Stock insuficiente. Disponible: {stock_total}, Solicitado: {cantidad_solicitada}")
+                    resultado['errores'].append({
+                        'item_id': item_id,
+                        'descripcion': descripcion_real,
+                        'cantidad_solicitada': cantidad_solicitada,
+                        'stock_actual': stock_total
+                    })
+                    resultado['stock_suficiente'] = False
+                    continue
+                
+                # Calcular distribución de descuento (FIFO - First In, First Out)
+                afectaciones_deposito = []
+                cantidad_restante = cantidad_solicitada
+                
+                print(f"DEBUG: Iniciando distribución FIFO para {cantidad_solicitada} unidades")
+                
+                for i, registro in enumerate(registros_stock):
+                    if cantidad_restante <= 0:
+                        break
+                    
+                    deposito_id = registro[0]
+                    deposito_nombre = registro[1]
+                    id_registro_stock = registro[2]
+                    lote = registro[3]
+                    stock_actual = float(registro[5])
+                    
+                    # Calcular cuánto descontar de este registro
+                    cantidad_a_descontar = min(cantidad_restante, stock_actual)
+                    stock_final = stock_actual - cantidad_a_descontar
+                    cantidad_restante -= cantidad_a_descontar
+                    
+                    print(f"  Afectación {i+1}: Depósito {deposito_nombre}, Stock actual: {stock_actual}, A descontar: {cantidad_a_descontar}, Stock final: {stock_final}")
+                    
+                    afectaciones_deposito.append({
+                        'deposito_id': deposito_id,
+                        'deposito_nombre': deposito_nombre,
+                        'id_registro_stock': id_registro_stock,
+                        'lote': lote,
+                        'stock_actual': stock_actual,
+                        'cantidad_a_descontar': cantidad_a_descontar,
+                        'stock_final': stock_final
+                    })
+                
+                print(f"DEBUG: Distribución completada. Cantidad restante: {cantidad_restante}")
+                
+                resultado['detalle_afectacion'].append({
+                    'item_id': item_id,
+                    'codigo_item': codigo_item,
+                    'descripcion': descripcion_real,
+                    'cantidad_solicitada': cantidad_solicitada,
+                    'stock_total_actual': stock_total,
+                    'afectaciones_deposito': afectaciones_deposito
+                })
+            
+            print(f"DEBUG: Validación completada. Stock suficiente: {resultado['stock_suficiente']}")
+            return resultado
+            
+        except Exception as e:
+            print(f"Error en validar_stock_nota_credito: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'message': 'Error interno al validar stock',
+                'stock_suficiente': False,
+                'errores': [],
+                'detalle_afectacion': []
+            }
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
+
+    def validar_stock_item_individual(self, item_id, cantidad_solicitada, id_factura):
+        """
+        Validación individual de stock para mostrar advertencias en tiempo real
+        """
+        conexion = Conexion()
+        con = None
+        cur = None
+        
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+            
+            print(f"DEBUG Individual: item_id={item_id}, cantidad={cantidad_solicitada}, factura={id_factura}")
+            
+            # CORREGIDO: Obtener código del item específico
+            query_item = '''
+                SELECT df.item_id as codigo_item
+                FROM compra_detalle_fac df
+                WHERE df.compra_fac_id = %s 
+                AND df.item_id = %s
+                LIMIT 1
+            '''
+            cur.execute(query_item, (id_factura, item_id))
+            item_info = cur.fetchone()
+            
+            if not item_info:
+                print(f"ERROR Individual: Item {item_id} no encontrado en factura {id_factura}")
+                return {
+                    'success': False,
+                    'message': 'Item no encontrado'
+                }
+            
+            codigo_item = item_info[0]
+            print(f"DEBUG Individual: codigo_item encontrado: {codigo_item}")
+            
+            # Obtener stock total disponible
+            query_stock = '''
+                SELECT COALESCE(SUM(sld.cantidad), 0) as stock_total
+                FROM stock_lote_deposito sld
+                WHERE sld.items_codigo = %s 
+                AND sld.cantidad > 0
+                AND sld.compra_fac_id = %s
+            '''
+            
+            cur.execute(query_stock, (codigo_item, id_factura))
+
+            stock_total = float(cur.fetchone()[0])
+            
+            print(f"DEBUG Individual: stock_total encontrado: {stock_total}")
+            
+            return {
+                'success': True,
+                'stock_suficiente': stock_total >= cantidad_solicitada,
+                'stock_actual': stock_total
+            }
+            
+        except Exception as e:
+            print(f"Error en validar_stock_item_individual: {e}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'message': 'Error al validar stock'
+            }
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
+
+
+
+    

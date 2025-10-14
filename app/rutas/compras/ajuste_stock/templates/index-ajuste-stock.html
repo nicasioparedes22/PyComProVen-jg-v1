@@ -201,6 +201,7 @@
                                                 <th style="width: 5%">Acción</th>
                                                 <th style="width: 10%">Código</th>
                                                 <th style="width: 30%">Descripción</th>
+                                                  <th style="width: 15%">Lote</th>
                                                 <th style="width: 15%">Stock Actual</th>
                                                 <th style="width: 15%">Cantidad Ajuste</th>
                                                 <th style="width: 10%">Tipo</th>
@@ -490,6 +491,10 @@ $(document).ready(function() {
             if (callback && typeof callback === 'function') callback();
             return;
         }
+        // deberia limpiar el codigo de producto 
+        $('#selectProducto').val(null).trigger('change');
+        $('#selectLote').val(null).prop('disabled', true);
+
 
         const url_get_deposito_by_id = URLS.getDepositos.replace(/0$/, id_sucu);
         $.ajax({
@@ -679,6 +684,7 @@ $(document).ready(function() {
                     </td>
                     <td>${item.codigo}</td>
                     <td>${item.descripcion}</td>
+                    <td>${item.numero_lote}</td>
                     <td>${item.stock_actual} ${item.unidad}</td>
                     <td>
                         <input type="text" 

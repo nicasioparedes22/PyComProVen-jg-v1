@@ -54,8 +54,6 @@ def index_ajuste_stock():
                 })
 
     motivos = motivo_dao.get_all_motivos_ajuste()
-    print(f"dicc_estado de ajuste cargados: {dicc_estado}")
-
    
     
     return render_template('index-ajuste-stock.html',
