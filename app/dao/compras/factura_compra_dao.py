@@ -339,7 +339,7 @@ class FacturaCompraDAO:
             # 4) INSERTAR EN CUENTAS_A_PAGAR
             sql_cuentas_pagar = """
             INSERT INTO public.cuentas_a_pagar (
-                compra_fac_id, proveedor_id, numero_documento, fecha_emision, fecha_vencimiento,
+                factura_id, proveedor_id, numero_documento, fecha_emision, fecha_vencimiento,
                 condicion_pago_id, metodo_pago_id, cantidad_cuotas, intervalo_dias,
                 monto_total, saldo_pendiente, estado, usuario_creacion_id
             ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
@@ -604,7 +604,7 @@ class FacturaCompraDAO:
             FROM compra_fac cf
             INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
             INNER JOIN estados e ON cf.estado_id = e.id
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
+            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
             ORDER BY cf.fecha_emision DESC, cf.creacion_fecha DESC
         '''
         
@@ -741,14 +741,21 @@ class FacturaCompraDAO:
                 i.descripcion as item_descripcion,
                  oc.nro_documento as nro_oc,
                 -- Datos de la condición de pago
-                cp2.descripcion as  condicion_pago_descripcion
+                cp2.descripcion as  condicion_pago_descripcion,
+                cdf.iva as iva_item,
+                i2.descripcion as descripcion_iva,
+                cdf.id as factura_detalle_id,
+                i2.porcentaje,
+                i2.factor_aplicacion,
+                i2.divisor_incluido 
             FROM compra_fac cf
             INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
             INNER JOIN estados e ON cf.estado_id = e.id
             inner join orden_compra oc on oc.id_orden_compra = cf.orden_compra_id
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
+            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
             LEFT JOIN compra_detalle_fac cdf ON cf.id = cdf.compra_fac_id
             LEFT JOIN items i ON cdf.item_id = i.codigo_item
+            LEFT join impuestos i2 on i2.id = i.id_impuesto 
             LEFT JOIN  condiciones_pago cp2 on cp2.id_condicion_pago = cf.condicion_pago_id 
             WHERE cf.id = %s
             ORDER BY cdf.item_id
@@ -798,7 +805,13 @@ class FacturaCompraDAO:
                         'iva': float(row[16]),
                         'lote': row[17],
                         'fecha_vencimiento': to_iso_date(row[18]) if row[18] else None,
-                        'descripcion': row[19]
+                        'descripcion': row[19],
+                        'iva_item': float(row[22]) if row[22] else 0.0,
+                        'descripcion_iva': row[23] if row[23] else None,
+                        'factura_detalle_id': row[24] if row[24] else 0,
+                        'porcentaje': float(row[25]) if row[25] else 0.0,
+                        'factor_aplicacion': float(row[26]) if row[26] else 0.0,
+                        'divisor_incluido': float(row[27]) if row[27] else 0.0
                     })
             
             return factura_detalle
@@ -817,10 +830,15 @@ class FacturaCompraDAO:
                 p.id_proveedor,
                 p.ruc,
                 p.razon_social,
-                COUNT(cf.id) as total_facturas
+                COUNT(cf.id) as total_facturas,
+                sum(cf.total) as monto_total,
+                cf.nro_factura,
+                cf.fecha_emision,
+                cf.id as id_factura
             FROM proveedores p
             INNER JOIN compra_fac cf ON p.id_proveedor = cf.proveedor_id
-            GROUP BY p.id_proveedor, p.ruc, p.razon_social
+            GROUP BY p.id_proveedor, p.ruc, p.razon_social, cf.nro_factura
+              ,cf.fecha_emision, cf.id
             ORDER BY p.razon_social ASC
         '''
         
@@ -839,7 +857,11 @@ class FacturaCompraDAO:
                     'ruc': row[1],
                     'razon_social': row[2],
                     'texto_completo': f"{row[1]} - {row[2]}",
-                    'total_facturas': row[3]
+                    'total_facturas': row[3],
+                    'monto_total': float(row[4]) if row[4] else 0.0,
+                    'nro_documento': row[5],
+                    'fecha_emision': to_iso_date(row[6]) if row[6] else '',
+                    'id_factura': row[7]
                 })
         
         except psycopg2.Error as e:
@@ -875,7 +897,7 @@ class FacturaCompraDAO:
                 SELECT cf.nro_factura, cf.proveedor_id, cf.total,
                     cp.id as cuenta_pagar_id,cf.orden_compra_id 
                 FROM compra_fac cf
-                LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
+                LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
                 WHERE cf.id = %s
             '''
             cur.execute(query_factura, (factura_id,))
