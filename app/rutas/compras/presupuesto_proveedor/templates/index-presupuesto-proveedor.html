@@ -490,6 +490,8 @@ $(document).ready(function() {
             ],
             language: { url: '/static/assets/plugins/datatables/es-ES.json' }
         });
+        tablaPedidoProveedores.column(5).search('^Generado$', true, false).draw();
+
     }
 
        $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {

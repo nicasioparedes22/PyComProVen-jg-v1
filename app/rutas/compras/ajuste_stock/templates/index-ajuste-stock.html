@@ -318,6 +318,9 @@ $(document).ready(function() {
                 return { query: params.term };
             },
             processResults: function(response) {
+                //limpiar lote
+                $('#selectLote').val(null).prop('disabled', true);
+
                 if (!response.success) {
                     console.error("Error en la respuesta:", response.message);
                     return { results: [] };
@@ -1034,6 +1037,12 @@ $(document).ready(function() {
         // Deshabilitar botón de confirmación
         $('#btnConfirmarAjuste').prop('disabled', true);
     }
+
+    
+      $('#id_deposito').on('change', function() {
+        console.log('Depósito de origen ha cambiado, reiniciando búsqueda de producto.');
+        limpiarCamposProducto(); 
+    });
 });
 </script>
 {% endblock %}

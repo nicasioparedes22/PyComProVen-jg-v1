@@ -421,7 +421,7 @@ function cargarDatosFactura(facturaData) {
                     </div>
                 </td>
                 <td class="text-center">${item.item_id || 'N/A'}</td>
-                <td>${item.descripcion} ${item.lote ? ` - Lote: ${item.lote}` : ''}</td>
+                <td>${item.descripcion}</td>
                 <td>${item.lote ? ` ${item.lote}` : ''}</td>
                 <td class="text-right">${item.cantidad}</td>
                 <td class="text-right">
@@ -687,13 +687,14 @@ function mostrarErroresStock(errores) {
 
 function mostrarResumenStockAfectado(detalleAfectacion) {
     let resumenHtml = '<div class="table-responsive"><table class="table table-sm">';
-    resumenHtml += '<thead><tr><th>Producto</th><th>Depósito</th><th>Stock Actual</th><th>A Descontar</th><th>Stock Final</th></tr></thead><tbody>';
+    resumenHtml += '<thead><tr><th>Producto</th><th>Depósito</th><th>Lote</th><th>Stock Actual</th><th>A Descontar</th><th>Stock Final</th></tr></thead><tbody>';
     
     detalleAfectacion.forEach(detalle => {
         detalle.afectaciones_deposito.forEach(deposito => {
             resumenHtml += `<tr>
                 <td>${'( '+ detalle.item_id+' )'} ${ detalle.descripcion}</td>
                 <td>${deposito.deposito_nombre}</td>
+                <td>${deposito.lote}</td>
                 <td>${deposito.stock_actual}</td>
                 <td>${deposito.cantidad_a_descontar}</td>
                 <td>${deposito.stock_final}</td>

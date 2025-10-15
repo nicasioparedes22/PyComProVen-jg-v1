@@ -710,12 +710,19 @@ class PresupuestoProveedorDAO:
             if not detalle:
                 raise ValueError("El detalle de la cotización no puede quedar vacío.")
                 # Paso 2: Validar las fechas
+
+            # 1. La fecha de entrega no puede ser anterior al inicio de la vigencia.
             if fecha_entrega < fecha_vigencia:
-                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia.")
+                raise ValueError("La fecha de entrega no puede ser anterior a la fecha de vigencia.")
+
+            # 2. La fecha de vencimiento tampoco puede ser anterior al inicio de la vigencia.
             if fecha_vencimiento < fecha_vigencia:
-                raise ValueError("La fecha de vencimiento no puede ser menor a la fecha de vigencia.")
-            if fecha_entrega < fecha_vencimiento or fecha_vigencia > fecha_entrega:
-                raise ValueError("La fecha de entrega no puede ser menor a la fecha de vencimiento ni mayor a la fecha de vigencia.")
+                raise ValueError("La fecha de vencimiento no puede ser anterior a la fecha de vigencia.")
+
+            # 3. (ESTA ES LA CORRECCIÓN) La fecha de entrega no puede ser posterior a la fecha de vencimiento.
+            if fecha_entrega > fecha_vencimiento:
+                raise ValueError("La fecha de entrega no puede ser posterior a la fecha de vencimiento.")
+
             
 
 

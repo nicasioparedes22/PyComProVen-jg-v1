@@ -482,6 +482,7 @@ $('#selectLote').on('change', function() {
 
     $('#sucursal_origen').on('change', cargarDepositosOrigen);
     $('#sucursal_destino').on('change', cargarDepositosDestino);
+    
 
     $('#id_deposito_origen, #id_deposito_destino, #fecha_traslado, #motivo_traslado').on('change keyup', validarFormularioTransferencia);
     
@@ -513,6 +514,7 @@ $('#selectLote').on('change', function() {
     
     limpiarCamposProducto(); 
     $('#id_deposito_origen').val(null).trigger('change');
+
 
     if (!id_sucu) {
         if (callback && typeof callback === 'function') callback();
@@ -1023,7 +1025,6 @@ function guardarTransferencia() {
                 const $selectOrigen = $('#id_deposito_origen');
                 const id_deposito_origen_str = String(datosCompletos.id_deposito_origen); 
                 $selectOrigen.val(id_deposito_origen_str).trigger('change');
-
                 cargarDepositosDestino(function() {                    
                     const $selectDestino = $('#id_deposito_destino');
                     const id_deposito_destino_str = String(datosCompletos.id_deposito_destino); 
@@ -1086,6 +1087,7 @@ function guardarTransferencia() {
             // Desvincula temporalmente los eventos
             $('#sucursal_origen').off('change');
             $('#sucursal_destino').off('change');
+
             
             // Limpiar arrays y variables
             detalleItemsTransferencia = [];
@@ -1133,6 +1135,10 @@ function guardarTransferencia() {
             $('#btnConfirmarTransferencia').prop('disabled', true);
             $('#btnRecepcion').prop('disabled', true);
         }
+
+          $('#id_deposito_origen').on('change', function() {
+             limpiarCamposProducto(); 
+    });
 });
 </script>
 {% endblock %}

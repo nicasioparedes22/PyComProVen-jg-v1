@@ -120,10 +120,12 @@ def registrar_cotizacion():
                 observacion = datos.get('observacion', '')
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
+              
+          
 
                 if not validar_rango_fechas(fecha_entrega, fecha_vigencia, fecha_vencimiento):
-                    raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia ni mayor a la fecha de vencimiento.")
-           
+                    return jsonify({ 'error': 'La fecha de entrega no puede ser menor a la fecha de vigencia ni mayor a la fecha de vencimiento.' }), 400
+
                 pedido_presu = pedido_proveedor_dao.registrar_cotizacion(
                     pedido_presupuesto_id,
                     nro_presupuesto,
@@ -157,6 +159,10 @@ def registrar_cotizacion():
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
 
+                print(fecha_vigencia)
+                print(fecha_entrega)
+                print(fecha_vencimiento)
+
                 pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
                     pedido_presupuesto_id,
                     nro_presupuesto,
@@ -172,6 +178,7 @@ def registrar_cotizacion():
                     username_creado,
                     id_usuario
                 )
+                
                 if pedido_presu:
                     return jsonify(pedido_presu), 200
                 else:

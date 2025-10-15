@@ -469,10 +469,14 @@ class FacturaCompraDAO:
                 "id_cuenta_pagar": id_cuenta_pagar
             }
             
+        except psycopg2.errors.UniqueViolation as error:
+            user_message = "No se pudo guardar. El producto ya existe en ese depósito con el mismo número de lote."
+            return {"success": False, "message": user_message, "nro_factura": None}
+
+        # Atrapamos cualquier otro error de la base de datos o del programa
         except (Exception, psycopg2.Error) as error:
-            con.rollback()
-            print("Error al registrar la factura:", error)
             return {"success": False, "message": str(error), "nro_factura": None}
+        
         finally:
             if cur:
                 cur.close()

@@ -323,13 +323,13 @@
                     { 
                         data: 'fecha_emision',
                         render: function(data) {
-                            return formatearFecha(data);
+                            return data;
                         }
                     },
                     { 
                         data: 'fecha_recepcion',
                         render: function(data) {
-                            return data ? formatearFecha(data) : '-';
+                            return data ;
                         }
                     },
                     { 
@@ -404,6 +404,8 @@
 
             // Configurar eventos de la tabla
             configurarEventosTabla();
+            //limpiar 
+            $('#btnLimpiarFiltros').click();
         }
 
         // Función para configurar eventos de la tabla

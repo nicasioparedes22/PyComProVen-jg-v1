@@ -714,6 +714,19 @@
       $('#formPredidoProvedor')[0].reset();
       $('.select2bs4').val('').trigger('change');
       $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
+      // limpiar todo los campos del formulario
+      $('#id_solicitud').val('');
+      $('#nroSolicitud').val('');
+      $('#id_proveedor').val('');
+      $('#proveedor').val('');
+      $('#id_pedido').val('');
+      $('#nroPedido').val('');
+      $('#sucursal').val('').trigger('change');
+      $('#tipo_docu').val('').trigger('change');
+      $('#fechaEntrega').val('');
+      $('#estado').val('9').trigger('change');
+
+
 
       detalleTable.clear().draw();
       agregarFila();

@@ -133,7 +133,7 @@ def registrar_factura():
      #Falta entender como debemos hacer si hay un nota debito o credito 
      #Falta validar que la factura no este repetida
      
-
+    
      if not data:
           return jsonify({'error': 'Datos no proporcionados'}), 400
      #validar el detalle 
@@ -192,6 +192,7 @@ def registrar_factura():
         if resultado['success'] == True:
             return jsonify({'success': True, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 200
         else:
+            print(resultado)
             return jsonify({'success': False, 'errors': resultado['message'], 'nro_factura': resultado['nro_factura']}), 400
 
      except Exception as e:

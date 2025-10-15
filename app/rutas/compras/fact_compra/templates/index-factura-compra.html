@@ -197,8 +197,8 @@
                                     <div class="form-group col-md-2">
                                         <label for="nroFactura">N° de Factura <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control" id="nroFactura" name="nro_factura" 
-                                               placeholder="001-001-0001234" required>
-                                        <input type="hidden" id="id_factura_compra" name="id_factura_compra">
+                                               placeholder="001-001-0001234"  autocomplete="off" required>
+                                        <input type="hidden" id="id_factura_compra"  name="id_factura_compra">
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
@@ -253,12 +253,14 @@
                                         </h3>
                                     </div>
                                     <div class="card-body p-3">
-                                            <div class="mb-2">
+                                         <!-- ocultar por el momento                              
+                                        <div class="mb-2">
                                                 <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarItem">
                                                     <i class="fas fa-plus"></i> Agregar Item Adicional
 
                                                 </button>
                                             </div>
+                                            -->  
 
                                         <table id="detalleFacturaCompraTable" class="table table-bordered table-striped table-sm w-100">
                                             <thead>
@@ -276,7 +278,7 @@
                                                     <th style="width: 8%">Lote</th>
                                                     <th style="width: 8%">Venc.</th>
                                                     <th style="width: 12%">Depósito</th>
-                                                    <th style="width: 5%">Acción</th>
+                                                   <!--  <th style="width: 5%">Acción</th>-->
                                                 </tr>
                                             </thead>
                                             <tbody></tbody>
@@ -379,11 +381,12 @@
 
 
     <!-- Modal para agregar item adicional -->
-<div class="modal fade" id="modalAgregarItem" tabindex="-1" role="dialog">
+<div class="modal fade" id="modalAgregarItem" tabindex="-1" role="dialog" >
     <div class="modal-dialog" role="document">
         <div class="modal-content">
-            <div class="modal-header">
-                <h5 class="modal-title">Agregar Item Adicional</h5>
+            <div class="modal-header" >
+                
+                <h5 class="modal-title" >Agregar Item Adicional</h5>
                 <button type="button" class="close" data-dismiss="modal">
                     <span>&times;</span>
                 </button>
@@ -737,16 +740,17 @@ $(document).ready(function() {
                         ).join('')}
                     </select>
                 </td>
-                <td class="text-center">
-                    <button class="btn btn-danger btn-sm eliminar-item" data-index="${index}">
-                        <i class="fas fa-trash"></i>
-                    </button>
-                </td>
+            
             </tr>
         `;
         tbody.append(row);
     });
-    
+    //    <td class="text-center">
+       //             <button class="btn btn-danger btn-sm eliminar-item" data-index="${index}">
+       //                 <i class="fas fa-trash"></i>
+       //             </button>
+       //         </td>
+
     calcularTotales();
 }
 
@@ -1114,31 +1118,58 @@ window.quitarItem = function(index) {
                     }
                 });
             },error: function(xhr) {
-                if (xhr.responseJSON?.error) {
-                    const errores = xhr.responseJSON.error; 
-                    
-                    // Convertir el objeto de errores a HTML legible
-                    let mensajeHTML = '<ul style="text-align: left; margin: 0; padding-left: 20px;">';
-                    for (const [campo, mensaje] of Object.entries(errores)) {
-                        // Convertir el nombre del campo a formato legible (snake_case a Título)
-                        const campoFormateado = campo
-                            .split('_')
-                            .map(palabra => palabra.charAt(0).toUpperCase() + palabra.slice(1))
-                            .join(' ');
+                console.log(xhr);
+
+                if (xhr.responseJSON) {
+                        const respuesta = xhr.responseJSON;
+
+                        // Caso 1: El backend envía un objeto de errores detallados por campo
+                        if (respuesta.error && typeof respuesta.error === 'object') {
+                            const errores = respuesta.error;
+                            
+                            // Usamos map y join para un código más limpio y funcional
+                            const listaErroresHTML = Object.entries(errores)
+                                .map(([campo, mensaje]) => {
+                                    // Formateamos el nombre del campo (snake_case a Título)
+                                    const campoFormateado = campo.split('_')
+                                        .map(p => p.charAt(0).toUpperCase() + p.slice(1))
+                                        .join(' ');
+                                    return `<li><strong>${campoFormateado}:</strong> ${mensaje}</li>`;
+                                })
+                                .join('');
+
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Errores en el formulario',
+                                html: `<ul style="text-align: left; margin: 0; padding-left: 20px;">${listaErroresHTML}</ul>`
+                            });
+
+                        // Caso 2: El backend envía un único mensaje de error (como el de 'llave duplicada')
+                        } else if (respuesta.errors) {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Ocurrió un error',
+                                text: respuesta.errors
+                            });
                         
-                        mensajeHTML += `<li><strong>${campoFormateado}:</strong> ${mensaje}</li>`;
+                        // Caso 3: La respuesta JSON no tiene un formato esperado
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Error Inesperado',
+                                text: 'El servidor envió una respuesta con un formato no reconocido.'
+                            });
+                        }
+
+                    // Si no hay respuesta JSON (ej: error de red, servidor caído)
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error de Conexión',
+                            text: 'No se pudo comunicar con el servidor. Revisa tu conexión a internet.'
+                        });
                     }
-                    mensajeHTML += '</ul>';
-                    
-                    Swal.fire({
-                        icon: 'error',
-                        title: 'Errores en el formulario',
-                        html: mensajeHTML
-                    });
-                } else {
-                    const mensaje = xhr.responseJSON?.message || 'Error al guardar la factura';
-                    Swal.fire('Error', mensaje, 'error');
-                }
+                
             }
         });
     }
@@ -1326,9 +1357,7 @@ window.quitarItem = function(index) {
         es_item_adicional: true
     };
     
-    console.log('===== NUEVO ITEM CREADO =====');
-    console.log(nuevoItem);
-    console.log('=============================');
+
     
     detalleItems.push(nuevoItem);
     actualizarTablaDetalle();
