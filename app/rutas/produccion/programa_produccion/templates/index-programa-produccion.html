@@ -1,0 +1,797 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }} 
+{% endblock page_title %}
+{% block dynamic_content %}
+<style>
+    .estado-pendiente {
+        background-color: #fff3cd;
+        border-color: #ffeaa7;
+    }
+    .estado-solicitado {
+        background-color: #d1ecf1;
+        border-color: #bee5eb;
+    }
+    .estado-anulado {
+        background-color: #f8d7da;
+        border-color: #f5c6cb;
+    }
+</style>
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-12">
+                <div class="card card-primary">
+
+                    <div class="card-header">
+                        <h3 class="card-title">Programa de Producción</h3>
+                    </div>
+
+                    <form id="formProgramaProduccion" method="POST">
+                        <div class="card-body">
+
+                            <div id="flash-messages">
+                                {% include 'includes/flash_messages.html' %}
+                            </div>
+
+                            <!-- Datos principales -->
+                            <div class="form-row mb-3">
+                                <input type="hidden" id="establecimiento_id" value="{{ establecimientos[0]['id_establecimiento'] }}">
+                                <input type="hidden" id="id_programa" name="id_programa">
+                                
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label>Establecimiento</label>
+                                    <input type="text" class="form-control" id="establecimiento"
+                                           value="{{ establecimientos[0]['nombre_establecimiento'] }} {{ establecimientos[0]['razon_social'] }}" 
+                                    readonly>
+                                </div>
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label>Usuario</label>
+                                    <input type="text" class="form-control" value="{{ username_logeado }}" readonly>
+                                </div>
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label for="fecha_programa">Fecha</label>
+                                    <input type="date" class="form-control" id="fecha_programa" name="fecha_programa" value="{{ fecha_actual }}">
+                                </div>
+                            </div>
+
+                            <!-- Periodo Programa Producción -->
+                            <fieldset class="border p-2 mb-3">
+                                <legend class="w-auto px-2 h6">Periodo Programa Producción</legend>
+                                <div class="form-row">
+
+                                    <!-- Nombre Programa Producción -->
+                                   <div class="form-group col-12 col-md-4">
+                                        <label for="nombre_produccion">Nombre Programa Producción</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="nombre_produccion" name="nombre_produccion" placeholder="Ej: Producción de Tornillos Enero">
+                                            <div class="input-group-append">
+                                                <button class="btn btn-outline-secondary" type="button" id="btnBuscarPrograma" title="Buscar programa existente">
+                                                    <i class="fas fa-search"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <!-- Periodo a Producir -->
+                                    <div class="form-group col-12 col-md-4">
+                                        <label for="periodo_producir">Periodo a Producir (Mes/Año)</label>
+                                        <input type="month" class="form-control" id="periodo_producir" name="periodo_producir">
+                                    </div>
+
+                                    <!-- Estado -->
+                                    <div class="form-group col-12 col-md-4">
+                                        <label>Estado</label>
+                                        <input type="text" class="form-control" id="estado_texto" value="Pendiente" readonly>
+                                        <input type="hidden" name="id_estado" id="id_estado" value="5">
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <!-- Buscar Producto -->
+                            <fieldset class="border p-2 mb-3" id="fieldset_productos">
+                                <legend class="w-auto px-2 h6">Buscar Producto a Producir</legend>
+                                <div class="form-row align-items-end">
+                                    <div class="form-group col-12 col-md-6">
+                                        <label for="producto_select">Producto</label>
+                                        <select id="producto_select" class="form-control" style="width: 100%;">
+                                            <option value="">-- Buscar Producto --</option>
+                                            {% for item in dicc_items %}
+                                                <option value="{{ item.codigo_item }}">
+                                                    {{ item.codigo_item }} - {{ item.descripcion }}
+                                                </option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                    <div class="form-group col-sm-8 col-md-4">
+                                        <label for="cantidad_producir">Cantidad a Producir</label>
+                                        <input type="text" class="form-control" id="cantidad_producir" placeholder="0">
+                                    </div>
+                                    <div class="form-group col-sm-4 col-md-2">
+                                        <button type="button" id="btnAgregarProducto" class="btn btn-warning btn-block">
+                                            Agregar
+                                        </button>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <!-- Detalle de productos -->
+                            <div class="card card-info mb-2">
+                                <div class="card-header">
+                                    <h3 class="card-title mb-0">Detalle a Producir</h3>
+                                </div>
+                                <div class="card-body p-0">
+                                    <div class="table-responsive">
+                                        <table id="detalleProduccionTable" class="table table-bordered table-striped w-100">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 60%;">Producto</th>
+                                                    <th style="width: 25%;" class="text-right">Cantidad a Producir</th>
+                                                    <th style="width: 15%;" class="text-center">Acción</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                            </tbody>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Total a producir -->
+                            <div class="row justify-content-end mt-3">
+                                <div class="col-12 col-sm-6 col-md-4">
+                                    <label for="total_producir">Total a Producir</label>
+                                    <input type="text" id="total_producir" class="form-control text-right" value="0" readonly style="font-size: 1.2rem; font-weight: bold;">
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="card-footer text-right">
+                            <button type="button" id="btnAnularPrograma" class="btn btn-danger">
+                                <i class="fas fa-ban"></i> Anular
+                            </button>
+                            <button type="button" id="btnGuardarPrograma" class="btn btn-success">
+                                <i class="fas fa-save"></i> Guardar
+                            </button>
+                            <button type="button" id="btnCancelar" class="btn btn-secondary">
+                                <i class="fas fa-times"></i> Cancelar
+                            </button>
+                        </div>
+                    </form>
+
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Buscar Programa de Producción -->
+<div class="modal fade" id="modalBuscarPrograma" tabindex="-1" role="dialog" aria-labelledby="modalBuscarProgramaLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title" id="modalBuscarProgramaLabel">
+                    <i class="fas fa-search"></i> Buscar Programa de Producción
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Filtros de búsqueda -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label for="filtro_nombre">Nombre del Programa</label>
+                        <input type="text" class="form-control form-control-sm" id="filtro_nombre" placeholder="Buscar por nombre...">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filtro_periodo">Periodo</label>
+                        <input type="month" class="form-control form-control-sm" id="filtro_periodo">
+                    </div>
+                    <div class="col-md-3">
+                        <label for="filtro_estado">Estado</label>
+                        <select class="form-control form-control-sm" id="filtro_estado">
+                            <option value="">Todos</option>
+                            {% if estados %}
+                                {% for estado in estados %}
+                                    <option value="{{ estado.id_estado }}">{{ estado.estado }}</option>
+                                {% endfor %}
+                            {% endif %}
+                        </select>
+                    </div>
+                    <div class="col-md-2 d-flex align-items-end">
+                        <button type="button" class="btn btn-primary btn-sm btn-block" id="btnFiltrarProgramas">
+                            <i class="fas fa-filter"></i> Filtrar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabla de programas -->
+                <div class="table-responsive">
+                    <table id="tablaProgramas" class="table table-bordered table-striped table-hover w-100">
+                        <thead>
+                            <tr>
+                                <th style="width: 5%;">ID</th>
+                                <th style="width: 30%;">Nombre Programa</th>
+                                <th style="width: 15%;">Periodo</th>
+                                <th style="width: 15%;">Fecha</th>
+                                <th style="width: 15%;">Estado</th>
+                                <th style="width: 10%;" class="text-center">Total Items</th>
+                                <th style="width: 10%;" class="text-center">Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- Se llenará dinámicamente -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <i class="fas fa-times"></i> Cerrar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+</section>
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+
+    // Definir rutas 
+    const data_server = {
+        guardar_programa: "{{ url_for('programa_rutas.guardar_programa_produccion') }}",
+        listar_programas: "{{ url_for('programa_rutas.listar_programa_produccion') }}",
+        obtener_programa: "{{ url_for('programa_rutas.obtener_programa_produccion', id_programa=0) }}".replace('/0', ''),
+        anular_programa: "{{ url_for('programa_rutas.anular_programa_produccion') }}"
+    }
+    
+    // --- ESTADOS DESDE BACKEND ---
+    {% if estados %}
+        const ESTADOS = {
+            {% for estado in estados %}
+            {{ estado.estado.upper().replace(' ', '_') }}: {{ estado.id_estado }}{{ ',' if not loop.last else '' }}
+            {% endfor %}
+        };
+    {% else %}
+        const ESTADOS = {
+            PENDIENTE: 5,
+            GUARDADO: 6,
+            ANULADO: 14
+        };
+    {% endif %}
+    
+    
+    // --- REFERENCIAS A ELEMENTOS DEL DOM ---
+    const productoSelect = $('#producto_select');
+    const cantidadInput = $('#cantidad_producir');
+    const btnAgregar = $('#btnAgregarProducto');
+    const tablaBody = $('#detalleProduccionTable tbody');
+    const totalOutput = $('#total_producir');
+    const form = $('#formProgramaProduccion');
+    const btnCancelar = $('#btnCancelar');
+    const btnGuardarPrograma = $('#btnGuardarPrograma');
+    const btnAnularPrograma = $('#btnAnularPrograma');
+    const estadoTexto = $('#estado_texto');
+    const idEstado = $('#id_estado');
+
+    // --- INICIALIZAR SELECT2 ---
+    productoSelect.select2({
+        placeholder: "-- Buscar Producto --",
+        allowClear: true,
+        width: '100%'
+    });
+
+    // --- FUNCIONES DE UTILIDAD ---
+    function formatearNumero(numero) {
+        if (!numero || isNaN(numero)) return '';
+        return parseInt(numero).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    }
+
+    function limpiarNumero(numeroFormateado) {
+        if (!numeroFormateado) return 0;
+        return parseInt(numeroFormateado.toString().replace(/\./g, ''), 10) || 0;
+    }
+
+    function actualizarTotal() {
+        let total = 0;
+        tablaBody.find('tr').each(function() {
+            const cantidad = parseInt($(this).find('td').eq(1).data('cantidad'));
+            if (!isNaN(cantidad)) {
+                total += cantidad;
+            }
+        });
+        totalOutput.val(formatearNumero(total));
+    }
+
+    function productoYaExiste(productoValor) {
+        let existe = false;
+        tablaBody.find('tr').each(function() {
+            const productoEnTabla = $(this).find('td').eq(0).data('codigo');
+            if (productoEnTabla === productoValor) {
+                existe = true;
+                return false;
+            }
+        });
+        return existe;
+    }
+
+
+
+    function habilitarEdicion(habilitar) {
+        $('#nombre_produccion').prop('disabled', !habilitar);
+        $('#periodo_producir').prop('disabled', !habilitar);
+        $('#fecha_programa').prop('disabled', !habilitar);
+        productoSelect.prop('disabled', !habilitar);
+        cantidadInput.prop('disabled', !habilitar);
+        btnAgregar.prop('disabled', !habilitar);
+        tablaBody.find('.btn-eliminar').prop('disabled', !habilitar);
+        
+        productoSelect.select2(habilitar ? 'enable' : 'disable');
+        
+        btnGuardarPrograma.toggle(habilitar);
+        btnAnularPrograma.toggle(habilitar);
+    }
+
+    // --- FORMATEAR CANTIDAD ---
+    cantidadInput.on('input', function() {
+        let valorActual = $(this).val();
+        let soloNumeros = valorActual.replace(/[^\d]/g, '');
+        
+        if (soloNumeros) {
+            $(this).val(formatearNumero(soloNumeros));
+        } else {
+            $(this).val('');
+        }
+    });
+
+    cantidadInput.on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            btnAgregar.click();
+            return;
+        }
+        
+        if ((e.shiftKey || (e.keyCode < 48 || e.keyCode > 57)) && (e.keyCode < 96 || e.keyCode > 105)) {
+            e.preventDefault();
+        }
+    });
+
+    // --- AGREGAR PRODUCTO ---
+    btnAgregar.on('click', function() {
+        const productoTexto = productoSelect.find('option:selected').text();
+        const productoValor = productoSelect.val();
+        const cantidadLimpia = limpiarNumero(cantidadInput.val());
+
+        if (!productoValor) {
+            Swal.fire('Error', 'Seleccione un producto.', 'error');
+            return;
+        }
+
+        if (cantidadLimpia <= 0) {
+            Swal.fire('Error', 'La cantidad debe ser mayor a 0.', 'error');
+            return;
+        }
+
+        if (productoYaExiste(productoValor)) {
+            Swal.fire('Advertencia', 'Este producto ya está en la lista.', 'warning');
+            return;
+        }
+
+        const nuevaFila = `
+            <tr>
+                <td data-codigo="${productoValor}">${productoTexto}</td>
+                <td class="text-right" data-cantidad="${cantidadLimpia}">${formatearNumero(cantidadLimpia)}</td>
+                <td class="text-center">
+                    <button type="button" class="btn btn-danger btn-sm btn-eliminar">
+                        <i class="fas fa-trash-alt"></i>
+                    </button>
+                </td>
+            </tr>
+        `;
+
+        tablaBody.append(nuevaFila);
+        actualizarTotal();
+        productoSelect.val(null).trigger('change');
+        cantidadInput.val('').focus();
+    });
+
+    // --- ELIMINAR PRODUCTO ---
+    tablaBody.on('click', '.btn-eliminar', function() {
+        $(this).closest('tr').remove();
+        actualizarTotal();
+    });
+
+    // --- GUARDAR PROGRAMA ---
+    btnGuardarPrograma.on('click', function() {
+        if (tablaBody.find('tr').length === 0) {
+            Swal.fire('Error', 'Agregue al menos un producto.', 'error');
+            return;
+        }
+
+        if (!$('#nombre_produccion').val()) {
+            Swal.fire('Error', 'Ingrese el nombre del programa.', 'error');
+            return;
+        }
+
+        if (!$('#periodo_producir').val()) {
+            Swal.fire('Error', 'Seleccione el periodo a producir.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: '¿Guardar programa?',
+            icon: 'question',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, guardar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const datosPrograma = {
+                    accion: $('#id_programa').val() ? 'actualizar_programa' : 'guardar_programa',
+                    id_programa: $('#id_programa').val() || 0,
+                    establecimiento_id: $('#establecimiento_id').val(),
+                    nombre_produccion: $('#nombre_produccion').val(),
+                    periodo_producir: $('#periodo_producir').val(),
+                    fecha_programa: $('#fecha_programa').val(),
+                    id_estado: ESTADOS.PENDIENTE,
+                    total_producir: limpiarNumero(totalOutput.val()),
+                    detalle: []
+                };
+                
+
+                tablaBody.find('tr').each(function() {
+                    const fila = $(this);
+                    datosPrograma.detalle.push({
+                        codigo_item: fila.find('td').eq(0).data('codigo'),
+                        producto: fila.find('td').eq(0).text(),
+                        cantidad: parseInt(fila.find('td').eq(1).data('cantidad'))
+                    });
+                });
+
+                fetch(data_server.guardar_programa, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(datosPrograma)
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        if (data.id_programa) {
+                            $('#id_programa').val(data.id_programa);
+                        }
+                        
+                        
+                        Swal.fire({
+                            icon: 'success',
+                            title: '¡Éxito!',
+                            text: data.message,
+                            timer: 2000,
+                            showConfirmButton: false
+                        });
+
+                        limpiarFormulario();
+
+                    } else {
+                        Swal.fire('Error', data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
+                });
+            }
+        });
+    });
+
+    // --- ANULAR PROGRAMA ---
+    btnAnularPrograma.on('click', function() {
+        const idPrograma = $('#id_programa').val();
+        
+        if (!idPrograma) {
+            Swal.fire('Error', 'No hay un programa guardado para anular.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: '¿Anular programa?',
+            text: 'Esta acción no se puede deshacer.',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, anular',
+            cancelButtonText: 'Cancelar',
+            confirmButtonColor: '#d33'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                fetch(data_server.anular_programa, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ 
+                        id_programa: idPrograma,
+                        id_estado: ESTADOS.ANULADO 
+                    })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    if (data.success) {
+                        Swal.fire('¡Anulado!', data.message, 'success');
+                    } else {
+                        Swal.fire('Error', data.message, 'error');
+                    }
+                })
+                .catch(error => {
+                    console.error('Error:', error);
+                    Swal.fire('Error', 'No se pudo anular el programa.', 'error');
+                });
+            }
+        });
+    });
+
+    //metodo para limpiar el formulario 
+    function limpiarFormulario() {
+              form[0].reset();
+                tablaBody.empty();
+                productoSelect.val(null).trigger('change');
+                actualizarTotal();
+                $('#id_programa').val('');
+    }
+
+    // --- CANCELAR / LIMPIAR ---
+    btnCancelar.on('click', function() {
+                Swal.fire({
+                    title: '¿Limpiar formulario?',
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, limpiar',
+                    cancelButtonText: 'No'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        form[0].reset();
+                        tablaBody.empty();
+                        productoSelect.val(null).trigger('change');
+                        actualizarTotal();
+                        $('#id_programa').val('');
+                    }
+                });
+            });
+
+
+            // seleccionar programa de produccion 
+        
+            $('#tablaProgramas').on('click', '.btnSeleccionarPrograma', function() {
+            const idPrograma = $(this).data('id');
+            
+            fetch(`${data_server.obtener_programa}/${idPrograma}`, {
+                method: 'GET',
+                headers: { 'Content-Type': 'application/json' }
+            })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const programa = data.programa;
+                    
+                    // Cargar datos del programa
+                    $('#id_programa').val(programa.id_programa);
+                    $('#nombre_produccion').val(programa.nombre_produccion);
+                    $('#periodo_producir').val(programa.periodo_producir);
+                    $('#fecha_programa').val(programa.fecha_programa);
+                    $('#id_estado').val(programa.id_estado);
+                    $('#estado_texto').val(programa.estado);
+                    
+                    // Limpiar tabla actual
+                    tablaBody.empty();
+                    
+                    // Cargar detalle de productos
+                    if (data.detalle && data.detalle.length > 0) {
+                        data.detalle.forEach(item => {
+                            const nuevaFila = `
+                                <tr>
+                                    <td data-codigo="${item.codigo_item}">${item.codigo_item} - ${item.descripcion}</td>
+                                    <td class="text-right" data-cantidad="${item.cantidad}">${formatearNumero(item.cantidad)}</td>
+                                    <td class="text-center">
+                                        <button type="button" class="btn btn-danger btn-sm btn-eliminar">
+                                            <i class="fas fa-trash-alt"></i>
+                                        </button>
+                                    </td>
+                                </tr>
+                            `;
+                            tablaBody.append(nuevaFila);
+                        });
+                    }
+                    
+                    actualizarTotal();
+                    
+                    // Cerrar modal
+                    $('#modalBuscarPrograma').modal('hide');
+                    
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Programa cargado',
+                        text: 'Los datos del programa han sido cargados correctamente.',
+                        timer: 2000,
+                        showConfirmButton: false
+                    });
+                    
+                } else {
+                    Swal.fire('Error', data.message || 'No se pudo cargar el programa.', 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
+            });
+        });
+
+    // actualizar el boton 
+        function actualizarTextoBoton() {
+
+            const idPrograma = $('#id_programa').val();
+            const textoBoton = $('#textoBotonGuardar');
+            const iconoBoton = $('#btnGuardarPrograma i');
+            const btnGuardar = $('#btnGuardarPrograma');
+            
+            // Convertir a número para validación
+            const id = parseInt(idPrograma);
+            
+            // Verificar si existe un ID válido
+            const esActualizacion = !isNaN(id) && id > 0;
+            
+            if (esActualizacion) {
+                // Modo edición/actualización
+                textoBoton.text('Actualizar');
+                iconoBoton.removeClass('fa-save').addClass('fa-sync-alt');
+                btnGuardar.removeClass('btn-success').addClass('btn-primary');
+            } else {
+                // Modo nuevo
+                textoBoton.text('Guardar');
+                iconoBoton.removeClass('fa-sync-alt').addClass('fa-save');
+                btnGuardar.removeClass('btn-primary').addClass('btn-success');
+            }
+        }
+
+
+    //listar programa
+    function mostrarProgramasEnTabla(programas) {
+        const tbody = $('#tablaProgramas tbody');
+        tbody.empty();
+
+        if (programas.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="7" class="text-center text-muted py-4">
+                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                        <p class="mb-0">No se encontraron programas de producción</p>
+                    </td>
+                </tr>
+            `);
+            return;
+        }
+
+        programas.forEach(programa => {
+            // Determinar clase del estado
+            let estadoClass = 'badge-secondary';
+            let estadoTexto = programa.estado || 'Sin estado';
+            switch(programa.id_estado) {
+
+                case ESTADOS.PENDIENTE:
+                    estadoClass = 'badge-warning';
+                    actualizarTextoBoton();
+
+                    break;
+                case ESTADOS.GUARDADO:
+                    estadoClass = 'badge-info';
+                    break;
+                case ESTADOS.ANULADO:
+                    estadoClass = 'badge-danger';
+                    //anular los botones 
+                    break;
+                default:
+                    estadoClass = 'badge-secondary';
+            }
+
+            // Formatear fecha para mostrar
+            let fechaMostrar = programa.fecha_programa || '';
+            if (fechaMostrar) {
+                // Si viene en formato 2025-10-18, convertir a formato más legible
+                const partes = fechaMostrar.split('-');
+                if (partes.length === 3) {
+                    fechaMostrar = `${partes[2]}/${partes[1]}/${partes[0]}`;
+                }
+            }
+
+
+            // Formatear periodo para mostrar
+            let periodoMostrar = programa.periodo_producir || '';
+            if (periodoMostrar) {
+                // Si viene en formato 2025-11, convertir a Nov/2025
+                const partesPeriodo = periodoMostrar.split('-');
+                if (partesPeriodo.length === 2) {
+                    const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
+                    const mes = parseInt(partesPeriodo[1]) - 1;
+                    periodoMostrar = `${meses[mes]}/${partesPeriodo[0]}`;
+                }
+            }
+
+            const fila = `
+                <tr>
+                    <td class="text-center">${programa.id_programa}</td>
+                    <td>
+                        <strong>${programa.nombre_produccion}</strong>
+                        <br>
+                        <small class="text-muted">
+                            <i class="fas fa-user"></i> ${programa.username_creador || 'N/A'}
+                        </small>
+                    </td>
+                    <td class="text-center">${periodoMostrar}</td>
+                    <td class="text-center">${fechaMostrar}</td>
+                    <td class="text-center">
+                        <span class="badge ${estadoClass}">${estadoTexto}</span>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-primary">${programa.total_items || 0}</span>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" 
+                                class="btn btn-sm btn-success btnSeleccionarPrograma" 
+                                data-id="${programa.id_programa}"
+                                title="Seleccionar este programa">
+                            <i class="fas fa-check"></i> Seleccionar
+                        </button>
+                    </td>
+                </tr>
+            `;
+            tbody.append(fila);
+        });
+    }
+
+    // Función para cargar programas
+    
+    function cargarProgramas(filtros = {}) {
+
+        const params = new URLSearchParams({
+            establecimiento_id: $('#establecimiento_id').val(),
+            nombre: filtros.nombre || '',
+            periodo: filtros.periodo || '',
+            id_estado: filtros.estado || ''
+        });
+
+        fetch(`${data_server.listar_programas}?${params}`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                mostrarProgramasEnTabla(data.programas);
+            } else {
+                Swal.fire('Error', 'No se pudieron cargar los programas.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
+        });
+    }
+
+
+
+    //cargar programa de produccion 
+    $('#btnBuscarPrograma').on('click', function() {
+    $('#modalBuscarPrograma').modal('show');
+            cargarProgramas();
+     });
+
+});
+
+</script>
+{% endblock %}
