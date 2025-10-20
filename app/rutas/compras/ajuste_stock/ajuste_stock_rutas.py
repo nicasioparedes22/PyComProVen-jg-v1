@@ -77,9 +77,7 @@ def buscar_producto_con_stock(id_deposito):
                 'success': True,
                 'data': []
             }), 200
-        
-        print(f"Buscar productos en depósito {id_deposito} con término: {termino_busqueda}")
-        
+                
         ajuste_stock_dao = AjusteStockDao()
         
         # Llamar al método del DAO para buscar productos con stock

@@ -45,13 +45,17 @@ from app.rutas.compras.fact_compra.factura_compra_rutas import factura_compra_bl
 from app.rutas.compras.nota_remision.nota_remision_rutas import nota_remision_compra_rutas
 from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
 from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
+#movimiento programa produccion 
+from app.rutas.produccion.programa_produccion.programa_produccion_rutas import programa_rutas
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
 ref_compras = '/referencial/ref_compras'
 
+
 #movimientos
 modulo_compras = '/compras' 
+modulo_produccion = '/produccion'
 
 
 
@@ -92,6 +96,8 @@ app.register_blueprint(nota_remision_compra_rutas, url_prefix=f'{modulo_compras}
 app.register_blueprint(ajuste_stock_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(compra_nc_rutas, url_prefix=f'{modulo_compras}')
 
+#movimiento de produccion
+app.register_blueprint(programa_rutas, url_prefix=f'{modulo_produccion}')
 
 @app.before_request
 def verificar_login_global():

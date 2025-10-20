@@ -31,7 +31,6 @@ class EstablecimientoDao:
             # Manejo detallado de errores de PostgreSQL
             # pgcode: código de error específico de PostgreSQL
             # pgerror: mensaje de error detallado
-            print(f"Error al obtener establecimiento - Código: {e.pgcode}, Mensaje: {e.pgerror}")
             return []
 
         finally:
