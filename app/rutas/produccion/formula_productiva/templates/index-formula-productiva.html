@@ -1,0 +1,590 @@
+{% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-12">
+                <div class="card card-primary">
+
+                    <div class="card-header">
+                        <h3 class="card-title">Gestión de Fórmulas Productivas</h3>
+                    </div>
+
+                    <form id="formFormula" method="POST">
+                        <div class="card-body">
+
+                            <!-- DATOS PRINCIPALES -->
+                            <div class="form-row mb-3">
+                                <input type="text" id="id_formula" name="id_formula">
+                                <input type="text" id="establecimiento_id" value="{{ establecimientos.0.id_establecimiento }}">
+
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label>Establecimiento</label>
+                                    <input type="text" class="form-control" value="{{ establecimientos.0.nombre_establecimiento  }} " readonly>
+                                </div>
+
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label>Usuario</label>
+                                    <input type="text" class="form-control" value="{{ username_logeado }}" readonly>
+                                </div>
+
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label for="fecha_formula">Fecha</label>
+                                    <input type="date" class="form-control" id="fecha_formula" name="fecha_formula" value="{{ fecha_actual }}">
+                                </div>
+
+                                <div class="form-group col-12 col-sm-6 col-md-3">
+                                    <label>Estado</label>
+                                    <input type="text" id="estado_texto" class="form-control" value="Activo" readonly>
+                                    <input type="hidden" id="id_estado" name="id_estado" value="1">
+                                </div>
+                            </div>
+
+                            <!-- CABECERA FORMULA -->
+                            <fieldset class="border p-2 mb-3">
+                                <legend class="w-auto px-2 h6">Cabecera de Fórmula</legend>
+                                <div class="form-row">
+                                    <div class="form-group col-12 col-md-4">
+                                        <label for="nombre_formula">Nombre de la Fórmula</label>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control" id="nombre_formula" name="nombre_formula" 
+                                                placeholder="Ej: Fórmula de Shampoo 500ml" 
+                                                required>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-outline-secondary" id="btnBuscarFormula" 
+                                                        data-toggle="modal" data-target="#modalBuscarFormula" title="Buscar Fórmula">
+                                                    <i class="fas fa-search"></i>
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="form-group col-12 col-md-4">
+                                        <label for="producto_final">Producto Final</label>
+                                        <select id="producto_final" class="form-control form-control-sm custom-select">
+                                            <option value="">-- Seleccionar Producto --</option>
+                                            {% for prod in productos %}
+                                                <option value="{{ prod.codigo_item }}">({{ prod.codigo_item }}) {{ prod.descripcion }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group col-12 col-md-4">
+                                        <label for="id_version">Versión</label>
+                                        <select id="id_version" class="form-control form-control-sm custom-select">
+                                            <option value="">-- Seleccionar Versión --</option>
+                                            {% for v in versiones %}
+                                                <option value="{{ v.id_version }}">{{ v.descripcion }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+                                </div>
+                            </fieldset>
+
+                            <!-- DETALLE FORMULA -->
+                            <fieldset class="border p-2 mb-3">
+                                <legend class="w-auto px-2 h6">Detalle de Fórmula Productiva</legend>
+
+                                <div class="form-row align-items-end">
+                                    <div class="form-group col-12 col-sm-6 col-md-3">
+                                        <label for="codigo_item">Materia Prima / Insumo</label>
+                                        <select id="codigo_item_mp" class="form-control select2">
+                                            <option value="">-- Seleccionar --</option>
+                                            {% for item in materia_prima %}
+                                                <option value="{{ item.codigo_item }}">{{ item.codigo_item }} - {{ item.descripcion }}</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group col-12 col-sm-6 col-md-2">
+                                        <label for="tipo_insumo_texto">Tipo Insumo</label>
+                                        <input id="tipo_insumo_texto" name="tipo_insumo_texto" type="text" class="form-control text-right" readonly>
+                                    </div>
+
+                                    <div class="form-group col-12 col-sm-6 col-md-2">
+                                        <label for="unidad_medida_texto">Unidad Medida</label>
+
+                                        <input id="unidad_medida_texto" name="unidad_medida_texto" type="text" class="form-control text-right" readonly>
+                                       <input type="text" id="id_unidad_medida_pt" name="id_unidad_medida_pt">
+
+                                    </div>
+
+                                    <div class="form-group col-12 col-sm-6 col-md-2">
+                                        <label for="id_unidad_medida">Unidad Conversión</label>
+                                        <select id="id_unidad_medida" class="form-control select2">
+                                            <option value="">-- Unidad --</option>
+                                            {% for um in unidades %}
+                                                <option value="{{ um.0 }}">{{ um.1 }} ({{ um.2 }})</option>
+                                            {% endfor %}
+                                        </select>
+                                    </div>
+
+                                    <div class="form-group col-12 col-sm-6 col-md-2">
+                                        <label for="cantidad_necesaria">Cantidad</label>
+                                        <input type="number" name="cantidad_necesaria" step="any" class="form-control text-right" id="cantidad_necesaria" placeholder="0.000">
+                                    </div>
+
+                                    <div class="form-group col-12 col-sm-6 col-md-1">
+                                        <button type="button" id="btnAgregarDetalle" class="btn btn-warning btn-block mt-4">
+                                            <i class="fas fa-plus"></i> Agregar
+                                        </button>
+                                    </div>
+                                </div>
+                                
+
+                                <!-- TABLA DETALLE -->
+                                <div class="table-responsive">
+                                    <table id="tablaDetalleFormula" class="table table-bordered table-striped w-100">
+                                        <thead>
+                                            <tr>
+                                                <th>Item</th>
+                                                <th>Tipo</th>
+                                                <th>Unidada Medida</th>
+                                                <th>Unidad Conversion</th>
+                                                <th class="text-right">Cant. a Una Unidad</th>
+                                                <th class="text-center">Acción</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody></tbody>
+                                    </table>
+                                </div>
+                            </fieldset>
+                        </div>
+
+                        <!-- BOTONES -->
+                        <div class="card-footer text-right sticky-form-footer">
+                            <div class="d-flex flex-wrap justify-content-end gap-2">
+                                <button type="button" id="btnAnular" class="btn btn-danger mb-2 mr-1">
+                                    <i class="fas fa-ban"></i> Anular
+                                </button>
+                                <button type="button" id="btnGuardar" class="btn btn-success mb-2 mr-1">
+                                    <i class="fas fa-save"></i> Guardar
+                                </button>
+                                <button type="button" id="btnCancelar" class="btn btn-secondary mb-2">
+                                    <i class="fas fa-times"></i> Cancelar
+                                </button>
+                            </div>
+                        </div>
+
+
+
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- BUSCAR FORMULA -->
+     <div class="modal fade" id="modalBuscarFormula" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title text-white">Buscar Fórmula</h5>
+                <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <table id="tablaFormulas" class="table table-bordered table-striped w-100">
+                    <thead>
+                        <tr>
+                            <th>ID</th>
+                            <th>Formula</th>
+                            <th>Producto Final</th>
+                            <th>Versión</th>
+                            <th>Fecha Creación</th>
+                            <th>Estado</th>
+                            <th>Acción</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+
+</section>
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+
+    // --- DEFINIR RUTAS DEL SERVIDOR ---
+    const data_server = {
+        guardar_formula: "{{ url_for('formula_productiva_rutas.guardar_formula_productiva') }}",
+        listar_formulas: "{{ url_for('formula_productiva_rutas.listar_formula_productiva') }}",
+        obtener_formula: "{{ url_for('formula_productiva_rutas.obtener_formula_productiva', id_formula=0) }}".replace('/0', ''),
+        anular_formula: "{{ url_for('formula_productiva_rutas.anular_formula_productiva') }}",
+        tipo_insumo_por_idpro: "{{ url_for('formula_productiva_rutas.obtener_tipo_insumo_por_id', id_producto=0) }}".replace('/0', ''),
+        
+    };
+
+    // --- INICIALIZAR SELECT2 ---
+    $('.select2').select2({ width: '100%', placeholder: '-- Seleccionar --' });
+
+    const tablaBody = $('#tablaDetalleFormula tbody');
+
+    // --- AGREGAR DETALLE ---
+
+
+
+    function agregarDetalle(){
+
+             const item = $('#codigo_item_mp option:selected');
+            const tipo = $('#tipo_insumo_texto').val();           // string
+            const unidad = $('#id_unidad_medida option:selected');
+            const cantidad = $('#cantidad_necesaria').val().trim();
+            const id_unidad_medida_pt = $('#id_unidad_medida_pt').val();
+            const unidad_text_pt = $('#unidad_medida_texto').val();
+
+
+            // Validación correcta
+            if (!item.val() || !tipo || !unidad.val() || !cantidad) {
+                Swal.fire('Error', 'Debe completar todos los campos del detalle.', 'error');
+                return;
+            }
+             const itemYaExiste = $('#tablaDetalleFormula tbody tr').toArray().some(function(fila) {
+                    const codigoExistente = $(fila).find('td:first').data('codigo');
+                    return codigoExistente == item.val();
+                });
+
+                if (itemYaExiste) {
+                    Swal.fire('Error', 'Este ítem ya ha sido agregado a la fórmula.', 'warning');
+                    return;
+                }
+
+
+            const fila = `
+                <tr>
+                    <td data-codigo="${item.val()}">${item.text()}</td>
+                    <td data-tipo="${tipo}">${tipo}</td>
+                    <td data-unidad_pt="${id_unidad_medida_pt}">${unidad_text_pt}</td>
+                    <td data-unidad_conversion="${unidad.val()}">${unidad.text()}</td>
+                    <td class="text-right" data-cantidad="${cantidad}">${cantidad}</td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-danger btn-sm btnEliminar">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `;
+
+            $('#tablaDetalleFormula tbody').append(fila);
+            limpiarCamposDetalle();
+    }
+
+   $('#btnAgregarDetalle').on('click', agregarDetalle);
+
+   // --- Evento Enter en campo cantidad ---
+$('#cantidad_necesaria').on('keypress', function(e) {
+    if (e.which === 13) { // tecla Enter
+        e.preventDefault(); // evita enviar formulario
+        agregarDetalle();
+    }
+});
+
+
+    // --- ELIMINAR DETALLE ---
+    tablaBody.on('click', '.btnEliminar', function() {
+        $(this).closest('tr').remove();
+    });
+
+    // --- GUARDAR FORMULA ---
+    $('#btnGuardar').on('click', async function() {
+        if (!$('#nombre_formula').val() || !$('#producto_final').val() || !$('#id_version').val()) {
+            Swal.fire('Error', 'Debe completar todos los campos obligatorios.', 'error');
+            return;
+        }
+
+        const detalle = [];
+        tablaBody.find('tr').each(function() {
+            detalle.push({
+                codigo_item: $(this).find('td').eq(0).data('codigo'),
+                id_tipo_insumo: $(this).find('td').eq(1).data('tipo'),
+                id_unidad_medida_pt: $(this).find('td').eq(2).data('unidad_pt'),
+                id_unidad_conversion: $(this).find('td').eq(3).data('unidad_conversion'),
+                cantidad_necesaria: parseFloat($(this).find('td').eq(4).data('cantidad'))
+            });
+        });
+
+        if (detalle.length === 0) {
+            Swal.fire('Error', 'Debe agregar al menos un detalle.', 'error');
+            return;
+        }
+
+        const datos = {
+            accion: $('#id_formula').val() ? 'actualizar' : 'guardar',
+            id_formula: $('#id_formula').val() || 0,
+            nombre_formula: $('#nombre_formula').val(),
+            id_producto_final: $('#producto_final').val(),
+            id_version: $('#id_version').val(),
+            establecimiento_id: $('#establecimiento_id').val(),
+            fecha_formula: $('#fecha_formula').val(),
+            id_estado: $('#id_estado').val(),
+            detalle: detalle
+        };
+     
+      
+
+        try {
+            const response = await fetch(data_server.guardar_formula, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+            });
+
+            const data = await response.json();
+
+            Swal.fire(data.success ? 'Éxito' : 'Error', data.message, data.success ? 'success' : 'error');
+            if (data.success) limpiarFormulario();
+
+        } catch (error) {
+            Swal.fire('Error', 'Error al conectar con el servidor', 'error');
+            console.error(error);
+        }
+    });
+
+    // --- CANCELAR FORMULA ---
+    $('#btnCancelar').on('click', limpiarFormulario);
+
+    // --- ANULAR FORMULA ---
+    $('#btnAnular').on('click', function() {
+        const id = $('#id_formula').val();
+        if (!id) {
+            Swal.fire('Error', 'No hay fórmula para anular.', 'error');
+            return;
+        }
+
+        Swal.fire({
+            title: '¿Anular fórmula?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, anular'
+        }).then(result => {
+            if (result.isConfirmed) {
+                fetch(data_server.anular_formula, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ id_formula: id })
+                })
+                .then(r => r.json())
+                .then(data => {
+                    Swal.fire(data.success ? 'Anulada' : 'Error', data.message, data.success ? 'success' : 'error');
+                    if (data.success) limpiarFormulario();
+                })
+                .catch(err => {
+                    console.error(err);
+                    Swal.fire('Error', 'No se pudo conectar al servidor', 'error');
+                });
+            }
+        });
+    });
+
+    // evento para obtener y recuperar codigo_item_mp
+// --- EVENTO: Obtener y recuperar datos del item seleccionado (MP / Insumo) ---
+        $('#codigo_item_mp').on('change', function() {
+            const codigo_item = $(this).val();
+
+            if (!codigo_item) {
+                // Limpiar campos si no hay selección
+                $('#tipo_insumo_texto').val('');   // ← tu input text
+                $('#id_unidad_medida').val(null).trigger('change'); // sigue siendo select2
+                $('#id_unidad_medida_pt').val('');
+            
+                return;
+            }
+
+            // Llamada al servidor para obtener info del producto seleccionado
+            fetch(`${data_server.tipo_insumo_por_idpro}/${codigo_item}`)
+                .then(response => {
+                    if (!response.ok) throw new Error('Error en la solicitud');
+                    return response.json();
+                })
+                .then(data => {
+                    if (data.success) {
+                        // Suponiendo que el endpoint devuelve algo como:
+                        // { success: true, tipo_insumo: 'Materia Prima', unidad_medida_id: 2 }
+                        const tipo = data.tipo_insumos[0]; // obtenemos el primer elemento
+                        $('#tipo_insumo_texto').val(tipo.tipo_insumo);
+                        $('#unidad_medida_texto').val(tipo.unidad_medi);
+                        $('#id_unidad_medida_pt').val(tipo.id_unidad_medida);
+
+                    } else {
+                        Swal.fire('Aviso', 'No se encontró información del insumo seleccionado.', 'info');
+                        $('#tipo_insumo_texto').val('');
+                        $('#unidad_medida_texto').val('');
+
+
+                    }
+                })
+                .catch(error => {
+                    console.error('Error al obtener datos del item:', error);
+                    Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
+                });
+        });
+
+    
+
+
+
+
+
+    // --- FUNCIONES AUXILIARES ---
+    function limpiarCamposDetalle() {
+        $('#codigo_item').val(null).trigger('change');
+        $('#id_tipo_insumo').val(null).trigger('change');
+        $('#id_unidad_medida').val(null).trigger('change');
+        $('#cantidad_necesaria').val('');
+        $('#id_unidad_medida_pt').val('');
+    }
+
+    function limpiarFormulario() {
+        $('#formFormula')[0].reset();
+        $('.select2').val(null).trigger('change');
+        tablaBody.empty();
+        $('#id_formula').val('');
+    }
+
+    function cargarTablaFormulas() {
+        $('#tablaFormulas tbody').empty();
+        
+        $.ajax({
+            url: data_server.listar_formulas, // Ajusta tu ruta
+            method: 'GET',
+            success: function(response) {
+                let html = '';
+                response.formulas.forEach(function(formula) {
+                    const estado = formula.activo == 1 ? 
+                        '<span class="badge badge-success">Activo</span>' : 
+                        '<span class="badge badge-secondary">Inactivo</span>';
+
+                    html += `
+                        <tr>
+                            <td>${formula.id_formula}</td>
+                            <td>${formula.nombre_formula}</td>
+                            <td>${formula.producto_final}</td>
+                             <td>${formula.version}</td>
+                             <td>${formula.fecha_formula}</td>
+                            <td>${formula.estado}</td>
+                            <td>
+                                <button type="button" class="btn btn-sm btn-success seleccionar-formula" 
+                                        data-id="${formula.id_formula}" 
+                                        data-nombre="${formula.nombre}">
+                                    <i class="fas fa-check"></i> Seleccionar
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                });
+                $('#tablaFormulas tbody').html(html);
+            },
+            error: function() {
+                $('#tablaFormulas tbody').html('<tr><td colspan="5" class="text-center">Error al cargar las fórmulas</td></tr>');
+            }
+        });
+    }
+
+
+
+    function cargarDetallesFormula(detalles) {
+            // Limpiar tabla actual
+            $('#tablaDetalleFormula tbody').empty();
+            
+            if (detalles && detalles.length > 0) {
+                detalles.forEach(function(detalle) {
+                    const fila = `
+                        <tr>
+                            <td data-codigo="${detalle.codigo_item}">${detalle.codigo_item} - ${detalle.nombre_item}</td>
+                            <td data-tipo="${detalle.tipo}">${detalle.tipo}</td>
+                            <td data-unidad_pt="${detalle.id_unidad_medida_pt}">${detalle.unidad_medida_pt}</td>
+                            <td data-unidad_conversion="${detalle.id_unidad_conversion}">${detalle.unidad_conversion}</td>
+                            <td class="text-right" data-cantidad="${detalle.cantidad}">${detalle.cantidad}</td>
+                            <td class="text-center">
+                                <button type="button" class="btn btn-danger btn-sm btnEliminar">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            </td>
+                        </tr>
+                    `;
+                    $('#tablaDetalleFormula tbody').append(fila);
+                });
+            }
+        }
+
+    // Seleccionar fórmula
+    $(document).on('click', '.seleccionar-formula', function() {
+
+                const id = $(this).data('id');
+                const nombre = $(this).data('nombre');
+        
+ 
+                // reepladar el valor 0
+
+                // Recuperar todos los datos de la fórmula con AJAX
+                $.ajax({
+                    url: data_server.obtener_formula + '/' + id, // Cambio aquí: concatenar el ID a la URL
+                    method: 'GET',
+                    success: function(response) {
+                        if (response.success) {
+                            const formula = response.programa;
+                            
+                            // Llenar todos los campos del formulario
+                            $('#nombre_formula').val(formula.nombre_formula);
+                            $('#id_formula').val(formula.id_formula);
+                            $('#producto_final').val(formula.id_producto_final);
+                            $('#id_version').val(formula.id_version);
+                            $('#fecha_formula').val(formula.fecha_formula);
+                            $('#id_estado').val(formula.id_estado);
+                            $('#estado_texto').val(formula.estado);
+                            $('#establecimiento_id').val(formula.establecimiento_id);
+                            
+                            // Cerrar modal
+                            $('#modalBuscarFormula').modal('hide');
+                            
+                            // Cargar detalles de la fórmula en la tabla
+                            cargarDetallesFormula(response.detalle);
+                        
+                            
+                        } 
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.close();
+                        Swal.fire('Error', 'Error al obtener los datos de la fórmula: ' + error, 'error');
+                    }
+                });
+   
+
+        
+        $('#nombre_formula').val(nombre);
+        $('#id_formula').val(id);
+        $('#modalBuscarFormula').modal('hide');
+    });
+
+
+
+    //obtener para cargar la formula productiva 
+    $('#modalBuscarFormula').on('show.bs.modal', function() {
+    cargarTablaFormulas();
+    });
+
+
+
+}); // <-- faltaba este cierre
+</script>
+{% endblock %}

@@ -226,7 +226,83 @@ class ItemDao:
            finally:
             cur.close()
             con.close()
-        
+
+    # getItemsMateriaPrimaPt
+    # trae solo los items para materia prima e insumos
+    def getItemsMateriaPrimaPt(self):
+        sqlItems = '''
+              SELECT
+                    i.codigo_item,
+                    i.descripcion,
+                    i.costo,
+                    i.codigo_de_barra  as codigo_de_barras,
+                    i.stock_minimo,
+                    i.stock_maximo,
+                    i.fecha_vecimiento,
+                    i.id_tipo_insumo,
+                    ti.descripcion as tipo_insumo,
+                    i.id_unidad_medida,
+                    um.descripcion as unidad_medida,
+                    i.id_impuesto,
+                    im.descripcion as impuesto,
+                    im.porcentaje,
+                    i.id_categoria,
+                    ca.descripcion as categoria,
+                    i.id_marca,
+                    ma.descripcion  as marca,
+                    i.id_estado,
+                    es.descripcion as estado ,
+                    i.observaciones,
+                    i.fecha_alta
+                FROM
+                    items i
+                LEFT JOIN tipo_insumo ti ON ti.id = i.id_tipo_insumo
+                LEFT JOIN unidad_medida um ON um.id = i.id_unidad_medida
+                LEFT JOIN impuestos  im ON im.id = i.id_impuesto
+                LEFT JOIN categorias  ca ON ca.id = i.id_categoria
+                LEFT JOIN marcas ma ON ma.id = i.id_marca
+                LEFT JOIN estados es ON es.id = i.id_estado
+                where ti.id <> 9 
+                '''
+        #obtener conexion 
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        dicc_items = []
+        try:
+            cur.execute(sqlItems)
+            row = cur.fetchall()
+            if row:
+                for item in row:
+                    dicc_items.append({
+                        'codigo_item': item[0],
+                        'descripcion': item[1],
+                        'costo': item,
+                        'codigo_de_barras': item[3],
+                        'stock_minimo': item[4],
+                        'stock_maximo': item[5],
+                        'fecha_vecimiento': item[6],
+                        'tipo_insumo': item[7],
+                        'unidad_medida': item[8],
+                        'impuesto_descripcion': item[9],
+                        'impuesto_porcentaje': item[10],
+                        'categoria': item[11],
+                        'marca': item[12],
+                        'estado': item[13],
+                        'observaciones': item[14],
+                        'fecha_alta': item[15]
+                    })
+                return dicc_items
+        except Exception as e:
+                print(f"Error al obtener los items: {e}")
+                return dicc_items
+        finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
+
+    
 
     # trae solo los items para producir 
     def getItemsPtProduccion(self):

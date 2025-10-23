@@ -47,6 +47,7 @@ from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
 from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
 #movimiento programa produccion 
 from app.rutas.produccion.programa_produccion.programa_produccion_rutas import programa_rutas
+from app.rutas.produccion.formula_productiva.formula_productiva_rutas import formula_productiva_rutas
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
@@ -98,6 +99,8 @@ app.register_blueprint(compra_nc_rutas, url_prefix=f'{modulo_compras}')
 
 #movimiento de produccion
 app.register_blueprint(programa_rutas, url_prefix=f'{modulo_produccion}')
+app.register_blueprint(formula_productiva_rutas, url_prefix=f'{modulo_produccion}')
+
 
 @app.before_request
 def verificar_login_global():
