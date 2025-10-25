@@ -229,12 +229,15 @@ def agregar_item():
         imp_id            = form.get('sel_id_impuesto')
         estado_id         = form.get('sel_id_estado')
         sel_observaciones = form.get('sel_observaciones', '')
-        sel_stock_minimo  = form.get('sel_stock_minimo', 0)
-        sel_stock_maximo  = form.get('sel_stock_maximo', 0)
+        sel_stock_minimo  = int(form.get('sel_stock_minimo', 0))
+        sel_stock_maximo  = int(form.get('sel_stock_maximo', 0))
         costo             = 0
         fecha_vecimiento  = form.get('sel_fecha_vecimiento', None)
 
-        if sel_stock_minimo <= sel_stock_maximo:
+      
+
+
+        if sel_stock_minimo >= sel_stock_maximo:
             flash('El stock mínimo debe ser menor que el stock máximo.', 'danger')
             return render_template(
                 'alta-items.html',

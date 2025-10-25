@@ -20,8 +20,8 @@
 
                             <!-- DATOS PRINCIPALES -->
                             <div class="form-row mb-3">
-                                <input type="text" id="id_formula" name="id_formula">
-                                <input type="text" id="establecimiento_id" value="{{ establecimientos.0.id_establecimiento }}">
+                                <input type="hidden" id="id_formula" name="id_formula">
+                                <input type="hidden" id="establecimiento_id" value="{{ establecimientos.0.id_establecimiento }}">
 
                                 <div class="form-group col-12 col-sm-6 col-md-3">
                                     <label>Establecimiento</label>
@@ -110,7 +110,7 @@
                                         <label for="unidad_medida_texto">Unidad Medida</label>
 
                                         <input id="unidad_medida_texto" name="unidad_medida_texto" type="text" class="form-control text-right" readonly>
-                                       <input type="text" id="id_unidad_medida_pt" name="id_unidad_medida_pt">
+                                       <input type="hidden" id="id_unidad_medida_pt" name="id_unidad_medida_pt">
 
                                     </div>
 

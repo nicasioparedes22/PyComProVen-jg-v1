@@ -662,7 +662,7 @@ class FacturaCompraDAO:
             FROM compra_fac cf
             INNER JOIN estados e ON cf.estado_id = e.id
             INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.compra_fac_id
+            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
             WHERE cf.id = %s
         '''
         
@@ -702,6 +702,25 @@ class FacturaCompraDAO:
                     'mensaje': f'Normativa SET: Factura con pagos realizados (₲{monto_pagado:,.0f}) requiere Nota de Crédito',
                     'normativa_set': True,
                     'monto_pagado': monto_pagado,
+                    'requiere_nota_credito': True
+                }
+            # verificar si tiene nota de credito
+            query_nc = """
+                SELECT COUNT(*) 
+                FROM compra_nota_credito nc
+                INNER JOIN estados es ON nc.estado_id = es.id
+                WHERE nc.id_factura_compra_original = %s
+                AND es.id != 14;
+            """
+            cur.execute(query_nc, (factura_id,))
+            tiene_nc = cur.fetchone()[0]
+
+            if tiene_nc > 0:
+                return {
+                    'puede_anular': False,
+                    'tipo_proceso': 'CON_NOTA_CREDITO',
+                    'mensaje': 'No se puede anular esta factura porque tiene una Nota de Crédito asociada activa.',
+                    'normativa_set': True,
                     'requiere_nota_credito': True
                 }
             
