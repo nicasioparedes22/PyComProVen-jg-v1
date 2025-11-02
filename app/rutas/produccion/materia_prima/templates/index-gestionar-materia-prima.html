@@ -1,0 +1,1320 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }} 
+{% endblock page_title %}
+
+<style>
+/* === TABLAS SCROLLABLES === */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+.table th, .table td {
+  white-space: nowrap;
+}
+
+/* === SELECT2 ajuste === */
+.select2-container {
+  width: 100% !important;
+}
+.select2-selection {
+  min-height: 38px;
+  line-height: 36px;
+}
+
+/* === MODALES responsive === */
+@media (max-width: 768px) {
+  .modal-dialog {
+    max-width: 95%;
+    margin: 10px auto;
+  }
+  .modal-xl {
+    max-width: 95%;
+  }
+}
+
+/* === BOTONES adaptables === */
+@media (max-width: 576px) {
+  .btn {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+}
+
+/* === TABLAS DEL DETALLE === */
+#detalleProductosTable tbody {
+  display: block;
+  max-height: 350px;
+  overflow-y: auto;
+}
+#detalleProductosTable thead {
+  display: block;
+}
+</style>
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12">
+        <div class="card card-primary">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <h3 class="card-title mb-2 mb-md-0">
+              <i class="fas fa-file-alt"></i> Gestión de Pedidos - Materia Prima
+            </h3>
+            <span class="badge badge-info">Pedidos</span>
+          </div>
+
+          <form id="formPedidoMP" onsubmit="return false;">
+            <div class="card-body">
+
+              <div id="flash-messages-pedido">
+                {% include 'includes/flash_messages.html' %}
+              </div>
+
+              <!-- === PARÁMETROS DEL DOCUMENTO === -->
+              <h6 class="agrupador text-primary"><i class="fas fa-file-invoice"></i> Parámetros del Documento</h6>
+              <div class="form-row">
+                <div class="form-group col-12 col-sm-6 col-md-3">
+                  <label for="establecimiento">Establecimiento <span class="text-danger">*</span></label>
+                  <input type="hidden" id="establecimiento_id" value="{{ establecimientos[0]['id_establecimiento'] }}">
+                  <input type="text" class="form-control" id="establecimiento_nombre"
+                         value="{{ establecimientos[0]['nombre_establecimiento'] }} {{ establecimientos[0]['razon_social'] }}" readonly>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-3">
+                  <label for="tipo_documento">Tipo Documento <span class="text-danger">*</span></label>
+                  <input type="hidden" id="tipo_doc_id" value="{{ tipos_documento[0]['id_tipo_documento'] }}">
+                  <input type="text" class="form-control" id="tipo_documento"
+                         value="{{ tipos_documento[0]['tipo_doc_id'] }} {{ tipos_documento[0]['tipo_documen'] }}" readonly>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-2">
+                  <label for="fecha_pedido">Fecha Pedido <span class="text-danger">*</span></label>
+                  <input type="date" class="form-control" id="fecha_pedido" name="fecha_pedido" required>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-4">
+                  <input type="hidden" id="id_pedido" name="id_pedido" value="0">
+                  <label for="nro_pedido">Nro. Pedido</label>
+                  <div class="input-group">
+                    <input type="text" class="form-control" id="nro_pedido" readonly placeholder="Se generará automáticamente">
+                    <div class="input-group-append">
+                      <button class="btn btn-outline-secondary" type="button"
+                              data-toggle="modal" data-target="#modalBuscarPedido" title="Buscar pedido">
+                        <i class="fas fa-search"></i>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- === PARÁMETROS DEL PEDIDO === -->
+              <h6 class="agrupador text-primary"><i class="fas fa-cog"></i> Parámetros del Pedido</h6>
+              <div class="form-row">
+                <div class="form-group col-12 col-sm-6 col-md-4">
+                  <label for="deposito_destino">Depósito Destino <span class="text-danger">*</span></label>
+                  <select class="form-control form-control-sm select2" id="deposito_destino" name="deposito_destino" required>
+                    <option value="">Seleccione depósito destino...</option>
+                    {% for deposito in depositos %}
+                      <option value="{{ deposito.id }}">{{ deposito.nombre }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-2">
+                  <label for="estado">Estado <span class="text-danger">*</span></label>
+                  <select class="form-control form-control-sm select2" id="estado" name="estado" required>
+                    <option value="">Seleccione estado...</option>
+                    {% for estado in estados %}
+                      <option value="{{ estado.id }}" {% if estado.descripcion == 'Pendiente' %}selected{% endif %}>
+                        {{ estado.descripcion }}
+                      </option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-4">
+                  <label for="programa_produccion">#Programa Producción <span class="text-danger">*</span></label>
+                  <select class="form-control form-control-sm select2" id="programa_produccion" name="programa_produccion" required>
+                    <option value="">Seleccione programa...</option>
+                    {% for programa in programas_produccion %}
+                      <option value="{{ programa.id }}">{{ programa.nombre_produccion }} - {{ programa.periodo_producir }}</option>
+                    {% endfor %}
+                  </select>
+                </div>
+
+              </div>
+
+              <div class="form-row">
+                <div class="form-group col-12 col-sm-6 col-md-3">
+                  <label for="cmb_pt_seleccionado">#Nombre Pt Producir <span class="text-danger">*</span></label>
+                  <select class="form-control form-control-sm select2" id="cmb_pt_seleccionado" name="cmb_pt_seleccionado" required>
+                    <option value="">Seleccionar Producto</option>
+                  </select>
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-3">
+                  <label for="cantidad_a_producir">Cantidad a Producir</label>
+                  <input type="hidden" id="detalle_calcular" class="form-control mb-2">
+                  <input type="text" class="form-control" id="cantidad_a_producir"
+                         name="cantidad_a_producir" placeholder="0" step="0.01" min="0">
+                </div>
+
+                <div class="form-group col-12 col-sm-6 col-md-3">
+                  <label for="version_formula">#Formula <span class="text-danger">*</span></label>
+                  <select class="form-control form-control-sm select2" id="version_formula" name="version_formula" required>
+                    <option value="">Seleccionar Formula </option>
+                  </select>
+                </div>
+                
+                <div class="form-group col-12 col-sm-6 col-md-2 d-flex align-items-end">
+                  <button type="button" class="btn btn-success btn-block" id="btnAgregarProducto">
+                    <i class="fas fa-plus"></i> Agregar
+                  </button>
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- === PRODUCTOS A PRODUCIR === -->
+              <h6 class="agrupador text-primary"><i class="fas fa-box"></i> Producto a Producir</h6>
+              <div class="table-responsive mb-3">
+                <table class="table table-bordered table-hover table-sm" id="tablaProductosProducir">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>Programa Nombre</th>
+                      <th>Producto a Producir</th>
+                      <th>Nombre Fórmula</th>
+                      <th>Cantidad a Producir</th>
+                      <th>Acción</th>
+                    </tr>
+                  </thead>
+                  <tbody id="bodyTablaProductos">
+                    <tr>
+                      <td colspan="6" class="text-center text-muted">
+                        <i class="fas fa-inbox"></i> No hay productos agregados
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <div class="row mb-3">
+                <div class="col-12 text-right">
+                  <button type="button" class="btn btn-warning btn-sm" id="btnExportar">
+                    <i class="fas fa-file-excel"></i> Exportar
+                  </button>
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- === DETALLE === -->
+              <h6 class="agrupador text-primary"><i class="fas fa-list"></i> Detalle necesidad a solicitar</h6>
+              <div class="table-responsive">
+                <table class="table table-bordered table-hover table-sm" id="detalleProductosTable">
+                  <thead class="thead-light">
+                    <tr>
+             
+                      <th>Producto a Producir</th>
+                      <th>#Ítem/ID</th>
+                      <th>Descripción Insumo / MP</th>
+                      <th>Unid. Insumo</th>
+                      <th>Cant total Equiv</th>
+                      <th>Unid. Conversión</th>
+                      <th>Cantidad a Solicitar</th>
+   
+                    </tr>
+                  </thead>
+                  <tbody id="bodyDetalleProductos">
+                    <tr>
+                      <td colspan="6" class="text-center text-muted">
+                        <i class="fas fa-inbox"></i> No hay detalles cargados
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+            </div>
+
+            <!-- === FOOTER === -->
+            <div class="card-footer">
+              <div class="row">
+                <div class="col-12 col-md-6 mb-2 mb-md-0">
+                  <button type="button" class="btn btn-secondary btn-block" id="btnLimpiarPedido">
+                    <i class="fas fa-broom"></i> Limpiar
+                  </button>
+                  
+                </div>
+                
+                <div class="col-12 col-md-6 text-right">
+                    <button type="button" class="btn btn-primary" id="btnGenerarPDF">
+                    <i class="fas fa-file-pdf"></i> Generar PDF
+                  </button>
+                  <button type="button" class="btn btn-success" id="btnGuardarPedido">
+                    <i class="fas fa-save"></i> Guardar
+                  </button>
+                  <button type="button" class="btn btn-danger" id="btnSalir">
+                    <i class="fas fa-times"></i> Salir
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- === MODAL BUSCAR PEDIDO === -->
+<div class="modal fade" id="modalBuscarPedido" tabindex="-1" role="dialog" aria-labelledby="modalBuscarPedidoLabel" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-dialog-centered" role="document">
+    <div class="modal-content shadow border-0">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title" id="modalBuscarPedidoLabel">
+          <i class="fas fa-search"></i> Buscar Pedido / Programa de Producción
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+          <span aria-hidden="true">&times;</span>
+        </button>
+      </div>
+
+      <div class="modal-body bg-light">
+        <div class="mb-3">
+          <div class="input-group">
+            <input type="text" id="buscadorPedidos" class="form-control form-control-lg"
+                   placeholder="Buscar por número, estado o destino...">
+            <div class="input-group-append">
+              <button class="btn btn-primary" type="button"><i class="fas fa-search"></i></button>
+            </div>
+          </div>
+        </div>
+
+        <div class="table-responsive">
+          <table id="tablaPedidos" class="table table-bordered table-striped w-100">
+            <thead>
+              <tr>
+                <th>N° Pedido</th>
+                <th>Fecha</th>
+                <th>Tipo Documento</th>
+                <th>Estado</th>
+                <th>Destino</th>
+                <th>Programa Producción</th>
+                <th class="text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="modal-footer bg-white">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fas fa-times"></i> Cerrar
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+$(document).ready(function() {
+    // URLs del sistema
+    const URLS = {
+        obtenerVersionesFormula: "{{ url_for('materia_prima_rutas.obtener_versiones_formula') }}",
+        obtenerDetalleFormula: "{{ url_for('materia_prima_rutas.obtener_detalle_formula') }}",
+        guardarPedidoMP: "{{ url_for('materia_prima_rutas.guardar_pedido_mp') }}",
+        listarPedidosAjax: "{{ url_for('materia_prima_rutas.listar_pedidos_ajax') }}",
+        obtenerPedidoDetalle: "{{ url_for('materia_prima_rutas.obtener_pedido_detalle') }}",
+        anularPedidoMP: "{{ url_for('materia_prima_rutas.anular_pedido_mp') }}",
+        aprobarPedidoMP: "{{ url_for('materia_prima_rutas.aprobar_pedido_mp') }}",
+        getDepositos: "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
+        getObetenerCodigoPorPrograma: "{{ url_for('materia_prima_rutas.obtener_pt_programa_produccion') }}",
+        getGenerarPDF: "{{ url_for('materia_prima_rutas.generar_pdf_pedido_mp') }}" // 👈 agregado
+    };
+
+    // Variables globales
+    let productosProducir = [];
+    let detalleNecesidades = [];
+    let tablaPedidos;
+
+    // Inicializar Select2
+    $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+    });
+
+    // Establecer fecha actual
+    $('#fecha_pedido').val(new Date().toISOString().split('T')[0]);
+
+    // Inicializar DataTable para el modal de búsqueda
+        tablaPedidos = $('#tablaPedidos').DataTable({
+            responsive: true,
+            processing: true,
+            serverSide: false,
+            ajax: {
+                url: URLS.listarPedidosAjax,
+                type: 'GET',
+                dataSrc: 'data'
+            },
+            columns: [
+                { data: 'nro_pedido' },
+                { data: 'fecha_pedido' },
+                { data: 'tipo_documento' },
+                { data: 'estado' },
+                { data: 'destino_produccion' },
+                { data: 'programa_descripcion' },
+                {
+                data: null,
+                orderable: false,
+                searchable: false,
+                className: 'text-center',
+                render: function(data, type, row) {
+                    return `
+                    <button type="button" class="btn btn-sm btn-success btn-seleccionar-pedido"
+                            data-id="${row.id}" title="Seleccionar">
+                        <i class="fas fa-check"></i>
+                    </button>`;
+                }
+                }
+            ],
+            language: {
+                url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
+            },
+            pageLength: 8,
+            dom: 't<"d-flex justify-content-between align-items-center p-2"ip>', // 🔹 sin los controles viejos
+            });
+
+            // 🔍 Buscador personalizado
+            $('#buscadorPedidos').on('keyup', function() {
+            tablaPedidos.search(this.value).draw();
+            });
+
+
+    // Evento para cargar versiones cuando cambia la fórmula seleccionada y traer la cantidad a producir
+    $('#cmb_pt_seleccionado').on('change', function() {
+        const pt_selecionado = $(this).val();
+        $('#version_formula').empty().append('<option value="">Seleccionar Versión Fórmula</option>');
+        const id_programa = $('#programa_produccion').val();
+
+        if (pt_selecionado && id_programa) {
+
+            cargarVersionesFormula(pt_selecionado, id_programa);
+        }
+    });
+
+    // Función para cargar versiones de fórmula 
+    function cargarVersionesFormula(pt_selecionado, id_programa) {
+        $.ajax({
+            url: URLS.obtenerVersionesFormula,
+            method: 'GET',
+            data: { 
+                programa_id: id_programa,
+                seleccionado_pt: pt_selecionado 
+            },
+            success: function(response) {
+                 if (response.success) {
+                        const versiones = response.versiones;
+                        const detalles = response.detalle_cantidad;
+
+                        // 🔹 Llenar el combo de versiones
+                        const selectVersion = $('#version_formula');
+                        selectVersion.empty(); // limpiar
+
+                        if (versiones.length > 0) {
+                            selectVersion.append('<option value="">Seleccione versión</option>');
+                            versiones.forEach(v => {
+                                selectVersion.append(`
+                                    <option value="${v.id_formula}">${v.version_for}</option>
+                                `);
+                            });
+                        } else {
+                            selectVersion.append('<option value="">Sin versiones disponibles</option>');
+                        }
+
+                        // 🔹 Mostrar la cantidad (si hay detalle)
+                        if (detalles.length > 0) {
+                             const cantidad = detalles[0].cantidad || 0;
+                            $('#cantidad_a_producir').val(formatoMiles(cantidad));
+
+                            const texto = `id_detalle: ${detalles[0].id_detalle}, id_programa: ${detalles[0].id_programa}`;
+                            $('#detalle_calcular').val(texto);
+                        } else {
+                            $('#cantidad_a_producir').val('');
+                        }
+
+                    } else {
+                        Swal.fire('Advertencia', response.message || 'No se pudieron obtener los datos', 'warning');
+                    }
+            },
+            error: function(xhr, status, error) {
+                console.error('Error al cargar versiones:', error);
+                Swal.fire('Error', 'No se pudieron cargar las versiones de la fórmula', 'error');
+            }
+        });
+    }
+
+    // Botón Agregar Producto
+    $('#btnAgregarProducto').on('click', function() {
+      
+        const programaProduccionId = $('#programa_produccion').val();
+        const programaProduccion = $('#programa_produccion option:selected').text();
+        const depositoDestinoId = $('#deposito_destino').val();
+        const depositoDestino = $('#deposito_destino option:selected').text();
+        const codigo_producto_sel = $('#cmb_pt_seleccionado').val();
+        const producto_descripcion = $('#cmb_pt_seleccionado option:selected').text();
+        const formula_id = $('#version_formula').val();
+        const versionFormula = $('#version_formula option:selected').text();
+         const cantidad_pro = parseInt($('#cantidad_a_producir').val().replace(/\./g, ''), 10) || 0;
+
+
+        // Validaciones
+        if (!programaProduccionId) {
+            Swal.fire('Advertencia', 'Debe seleccionar un programa de producción', 'warning');
+            return;
+        }
+
+        if (!codigo_producto_sel) {
+            Swal.fire('Advertencia', 'Debe seleccionar una fórmula', 'warning');
+            return;
+        }
+
+        if (!formula_id) {
+            Swal.fire('Advertencia', 'Debe seleccionar una versión de fórmula', 'warning');
+            return;
+        }
+
+        if (!cantidad_pro || parseFloat(cantidad_pro) <= 0) {
+            Swal.fire('Advertencia', 'La cantidad a producir debe ser mayor a 0', 'warning');
+            return;
+        }
+
+        // Agregar producto al array
+        const producto = {
+            id: Date.now(),
+            programaProduccionId: programaProduccionId,
+            programaProduccion: programaProduccion,
+            deposito_id: depositoDestinoId,
+            deposito_descripcion: depositoDestino,
+            codigo_producto_sel: codigo_producto_sel,
+            producto_descripcion: producto_descripcion,
+            formula_id: formula_id,
+            versionFormula: versionFormula,
+            cantidadProducir: cantidad_pro
+        };
+        //actualizar esta parte del envie de los campos al array
+        productosProducir.push(producto);
+        actualizarTablaProductos();
+    
+
+        cargarDetalleNecesidades( formula_id, cantidad_pro, producto.id, producto_descripcion);
+        limpiarCamposProducto();
+    });
+
+    // Actualizar tabla de productos a producir
+    function actualizarTablaProductos() {
+        const tbody = $('#bodyTablaProductos');
+        tbody.empty();
+  
+
+        if (productosProducir.length === 0) {
+            tbody.append(`
+                <tr>
+                    <td colspan="6" class="text-center text-muted">
+                        <i class="fas fa-inbox"></i> No hay productos agregados
+                    </td>
+                </tr>
+            `);
+        } else {
+            productosProducir.forEach(function(producto) {
+                const fila = `
+                    <tr data-id="${producto.id}">
+                        <td>${producto.programaProduccion}</td>
+                        <td>${producto.producto_descripcion}</td>
+                        <td>${producto.versionFormula}</td>
+                        <td class="text-right">${formatoMiles(producto.cantidadProducir)}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-danger btn-sm btn-eliminar-producto" 
+                                data-id="${producto.id}" title="Eliminar">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                tbody.append(fila);
+            });
+        }
+    }
+
+    // Eliminar producto
+    $(document).on('click', '.btn-eliminar-producto', function() {
+        const id = $(this).data('id');
+        
+        Swal.fire({
+            title: '¿Está seguro?',
+            text: "¿Desea eliminar este producto?",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, eliminar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                productosProducir = productosProducir.filter(p => p.id !== id);
+                detalleNecesidades = detalleNecesidades.filter(d => d.productoId !== id);
+                actualizarTablaProductos();
+                actualizarTablaDetalle();
+                Swal.fire('Eliminado', 'El producto ha sido eliminado', 'success');
+            }
+        });
+    });
+
+    // Cargar detalle de necesidades
+    function cargarDetalleNecesidades(formula_id, cantidad, productoId, productoNombre) {
+    $.ajax({
+        url: URLS.obtenerDetalleFormula,
+        method: 'GET',
+        data: {
+            formula_id: formula_id,
+            cantidad: cantidad
+        },
+        success: function(response) {
+            
+            // ✅ CAMBIO: Tu backend retorna "detalles" no "data"
+            if (response.success && response.detalles) {
+                const detalles = response.detalles;
+                
+                console.log(detalles)
+                // Agregar cada insumo al array detalleNecesidades
+                detalles.forEach(detalle => {
+                    const insumo = {
+                        productoId: productoId,
+                        productoProducir: productoNombre,                         // ✅ Para mostrar en tabla
+                        id_detalle: detalle.id_detalle,
+                        itemId: detalle.item_id,
+                        itemDescripcion: detalle.item_descripcion,
+                        unidadMedida: detalle.unidad_medida,                      // ✅ Cambio de nombre
+                        unidad_medida_id: detalle.unidad_medida_conversion_id,    // ✅ ID para guardar
+                        unidadMedidaConversion: detalle.unidad_medida_conversion, // ✅ Para mostrar
+                        cantidadCalculada: parseFloat(detalle.cantidad_calculada),
+                        cantidadEquivalente: parseFloat(detalle.cantidad_equivalente), // ✅ Nuevo campo
+                        totalEquivalente: parseFloat(detalle.total_equivalente)        // ✅ Nuevo campo total equivalente
+                    };
+                    
+                    detalleNecesidades.push(insumo);
+                });
+                
+                // Actualizar tabla de detalle
+                actualizarTablaDetalle();
+                
+                console.log('✅ Total insumos en array:', detalleNecesidades.length);
+                
+            } else {
+                Swal.fire('Error', response.message || 'No se pudo obtener el detalle de la fórmula', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Error al obtener detalle:', error);
+            console.error('Response:', xhr.responseText);
+            Swal.fire('Error', 'Ocurrió un error al obtener el detalle de la fórmula', 'error');
+        }
+    });
+}
+
+    // Actualizar tabla de detalle
+  
+function actualizarTablaDetalle() {
+    const tbody = $('#bodyDetalleProductos');
+    tbody.empty();
+
+    if (detalleNecesidades.length === 0) {
+        tbody.append(`
+            <tr>
+                <td colspan="6" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i> No hay detalles cargados
+                </td>
+            </tr>
+        `);
+        return;
+    }
+
+    detalleNecesidades.forEach(function(detalle) {
+        let cantidadFormateada;
+        
+        // Si es "unid", mostrar sin decimales
+        if (detalle.unidadMedida && detalle.unidadMedida.toLowerCase() === 'unid') {
+            cantidadFormateada = parseInt(detalle.cantidadCalculada);
+        } else {
+            // Para otras unidades, mostrar con decimales
+            cantidadFormateada = parseFloat(detalle.cantidadCalculada).toFixed(8);
+        }
+        
+        const fila = `
+            <tr>
+                <td>${detalle.productoProducir || 'N/A'}</td>
+                <td>${detalle.itemId}</td>
+                <td>${detalle.itemDescripcion}</td>
+                <td class="text-center">${detalle.unidadMedida || '-'}</td>
+                <td class="text-center">${formatoNumeroLatino(detalle.totalEquivalente, 2)}</td>
+                <td class="text-center">${detalle.unidadMedidaConversion || '-'}</td>
+                <td class="text-right">${formatoNumeroLatino(cantidadFormateada,4)}</td>
+            </tr>
+        `;
+        tbody.append(fila);
+    });
+}
+
+
+
+    // Limpiar campos de producto
+    function limpiarCamposProducto() {
+        $('#cmb_pt_seleccionado').val('').trigger('change');
+        $('#version_formula').val('').trigger('change');
+        $('#cantidad_a_producir').val('');
+    }
+
+    // Botón Exportar
+    $('#btnExportar').on('click', function() {
+        if (productosProducir.length === 0) {
+            Swal.fire('Advertencia', 'No hay productos para exportar', 'warning');
+            return;
+        }
+        // Implementar exportación
+        console.log('Exportar datos');
+    });
+
+    $('#btnGuardarPedido').on('click', function() {
+    const pedidoId = $('#id_pedido').val();
+
+    // 🔹 Si existe un ID de pedido, cambia el comportamiento a ANULAR
+    if (pedidoId && pedidoId !== '0') {
+        Swal.fire({
+            title: '¿Desea anular este pedido?',
+            input: 'text',
+            inputLabel: 'Motivo de anulación',
+            inputPlaceholder: 'Ingrese el motivo...',
+            showCancelButton: true,
+            confirmButtonColor: '#d33',
+            cancelButtonColor: '#6c757d',
+            confirmButtonText: 'Sí, anular',
+            cancelButtonText: 'Cancelar',
+            preConfirm: (motivo) => {
+                if (!motivo) {
+                    Swal.showValidationMessage('Debe ingresar un motivo');
+                }
+                return motivo;
+            }
+        }).then((result) => {
+            if (result.isConfirmed) {
+                const motivo = result.value;
+
+                $.ajax({
+                    url: URLS.anularPedidoMP,
+                    method: 'POST',
+                    data: JSON.stringify({ id_pedido: pedidoId, motivo: motivo }),
+                    contentType: 'application/json',
+                    beforeSend: function() {
+                        Swal.fire({
+                            title: 'Anulando...',
+                            text: 'Por favor espere',
+                            allowOutsideClick: false,
+                            didOpen: () => Swal.showLoading()
+                        });
+                    },
+                    success: function(response) {
+                        Swal.close();
+                        if (response.success) {
+                            Swal.fire('Éxito', response.message, 'success').then(() => {
+                                reiniciarFormularioPedido();
+                                restaurarBotonGuardar();
+                            });
+                        } else {
+                            Swal.fire('Error', response.message || 'No se pudo anular el pedido', 'error');
+                        }
+                    },
+                    error: function(xhr, status, error) {
+                        Swal.close();
+                        console.error('Error al anular:', error);
+                        Swal.fire('Error', 'Ocurrió un error al anular el pedido', 'error');
+                    }
+                });
+            }
+        });
+        return; // ✅ no sigue al guardado
+    }
+
+    // 🔹 MODO GUARDAR (pedido nuevo)
+    const establecimientoId = $('#establecimiento_id').val();
+    const tipoDocumentoId = $('#tipo_doc_id').val();
+    const fechaPedido = $('#fecha_pedido').val();
+    const depositoDestinoId = $('#deposito_destino').val();
+    const estadoId = $('#estado').val();
+    const programaProduccionId = $('#programa_produccion').val();
+
+    // Validaciones básicas
+    if (!establecimientoId || !tipoDocumentoId || !fechaPedido || !depositoDestinoId || !estadoId || !programaProduccionId) {
+        Swal.fire('Advertencia', 'Por favor complete todos los campos obligatorios', 'warning');
+        return;
+    }
+
+    if (productosProducir.length === 0) {
+        Swal.fire('Advertencia', 'Debe agregar al menos un producto a producir', 'warning');
+        return;
+    }
+
+    if (detalleNecesidades.length === 0) {
+        Swal.fire('Advertencia', 'No hay insumos calculados para transferir', 'warning');
+        return;
+    }
+
+    // 🔹 Normalizar valores numéricos antes de crear el objeto datos
+    detalleNecesidades = detalleNecesidades.map(detalle => {
+        const limpiarNumero = (valor) => {
+            if (typeof valor === 'string') {
+                // Quita puntos de miles y cambia coma por punto decimal
+                return parseFloat(valor.replace(/\./g, '').replace(',', '.')) || 0;
+            }
+            return parseFloat(valor) || 0;
+        };
+
+        return {
+            ...detalle,
+            cantidadCalculada: limpiarNumero(detalle.cantidadCalculada),
+            totalEquivalente: limpiarNumero(detalle.totalEquivalente)
+        };
+    });
+
+    productosProducir = productosProducir.map(prod => {
+        const limpiarNumero = (valor) => {
+            if (typeof valor === 'string') {
+                return parseFloat(valor.replace(/\./g, '').replace(',', '.')) || 0;
+            }
+            return parseFloat(valor) || 0;
+        };
+        return { ...prod, cantidadProducir: limpiarNumero(prod.cantidadProducir) };
+    });
+
+    // 🔹 Crear el objeto datos
+    const datos = {
+        id_pedido: $('#id_pedido').val() || '0',
+        establecimiento_id: parseInt(establecimientoId),
+        tipo_documento: parseInt(tipoDocumentoId),
+        fecha_pedido: fechaPedido,
+        deposito_destino_id: parseInt(depositoDestinoId),
+        estado: parseInt(estadoId),
+        programa_produccion_id: parseInt(programaProduccionId),
+        observaciones: $('#observaciones').val() || '',
+        
+        productos: productosProducir.map(producto => ({
+            id: producto.id,
+            producto_producir_id: parseInt(producto.codigo_producto_sel),
+            formula_id: parseInt(producto.formula_id),
+            cantidadProducir: parseFloat(producto.cantidadProducir)
+        })),
+        
+        detalles: detalleNecesidades.map(detalle => ({
+            productoId: detalle.productoId,
+            id_detalle: detalle.id_detalle,
+            itemId: parseInt(detalle.itemId),
+            itemDescripcion: detalle.itemDescripcion,
+            unidad_medida_conversion_id: parseInt(detalle.unidad_medida_id),
+            unidad_medida_conversion: detalle.unidadMedidaConversion,
+            cantidadCalculada: parseFloat(detalle.cantidadCalculada),
+            totalEquivalente: parseFloat(detalle.totalEquivalente)
+        }))
+    };
+
+    // Validar que no haya NaN o undefined
+    const hayErrores = datos.detalles.some(d => 
+        !d.id_detalle || 
+        isNaN(d.unidad_medida_conversion_id) || 
+        !d.unidad_medida_conversion ||
+        isNaN(d.itemId)
+    );
+
+    if (hayErrores) {
+        Swal.fire('Error', 'Hay datos inválidos. Por favor revise la consola.', 'error');
+        console.log('🔍 Datos con errores:', datos);
+        return;
+    }
+
+    // 🔹 Confirmar guardado
+    Swal.fire({
+        title: '¿Confirmar pedido?',
+        html: `
+            <div style="text-align: left;">
+                <p><strong>Resumen del pedido:</strong></p>
+                <ul>
+                    <li>Programa: ${$('#programa_produccion option:selected').text()}</li>
+                    <li>Depósito destino: ${$('#deposito_destino option:selected').text()}</li>
+                    <li>Productos: <strong>${datos.productos.length}</strong></li>
+                    <li>Insumos: <strong>${datos.detalles.length}</strong></li>
+                </ul>
+            </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: 'Sí, guardar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            guardarPedido(datos);
+        }
+    });
+});
+
+
+// === GUARDAR PEDIDO ===
+function guardarPedido(datos) {
+    $.ajax({
+        url: URLS.guardarPedidoMP,
+        method: 'POST',
+        data: JSON.stringify(datos),
+        contentType: 'application/json',
+        beforeSend: function() {
+            Swal.fire({
+                title: 'Guardando...',
+                text: 'Por favor espere',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        },
+        success: function(response) {
+            Swal.close();
+            if (response.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Éxito',
+                    text: 'Pedido guardado correctamente',
+                    confirmButtonText: 'Aceptar'
+                }).then(() => {
+                    reiniciarFormularioPedido();
+                    if (response.nro_pedido) {
+                        $('#nro_pedido').val(response.nro_pedido);
+                    }
+                });
+            } else {
+                Swal.fire('Error', response.message || 'Error al guardar el pedido', 'error');
+            }
+        },
+        error: function(xhr, status, error) {
+            Swal.close();
+            console.error('Error al guardar:', error);
+            let errorMsg = 'Ocurrió un error al guardar el pedido';
+            if (xhr.responseJSON && xhr.responseJSON.message) {
+                errorMsg = xhr.responseJSON.message;
+            }
+            Swal.fire('Error', errorMsg, 'error');
+        }
+    });
+}
+
+
+    // Botón Limpiar
+    $('#btnLimpiarPedido').on('click', function() {
+        Swal.fire({
+            title: '¿Está seguro?',
+            text: "Se limpiarán todos los campos del formulario",
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonColor: '#3085d6',
+            cancelButtonColor: '#d33',
+            confirmButtonText: 'Sí, limpiar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                reiniciarFormularioPedido();
+            }
+        });
+    });
+
+    // Botón Salir
+    $('#btnSalir').on('click', function() {
+        if (productosProducir.length > 0) {
+            Swal.fire({
+                title: '¿Está seguro?',
+                text: "Hay productos sin guardar. ¿Desea salir de todos modos?",
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#d33',
+                cancelButtonColor: '#6c757d',
+                confirmButtonText: 'Sí, salir',
+                cancelButtonText: 'Cancelar'
+            }).then((result) => {
+                if (result.isConfirmed) {
+          reiniciarFormularioPedido();                
+        }
+            });
+        } else {
+          reiniciarFormularioPedido();
+            }
+    });
+
+    // Seleccionar pedido del modal
+    $(document).on('click', '.btn-seleccionar-pedido', function() {
+        const pedidoId = $(this).data('id');
+        cargarPedido(pedidoId);
+    });
+
+    // Cargar pedido existente
+ function cargarPedido(pedidoId) {
+    $.ajax({
+        url: URLS.obtenerPedidoDetalle,
+        method: 'GET',
+        data: { id: pedidoId },
+        beforeSend: function() {
+            Swal.fire({
+                title: 'Cargando pedido...',
+                text: 'Por favor espere',
+                allowOutsideClick: false,
+                didOpen: () => {
+                    Swal.showLoading();
+                }
+            });
+        },
+        success: function(response) {
+            Swal.close();
+            
+            console.log('📥 Response completo:', response);
+            
+            if (response.success) {
+                const cabecera = response.cabecera;
+                const productos = response.productos;  // ✅ CORRECTO
+                const insumos = response.insumos;      // ✅ NUEVO
+
+                $('#id_pedido').val(cabecera.id);
+                if (cabecera.id && parseInt(cabecera.id) > 0) {
+                      $('#btnGuardarPedido')
+                          .removeClass('btn-success')
+                          .addClass('btn-danger')
+                          .html('<i class="fas fa-ban"></i> Anular Pedido');
+                  }
+                $('#nro_pedido').val(cabecera.nro_pedido);
+                $('#fecha_pedido').val(cabecera.fecha_pedido);
+                $('#deposito_destino').val(cabecera.deposito_destino_id).trigger('change');
+                $('#estado').val(cabecera.estado_id).trigger('change');
+                $('#programa_produccion').val(cabecera.programa_produccion_id).trigger('change');
+                
+                // Si tienes campo observaciones (revisar tu HTML)
+                if ($('#observaciones').length) {
+                    $('#observaciones').val(cabecera.observaciones || '');
+                }
+
+                // ============================================
+                // VERIFICAR ESTADO PARA HABILITAR/DESHABILITAR
+                // ============================================
+                const estadoFinalizado = ['Anulado', 'Completado'].includes(cabecera.estado_desc);
+                
+                if (estadoFinalizado) {
+                    // Deshabilitar edición
+                    $('#fecha_pedido').prop('disabled', true);
+                    $('#deposito_destino').prop('disabled', true);
+                    $('#estado').prop('disabled', true);
+                    $('#programa_produccion').prop('disabled', true);
+                    $('#cmb_pt_seleccionado').prop('disabled', true);
+                    $('#version_formula').prop('disabled', true);
+                    $('#cantidad_a_producir').prop('disabled', true);
+                    $('#btnAgregarProducto').prop('disabled', true);
+                    $('#btnGuardarPedido').prop('disabled', true);
+                    
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'Pedido en modo solo lectura',
+                        text: `Este pedido está en estado "${cabecera.estado_desc}" y no se puede modificar`,
+                        confirmButtonText: 'Entendido'
+                    });
+                } else {
+                    // Habilitar edición
+                    $('#fecha_pedido').prop('disabled', false);
+                    $('#deposito_destino').prop('disabled', false);
+                    $('#estado').prop('disabled', false);
+                    $('#programa_produccion').prop('disabled', false);
+                    $('#cmb_pt_seleccionado').prop('disabled', false);
+                    $('#version_formula').prop('disabled', false);
+                    $('#cantidad_a_producir').prop('disabled', false);
+                    $('#btnAgregarProducto').prop('disabled', false);
+                    $('#btnGuardarPedido').prop('disabled', false);
+                }
+
+                // ============================================
+                // LIMPIAR Y CARGAR PRODUCTOS E INSUMOS
+                // ============================================
+                productosProducir = [];
+                detalleNecesidades = [];
+
+                // ✅ Recorrer productos (no "detalle")
+                if (productos && Array.isArray(productos)) {
+                    productos.forEach(producto => {
+                        console.log('➡️ Procesando producto:', producto);
+                        
+                        // Agregar producto al array
+                        productosProducir.push({
+                            id: producto.id_detalle_producto,
+                            programaProduccionId: producto.programa_produccion_id,
+                            programaProduccion: `Programa ${producto.programa_produccion_id}`,
+                            deposito_id: cabecera.deposito_destino_id,
+                            deposito_descripcion: cabecera.deposito_destino_nombre,
+                            codigo_producto_sel: producto.producto_producir_id,  // ✅ CORRECTO
+                            producto_descripcion: producto.producto_desc,
+                            formula_id: producto.formula_id,                     // ✅ CORRECTO
+                            versionFormula: producto.formula_nombre,
+                            cantidadProducir: producto.cantidad_producir
+                        });
+
+                        // ✅ Agregar insumos del producto
+                        if (producto.insumos && Array.isArray(producto.insumos) && producto.insumos.length > 0) {
+                            console.log(`   ↳ Cargando ${producto.insumos.length} insumos`);
+                            
+                            producto.insumos.forEach(insumo => {
+                                detalleNecesidades.push({
+                                    productoId: producto.id_detalle_producto,
+                                    productoProducir: producto.producto_desc,
+                                    id_detalle: insumo.id_detalle_formula,
+                                    itemId: insumo.item_id,
+                                    itemDescripcion: insumo.item_descripcion,
+                                    unidadMedida: insumo.unidad_base,
+                                    unidad_medida_id: insumo.unidad_conversion_id,
+                                    unidadMedidaConversion: insumo.unidad_conversion,
+                                    cantidadCalculada: insumo.cantidad_solicitar,
+                                    totalEquivalente: insumo.total_equivalente
+                                });
+                            });
+                        } else {
+                            console.warn('⚠️ Producto sin insumos:', producto.producto_desc);
+                        }
+                    });
+                }
+
+                // Actualizar tablas
+                actualizarTablaProductos();
+                actualizarTablaDetalle();
+                
+                // Cerrar modal
+                $('#modalBuscarPedido').modal('hide');
+                
+                console.log('✅ Pedido cargado correctamente');
+                console.log(`   📦 ${productosProducir.length} productos en array`);
+                console.log(`   🔧 ${detalleNecesidades.length} insumos en array`);
+                
+                // Mostrar notificación de éxito
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Pedido cargado',
+                    text: `Pedido #${cabecera.nro_pedido} - ${productos.length} productos`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+            } else {
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: response.message || 'Error al obtener los detalles del pedido'
+                });
+            }
+        },
+        error: function(xhr, status, error) {
+            Swal.close();
+
+            
+            let errorMsg = 'Ocurrió un error al obtener los detalles del pedido';
+            if (xhr.responseJSON && xhr.responseJSON.message) {
+                errorMsg = xhr.responseJSON.message;
+            }
+            
+            Swal.fire({
+                icon: 'error',
+                title: 'Error al cargar pedido',
+                text: errorMsg
+            });
+        }
+    });
+}
+
+
+    // seleccionar programa de produccion debe recuperar el codigo 
+
+    $('#programa_produccion').on('change', function() {
+        const programaProduccionId = $(this).val();
+        if (programaProduccionId) {
+                $.ajax({
+                    url: URLS.getObetenerCodigoPorPrograma, 
+                    type: 'GET',
+                    data: { id: programaProduccionId },
+                    beforeSend: function() {
+                        // Puedes mostrar un spinner o mensaje de carga
+                        console.log('Cargando datos del programa...');
+                    },
+                  success: function(response) {
+                    if (response.success) {
+                        const productos = response.data; // 👈 Aquí están los productos
+
+                        console.log('Programa cargado:', productos);
+
+                        // Limpiar el combo antes de llenarlo
+                        const combo = $('#cmb_pt_seleccionado');
+                        combo.empty();
+
+                        // Agregar una opción inicial
+                        combo.append('<option value="">Seleccione un producto</option>');
+
+                        // agregar la cantidad a producir 
+
+
+                        // Llenar el combo con los datos recibidos
+                        productos.forEach(item => {
+                            combo.append(`
+                                <option value="${item.codigo_item}">
+                                    ${item.descripcion_pt}
+                                </option>
+                            `);
+                        });
+
+                    } else {
+                        $('#cmb_pt_seleccionado').val('');
+                        $('#version_formula').val('');
+                        $('#cantidad_a_producir').val('');
+                        Swal.fire('Advertencia', 'No se pudo obtener la información del programa', 'warning');
+                    }
+                },
+                    error: function(xhr, status, error) {
+                        console.error('Error al obtener el programa:', error);
+                        Swal.fire('Error', 'Ocurrió un problema al obtener los datos del programa', 'error');
+                    }
+                });
+         }
+    });
+
+function restaurarBotonGuardar() {
+    $('#btnGuardarPedido')
+        .removeClass('btn-danger')
+        .addClass('btn-success')
+        .html('<i class="fas fa-save"></i> Guardar');
+}
+
+    // Reiniciar formulario
+    function reiniciarFormularioPedido() {
+        // Limpiar arrays
+        productosProducir = [];
+        detalleNecesidades = [];
+
+        // Limpiar tablas
+        actualizarTablaProductos();
+        actualizarTablaDetalle();
+        limpiarCamposProducto();
+
+        // Habilitar campos
+        $('#establecimiento').prop('disabled', false);
+        $('#tipo_documento').prop('disabled', false);
+        $('#fecha_pedido').prop('disabled', false);
+        $('#deposito_destino').prop('disabled', false);
+        $('#estado').prop('disabled', false);
+        $('#programa_produccion').prop('disabled', false);
+        $('#cmb_pt_seleccionado').prop('disabled', false);
+        $('#version_formula').prop('disabled', false);
+        $('#cantidad_a_producir').prop('disabled', false);
+        $('#btnAgregarProducto').prop('disabled', false);
+        $('#btnGuardarPedido').prop('disabled', false);
+
+        // Limpiar valores
+        $('#formPedidoMP')[0].reset();
+        $('#fecha_pedido').val(new Date().toISOString().split('T')[0]);
+        $('.select2').val('').trigger('change');
+        $('#id_pedido').val('0');
+        $('#nro_pedido').val('');
+
+        // Recargar tabla de pedidos si existe
+        if (tablaPedidos) {
+            tablaPedidos.ajax.reload();
+        }
+
+        restaurarBotonGuardar();
+    }
+
+    function restaurarBotonGuardar() {
+    $('#btnGuardarPedido')
+        .removeClass('btn-danger')
+        .addClass('btn-success')
+        .html('<i class="fas fa-save"></i> Guardar');
+}
+
+    function formatoMiles(valor) {
+      if (valor === null || valor === undefined) return '';
+      const num = parseInt(String(valor).replace(/\D/g, ''), 10);
+      if (isNaN(num)) return '0';
+      return num.toLocaleString('de-DE', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+    }
+
+ function formatoNumeroLatino(valor, decimales = 2) {
+  if (valor === null || valor === undefined || isNaN(valor)) return '0';
+  
+  // Aseguramos tipo número y cantidad de decimales
+  const numero = Number(valor).toFixed(decimales);
+
+  // Separamos parte entera y decimal
+  const [entero, decimal] = numero.split('.');
+
+  // Formateamos miles con punto
+  const enteroFormateado = entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+  // Unimos entero y decimal con coma
+  return decimal && parseInt(decimal) !== 0 
+    ? `${enteroFormateado},${decimal}` 
+    : enteroFormateado;
+}
+
+
+
+
+$('#btnGenerarPDF').on('click', function() {
+  const idPedido = $('#id_pedido').val();
+
+  if (!idPedido || idPedido === '0') {
+    Swal.fire('Atención', 'Debe seleccionar o guardar un pedido antes de generar el PDF.', 'warning');
+    return;
+  }
+
+  // ✅ Usa la URL dinámica del objeto URLS
+  const urlPDF = `${URLS.getGenerarPDF}?id_pedido=${idPedido}`;
+
+  Swal.fire({
+    title: 'Generando PDF...',
+    html: `
+      <div class="text-center">
+        <div class="spinner-border text-danger mb-3" role="status"></div>
+        <p>Preparando documento de pedido...</p>
+      </div>
+    `,
+    allowOutsideClick: false,
+    showConfirmButton: false
+  });
+
+  // ✅ Abre el PDF en una nueva pestaña
+  window.open(urlPDF, '_blank');
+
+  // Cierra el SweetAlert después de abrir el PDF
+  setTimeout(() => Swal.close(), 1000);
+});
+
+
+
+
+});
+</script>
+{% endblock %}

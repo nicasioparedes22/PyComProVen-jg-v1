@@ -1,0 +1,1922 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    Procesar Transferencia - Materia Prima
+{% endblock page_title %}
+
+<style>
+/* === TABLAS SCROLLABLES === */
+.table-responsive {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* === TABLA COMPACTA === */
+#tablaPedidosPendientes {
+    width: 100% !important;
+    table-layout: fixed;
+}
+
+#tablaPedidosPendientes th,
+#tablaPedidosPendientes td {
+    padding: 8px 10px !important;
+    font-size: 13px;
+}
+
+/* Anchos específicos de columnas */
+#tablaPedidosPendientes th:nth-child(1),
+#tablaPedidosPendientes td:nth-child(1) {
+    width: 80px !important;
+    text-align: center;
+}
+
+#tablaPedidosPendientes th:nth-child(2),
+#tablaPedidosPendientes td:nth-child(2) {
+    width: 100px !important;
+    text-align: center;
+}
+
+#tablaPedidosPendientes th:nth-child(3),
+#tablaPedidosPendientes td:nth-child(3) {
+    width: 180px !important;
+}
+
+#tablaPedidosPendientes th:nth-child(4),
+#tablaPedidosPendientes td:nth-child(4) {
+    width: 150px !important;
+}
+
+#tablaPedidosPendientes th:nth-child(5),
+#tablaPedidosPendientes td:nth-child(5) {
+    width: 100px !important;
+    text-align: center;
+}
+
+#tablaPedidosPendientes th:nth-child(6),
+#tablaPedidosPendientes td:nth-child(6) {
+    width: 110px !important;
+    text-align: center;
+}
+
+/* Truncar texto largo */
+#tablaPedidosPendientes td {
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+/* Scroll para tabla de pedidos */
+.tabla-scroll {
+    max-height: 450px;
+    overflow-y: auto;
+}
+
+.tabla-scroll table thead th {
+    position: sticky;
+    top: 0;
+    background-color: #f8f9fa;
+    z-index: 10;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.4);
+}
+
+/* === SELECT2 ajuste === */
+.select2-container {
+  width: 100% !important;
+}
+.select2-selection {
+  min-height: 38px;
+  line-height: 36px;
+}
+
+/* === BADGES === */
+.badge-pendiente {
+  background-color: #ffc107;
+  color: #000;
+}
+.badge-completado {
+  background-color: #28a745;
+  color: #fff;
+}
+
+.badge-asignado {
+  background-color: #28a745;
+  color: #fff;
+}
+
+.badge-sin-asignar {
+  background-color: #dc3545;
+  color: #fff;
+}
+
+/* === MODALES responsive === */
+@media (max-width: 768px) {
+  .modal-dialog {
+    max-width: 95%;
+    margin: 10px auto;
+  }
+}
+
+/* === BOTONES adaptables === */
+@media (max-width: 576px) {
+  .btn {
+    width: 100%;
+    margin-bottom: 10px;
+  }
+}
+
+/* Filas de asignación de depósitos */
+.asignacion-deposito-row {
+    background-color: #f8f9fa;
+    padding: 10px;
+    margin-bottom: 10px;
+    border-radius: 5px;
+    border: 1px solid #dee2e6;
+}
+
+.asignacion-deposito-row.asignado {
+    background-color: #d4edda;
+    border-color: #c3e6cb;
+}
+.row-sin-asignar {
+    background-color: #fff5f5;
+    border-left: 4px solid #dc3545;
+}
+
+.row-parcial {
+    background-color: #fff8e1;
+    border-left: 4px solid #ffc107;
+}
+
+.row-completo {
+    background-color: #f0f9ff;
+    border-left: 4px solid #28a745;
+}
+
+/* ⭐ NUEVO: Animación para eliminación */
+.eliminando-asignacion {
+    background-color: #ffe6e6 !important;
+    border-color: #ff9999 !important;
+    animation: fadeOut 0.5s ease-out;
+}
+
+@keyframes fadeOut {
+    0% { opacity: 1; transform: scale(1); }
+    100% { opacity: 0.3; transform: scale(0.95); }
+}
+
+
+/* ⭐ Botón simple y normal */
+/* ⭐ Forzar estilos base de Bootstrap + personalizados */
+.btn-aplicar-todo {
+    display: inline-block !important;
+    font-weight: 400 !important;
+    color: white !important;
+    text-align: center !important;
+    vertical-align: middle !important;
+    user-select: none !important;
+    background-color: #28a745 !important;
+    border: 1px solid #28a745 !important;
+    padding: 6px 12px !important;
+    font-size: 14px !important;
+    line-height: 1.5 !important;
+    border-radius: 4px !important;
+    text-decoration: none !important;
+    cursor: pointer !important;
+}
+
+.btn-aplicar-todo:hover {
+    background-color: #218838 !important;
+    border-color: #1e7e34 !important;
+    color: white !important;
+    text-decoration: none !important;
+}
+
+.btn-aplicar-todo:disabled {
+    background-color: #6c757d !important;
+    border-color: #6c757d !important;
+    color: white !important;
+    cursor: not-allowed !important;
+}
+
+</style>
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    
+    <!-- ============================================ -->
+    <!-- PASO 1: BUSCAR Y SELECCIONAR PEDIDO -->
+    <!-- ============================================ -->
+    <div class="row" id="seccionBuscarPedido">
+      <div class="col-12">
+        <div class="card card-primary">
+          <div class="card-header">
+            <h3 class="card-title">
+              <i class="fas fa-search"></i> Buscar Pedido Pendiente para Transferencia
+            </h3>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive tabla-scroll">
+              <table id="tablaPedidosPendientes" class="table table-bordered table-striped">
+                <thead>
+                  <tr>
+                    <th style="width: 80px;">N° Pedido</th>
+                    <th style="width: 100px;">Fecha</th>
+                    <th style="width: 180px;">Programa</th>
+                    <th style="width: 150px;">Depósito Destino</th>
+                    <th style="width: 100px;">Estado</th>
+                    <th style="width: 110px;" class="text-center">Acción</th>
+                  </tr>
+                </thead>
+                <tbody></tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ============================================ -->
+    <!-- PASO 2: PROCESAR TRANSFERENCIA -->
+    <!-- ============================================ -->
+    <div class="row" id="seccionProcesarTransferencia" style="display: none;">
+      <div class="col-12">
+        <div class="card card-success">
+          <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
+            <h3 class="card-title mb-2 mb-md-0">
+              <i class="fas fa-exchange-alt"></i> Procesar Transferencia de Materia Prima
+            </h3>
+            <button type="button" class="btn btn-sm btn-light" id="btnVolverBusqueda">
+              <i class="fas fa-arrow-left"></i> Volver a búsqueda
+            </button>
+          </div>
+
+          <form id="formTransferencia">
+            <div class="card-body">
+
+              <!-- INFORMACIÓN DEL PEDIDO -->
+              <div class="alert alert-info">
+                <h6><i class="fas fa-info-circle"></i> Información del Pedido</h6>
+                <div class="row">
+                  <div class="col-md-3">
+                    <strong>N° Pedido:</strong> <span id="info_nro_pedido">-</span>
+                  </div>
+                  <div class="col-md-3">
+                    <strong>Fecha:</strong> <span id="info_fecha">-</span>
+                  </div>
+                  <div class="col-md-3">
+                    <strong>Programa:</strong> <span id="info_programa">-</span>
+                  </div>
+                  <div class="col-md-3">
+                    <strong>Depósito Destino:</strong> <span id="info_deposito_destino">-</span>
+                  </div>
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- DATOS DE LA TRANSFERENCIA -->
+              <h6 class="agrupador text-success"><i class="fas fa-cog"></i> Datos de la Transferencia</h6>
+              <div class="form-row">
+                <input type="hidden" id="id_pedido_transferencia">
+                <input type="hidden" id="deposito_destino_id">
+
+                <div class="form-group col-12 col-sm-6 col-md-6">
+                  <label for="fecha_transferencia">Fecha Transferencia <span class="text-danger">*</span></label>
+                  <input type="date" class="form-control" id="fecha_transferencia" required>
+                </div>
+
+                <div class="form-group col-12 col-md-6">
+                  <label for="observaciones_transferencia">Observaciones</label>
+                  <input type="text" class="form-control" id="observaciones_transferencia" 
+                         placeholder="Observaciones opcionales">
+                </div>
+              </div>
+
+              <hr>
+
+              <!-- PRODUCTOS DEL PEDIDO -->
+              <h6 class="agrupador text-success"><i class="fas fa-boxes"></i> Productos a Producir</h6>
+              <div class="table-responsive mb-3">
+                <table class="table table-bordered table-sm">
+                  <thead class="thead-light">
+                    <tr>
+                      <th>Producto</th>
+                      <th>Fórmula</th>
+                      <th class="text-right">Cantidad</th>
+                    </tr>
+                  </thead>
+                  <tbody id="tablaProductosTransferencia">
+                    <tr>
+                      <td colspan="3" class="text-center text-muted">
+                        <i class="fas fa-inbox"></i> No hay productos
+                      </td>
+                    </tr>
+                  </tbody>
+                </table>
+              </div>
+
+              <hr>
+
+              <!-- TABLA DE INSUMOS CON ASIGNACIÓN POR ITEM -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <h6 class="agrupador text-success mb-0">
+                        <i class="fas fa-clipboard-list"></i> Insumos Necesarios y Asignación de Depósitos
+                    </h6>
+
+                    <button type="button" class="btn btn-success" id="btnAplicarTodo">
+                    <i class="fas fa-magic"></i> Asignar Todo
+                    </button>
+                </div>              
+               <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i> 
+                    <strong>Instrucciones:</strong> 
+                    Use "<strong>Aplicar Todo</strong>" para asignación automática completa, o haga clic en "Asignar Depósitos" para cada insumo individual.
+                </div>
+
+              <div class="table-responsive">
+                  <table class="table table-bordered table-sm table-hover" id="tablaInsumosAsignacion">
+                      <thead class="thead-light">
+                          <tr>
+                              <th style="width: 8%;">Item ID</th>
+                              <th style="width: 30%;">Descripción</th>
+                              <th style="width: 12%;" class="text-right">Cant. Necesaria</th>
+                              <th style="width: 12%;" class="text-right">Cant. Asignada</th>
+                              <th style="width: 12%;" class="text-right">Cant. Faltante</th>
+                              <th style="width: 13%;" class="text-center">Estado</th>
+                              <th style="width: 13%;" class="text-center">Acción</th>
+                          </tr>
+                      </thead>
+                      <tbody id="bodyInsumosAsignacion">
+                          <tr>
+                              <td colspan="7" class="text-center text-muted">
+                                  <i class="fas fa-inbox"></i> No hay insumos para asignar
+                              </td>
+                          </tr>
+                      </tbody>
+                  </table>
+              </div>
+
+            </div>
+
+            <!-- FOOTER -->
+            <div class="card-footer">
+              <div class="row">
+                <div class="col-12 col-md-6 mb-2 mb-md-0">
+                  <button type="button" class="btn btn-secondary btn-block" id="btnCancelarTransferencia">
+                    <i class="fas fa-times"></i> Cancelar
+                  </button>
+                </div>
+                <div class="col-12 col-md-6">
+                  <button type="button" class="btn btn-success btn-lg btn-block" id="btnEjecutarTransferencia" disabled>
+                    <i class="fas fa-check"></i> Ejecutar Transferencia
+                  </button>
+                </div>
+              </div>
+            </div>
+
+          </form>
+        </div>
+      </div>
+    </div>
+
+  </div>
+</section>
+
+<!-- ============================================ -->
+<!-- MODAL: ASIGNAR DEPÓSITOS PARA UN ITEM -->
+<!-- ============================================ -->
+
+<div class="modal fade" id="modalAsignarDepositos" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-xl" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-warehouse"></i> Asignar Depósitos para Insumo
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <!-- Información del item -->
+                <div class="alert alert-info">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Item:</strong> <span id="modal_item_descripcion">-</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Cantidad necesaria:</strong> <span id="modal_cantidad_necesaria">-</span><br>
+                            <strong>Cantidad faltante:</strong> <span id="modal_cantidad_faltante" class="text-danger">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <input type="hidden" id="modal_item_id">
+                <input type="hidden" id="modal_deposito_seleccionado">
+                <input type="hidden" id="modal_stock_data">
+
+                <hr>
+
+                <!-- PASO 1: Seleccionar y consultar depósito -->
+                <h6><i class="fas fa-search"></i> Paso 1: Consultar Stock Disponible</h6>
+                <div class="row mb-3">
+                    <div class="col-md-8">
+                        <label>Seleccione Depósito Origen:</label>
+                        <select class="form-control select2" id="select_deposito_modal">
+                            <option value="">Seleccione un depósito...</option>
+                            {% for deposito in depositos %}
+                              <option value="{{ deposito.id }}">{{ deposito.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-md-4">
+                        <label>&nbsp;</label>
+                        <button type="button" class="btn btn-info btn-block" id="btnConsultarStock">
+                            <i class="fas fa-search"></i> Consultar Stock
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PASO 2: Mostrar stock y solicitar cantidad -->
+                <div id="panelStockDisponible" style="display: none;">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white">
+                            <strong><i class="fas fa-check-circle"></i> Stock Disponible</strong>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <div class="alert alert-success mb-0">
+                                        <h5 class="mb-0">
+                                            <i class="fas fa-boxes"></i> 
+                                            <span id="stock_disponible_cantidad">0</span> 
+                                            <small>unidades disponibles</small>
+                                        </h5>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <label>Cantidad a tomar:</label>
+                                    <div class="input-group">
+                                        <input type="number" class="form-control" id="cantidad_a_tomar" 
+                                               min="0" step="0.0001" placeholder="0.0000">
+                                        <div class="input-group-append">
+                                            <button class="btn btn-outline-secondary" type="button" id="btnTomarTodo">
+                                                Tomar Todo
+                                            </button>
+                                        </div>
+                                    </div>
+                                    <small class="text-muted">
+                                        Máximo disponible: <strong id="max_cantidad_tomar">0</strong> | 
+                                        Faltante: <strong id="faltante_actual_info">0</strong>
+                                    </small>
+                                </div>
+                            </div>
+
+                            <!-- Botón calcular FIFO -->
+                            <div class="text-center mt-3">
+                                <button type="button" class="btn btn-primary" id="btnCalcularFifo">
+                                    <i class="fas fa-calculator"></i> Calcular Distribución FIFO
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- PASO 3: Preview de lotes FIFO -->
+                    <div id="detalleLotesFifo" class="mt-3" style="display: none;">
+                        <div class="card border-info">
+                            <div class="card-header bg-info text-white">
+                                <strong><i class="fas fa-layer-group"></i> Lotes que se usarán (FIFO - Primero que vence, primero que sale)</strong>
+                            </div>
+                            <div class="card-body">
+                                <div class="table-responsive">
+                                    <table class="table table-sm table-bordered table-hover">
+                                        <thead class="thead-light">
+                                            <tr>
+                                                <th style="width: 15%;">Lote</th>
+                                                <th style="width: 15%;">Fecha Venc.</th>
+                                                <th style="width: 20%;" class="text-right">Stock Disponible</th>
+                                                <th style="width: 20%;" class="text-right">Cantidad a Tomar</th>
+                                                <th style="width: 20%;" class="text-right">Stock Final</th>
+                                                <th style="width: 10%;" class="text-center">Orden</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody id="bodyLotesFifo"></tbody>
+                                    </table>
+                                </div>
+
+                                <div class="alert alert-warning mt-3">
+                                    <strong><i class="fas fa-info-circle"></i> Información:</strong>
+                                    Los lotes se consumen en orden FIFO (First In, First Out): primero los que vencen más pronto.
+                                </div>
+
+                                <!-- Botón agregar -->
+                                <div class="text-center">
+                                    <button type="button" class="btn btn-success btn-lg" id="btnAgregarDepositoModal">
+                                        <i class="fas fa-plus-circle"></i> Agregar esta Asignación
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr>
+
+                <!-- Depósitos ya asignados -->
+                <h6><i class="fas fa-list"></i> Depósitos Asignados</h6>
+                <div id="contenedorAsignacionesModal">
+                    <p class="text-muted text-center">No hay depósitos asignados aún</p>
+                </div>
+
+                <!-- Resumen -->
+                <div class="alert alert-warning mt-3" id="resumenAsignacionModal" style="display: none;">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <strong>Total asignado:</strong> <span id="total_asignado_modal" class="text-success text-white">0</span>
+                        </div>
+                        <div class="col-md-6">
+                            <strong>Faltante:</strong> <span id="faltante_modal" class="text-danger">0</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">
+                    <i class="fas fa-times"></i> Cerrar
+                </button>
+                <button type="button" class="btn btn-primary" id="btnConfirmarAsignacion">
+                    <i class="fas fa-save"></i> Confirmar y Guardar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+  let stockConsultadoActual = null;
+
+$(document).ready(function() {
+    // URLs del sistema
+    const URLS = {
+        listarPedidosPendientes: "{{ url_for('materia_prima_rutas.listar_pedidos_pendientes') }}",
+        obtenerPedidoDetalle: "{{ url_for('materia_prima_rutas.obtener_pedido_detalle') }}",
+        validarStockDeposito: "{{ url_for('materia_prima_rutas.validar_stock_deposito') }}",
+        procesarTransferencia: "{{ url_for('materia_prima_rutas.procesar_transferencia_mp') }}"
+    };
+
+    let pedidoActual = null;
+    let insumosConAsignaciones = {}; // { item_id: { cantidad_necesaria, asignaciones: [{deposito_id, cantidad, lotes}] } }
+
+    // Inicializar Select2
+    $('.select2').select2({
+        theme: 'bootstrap4',
+        width: '100%'
+    });
+
+    // Fecha actual
+    $('#fecha_transferencia').val(new Date().toISOString().split('T')[0]);
+
+
+    $('#btnConsultarStock').on('click', function() {
+    const depositoId = $('#select_deposito_modal').val();
+    const itemId = $('#modal_item_id').val();
+
+    if (!depositoId) {
+        Swal.fire('Advertencia', 'Seleccione un depósito', 'warning');
+        return;
+    }
+
+    // Verificar si ya está asignado
+    const yaAsignado = insumosConAsignaciones[itemId].asignaciones.some(a => a.deposito_id == depositoId);
+    if (yaAsignado) {
+        Swal.fire('Advertencia', 'Este depósito ya fue asignado para este item', 'warning');
+        return;
+    }
+
+    consultarStockDeposito(itemId, depositoId);
+});
+function consultarStockDeposito(itemId, depositoId) {
+    $.ajax({
+        url: URLS.validarStockDeposito,
+        method: 'POST',
+        data: JSON.stringify({
+            id_pedido: $('#id_pedido_transferencia').val(),
+            deposito_id: depositoId
+        }),
+        contentType: 'application/json',
+        beforeSend: function() {
+            Swal.fire({
+                title: 'Consultando stock...',
+                text: 'Obteniendo disponibilidad con FIFO',
+                allowOutsideClick: false,
+                didOpen: () => { Swal.showLoading(); }
+            });
+        },
+        success: function(response) {
+            Swal.close();
+
+            if (!response.success) {
+                Swal.fire('Error', response.message, 'error');
+                return;
+            }
+
+            // Buscar el insumo específico
+            const insumoValidado = response.insumos.find(i => i.item_id == itemId);
+
+            if (!insumoValidado) {
+                Swal.fire('Error', 'No se encontró información de stock para este item', 'error');
+                return;
+            }
+
+            if (insumoValidado.cantidad_cubierta === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Sin stock',
+                    text: `El depósito "${response.deposito_nombre}" no tiene stock disponible para este item`
+                });
+                return;
+            }
+
+            // Guardar data y mostrar panel
+            stockConsultadoActual = {
+                deposito_id: depositoId,
+                deposito_nombre: response.deposito_nombre,
+                insumo: insumoValidado
+            };
+
+            mostrarPanelStock(stockConsultadoActual, itemId);
+        },
+        error: function(xhr) {
+            Swal.close();
+            Swal.fire('Error', xhr.responseJSON?.message || 'Error al consultar', 'error');
+        }
+    });
+}
+
+function mostrarPanelStock(stockData, itemId) {
+    const stockDisponible = stockData.insumo.cantidad_cubierta;
+    const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+    const maxTomar = Math.min(stockDisponible, cantidadFaltante);
+
+    $('#stock_disponible_cantidad').text(stockDisponible.toFixed(4));
+    $('#max_cantidad_tomar').text(maxTomar.toFixed(4));
+    $('#faltante_actual_info').text(cantidadFaltante.toFixed(4));
+    $('#modal_cantidad_faltante').text(cantidadFaltante.toFixed(4));
+
+    // Sugerir tomar el máximo posible
+    $('#cantidad_a_tomar').val(maxTomar.toFixed(4));
+    $('#cantidad_a_tomar').attr('max', maxTomar);
+
+    $('#modal_deposito_seleccionado').val(stockData.deposito_id);
+
+    $('#panelStockDisponible').slideDown();
+    $('#detalleLotesFifo').hide();
+}
+
+// ============================================
+// BOTÓN: Tomar Todo
+// ============================================
+$('#btnTomarTodo').on('click', function() {
+    const maxTomar = parseFloat($('#max_cantidad_tomar').text());
+    $('#cantidad_a_tomar').val(maxTomar.toFixed(4));
+});
+
+
+    // ============================================
+    // PASO 1: CARGAR TABLA DE PEDIDOS PENDIENTES
+    // ============================================
+    const tablaPedidos = $('#tablaPedidosPendientes').DataTable({
+        ajax: {
+            url: URLS.listarPedidosPendientes,
+            dataSrc: function (json) {
+                return json.data && json.data.data ? json.data.data : [];
+            }
+        },
+        columns: [
+            { 
+                data: 'nro_pedido',
+                className: 'text-center'
+            },
+            { 
+                data: 'fecha_pedido',
+                className: 'text-center'
+            },
+            { data: 'programa_produccion' },
+            { data: 'deposito_destino' },
+            { 
+                data: 'estado',
+                className: 'text-center',
+                render: function(data) {
+                    return `<span class="badge badge-pendiente">${data}</span>`;
+                }
+            },
+            {
+                data: null,
+                orderable: false,
+                className: 'text-center',
+                render: function(data, type, row) {
+                    return `
+                        <button type="button" class="btn btn-sm btn-primary btn-procesar-pedido"
+                                data-id="${row.id}" title="Procesar">
+                            <i class="fas fa-arrow-right"></i> Procesar
+                        </button>
+                    `;
+                }
+            }
+        ],
+        autoWidth: false,
+        language: {
+            url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
+        },
+        pageLength: 10,
+        scrollY: '400px',
+        scrollCollapse: true,
+        dom: 't<"d-flex justify-content-between align-items-center p-2"ip>'
+    });
+
+    // ============================================
+    // EVENTO: Seleccionar pedido para procesar
+    // ============================================
+    $(document).on('click', '.btn-procesar-pedido', function() {
+        const pedidoId = $(this).data('id');
+        cargarPedidoParaTransferencia(pedidoId);
+    });
+
+    // ============================================
+    // FUNCIÓN: Cargar pedido para transferencia
+    // ============================================
+    function cargarPedidoParaTransferencia(pedidoId) {
+        $.ajax({
+            url: URLS.obtenerPedidoDetalle,
+            method: 'GET',
+            data: { id: pedidoId },
+            beforeSend: function() {
+                Swal.fire({
+                    title: 'Cargando pedido...',
+                    allowOutsideClick: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+            },
+            success: function(response) {
+                Swal.close();
+                
+                if (response.success) {
+                    pedidoActual = response;
+                    mostrarFormularioTransferencia(response);
+                } else {
+                    Swal.fire('Error', response.message, 'error');
+                }
+            },
+            error: function() {
+                Swal.close();
+                Swal.fire('Error', 'No se pudo cargar el pedido', 'error');
+            }
+        });
+    }
+
+    // ============================================
+    // FUNCIÓN: Mostrar formulario de transferencia
+    // ============================================
+    function mostrarFormularioTransferencia(data) {
+        const cabecera = data.cabecera;
+        const productos = data.productos;
+        const insumos = data.insumos;
+
+        // Ocultar búsqueda y mostrar transferencia
+        $('#seccionBuscarPedido').hide();
+        $('#seccionProcesarTransferencia').show();
+
+        // Llenar información del pedido
+        $('#info_nro_pedido').text(cabecera.nro_pedido);
+        $('#info_fecha').text(cabecera.fecha_pedido);
+        $('#info_programa').text(cabecera.nombre_produccion);
+        $('#info_deposito_destino').text(cabecera.deposito_destino_nombre);
+
+        $('#id_pedido_transferencia').val(cabecera.id);
+        $('#deposito_destino_id').val(cabecera.deposito_destino_id);
+
+        // Cargar productos
+        const tbodyProductos = $('#tablaProductosTransferencia');
+        tbodyProductos.empty();
+        
+        productos.forEach(producto => {
+            tbodyProductos.append(`
+                <tr>
+                    <td>${producto.producto_desc}</td>
+                    <td>${producto.formula_nombre}</td>
+                    <td class="text-right">${formatearNumero(producto.cantidad_producir,0)}</td>
+                </tr>
+            `);
+        });
+
+        // Cargar insumos para asignación
+        const tbodyInsumos = $('#bodyInsumosAsignacion');
+        tbodyInsumos.empty();
+        
+        insumos.forEach((insumo, index) => {
+            // Inicializar estructura de asignaciones
+            insumosConAsignaciones[insumo.item_id] = {
+                item_descripcion: insumo.item_descripcion,
+                cantidad_necesaria: insumo.total_equivalente,
+                cantidad_asignada: 0,
+                cantidad_faltante: insumo.total_equivalente,
+                asignaciones: []
+            };
+
+            tbodyInsumos.append(`
+                    <tr id="row_insumo_${insumo.item_id}" class="row-sin-asignar">
+                    <td>${insumo.item_id}</td>
+                    <td>${insumo.item_descripcion}</td>
+                    <td class="text-right"><strong>${formatearNumero(insumo.total_equivalente,4)}</strong></td>
+                    <td class="text-right" id="cant_asignada_${insumo.item_id}">0.0000</td>
+                    <td class="text-right" id="cant_faltante_${insumo.item_id}">${formatearNumero(insumo.total_equivalente,6)}</td>
+                    <td class="text-center">
+                        <span class="badge badge-sin-asignar" id="badge_estado_${insumo.item_id}">Sin Asignar</span>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-sm btn-info btn-asignar-depositos" 
+                                data-item-id="${insumo.item_id}" 
+                                data-item-desc="${insumo.item_descripcion}"
+                                data-cantidad-necesaria="${insumo.total_equivalente}">
+                            <i class="fas fa-warehouse"></i> Asignar Depósitos
+                        </button>
+                    </td>
+                </tr>
+            `);
+        });
+    }
+
+    // ============================================
+    // MODAL: Abrir asignación de depósitos
+    // ============================================
+ // ============================================
+// MODAL: Abrir asignación automática FIFO
+// ============================================
+$(document).on('click', '.btn-asignar-depositos', function() {
+    const itemId = $(this).data('item-id');
+    const itemDesc = $(this).data('item-desc');
+    const cantidadNecesaria = $(this).data('cantidad-necesaria');
+
+    $('#modal_item_id').val(itemId);
+    $('#modal_item_descripcion').text(itemDesc);
+    $('#modal_cantidad_necesaria').text(parseFloat(cantidadNecesaria).toFixed(4));
+
+    // Cargar asignaciones existentes
+    cargarAsignacionesExistentes(itemId);
+
+    $('#modalAsignarDepositos').modal('show');
+
+    // ⭐ NUEVO: Buscar automáticamente el mejor FIFO
+    buscarMejorFifoAutomatico(itemId);
+});
+
+
+function buscarMejorFifoAutomatico(itemId) {
+    const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+
+    if (cantidadFaltante <= 0) {
+        Swal.fire({
+            icon: 'info',
+            title: 'Item completo',
+            text: 'Este item ya tiene toda la cantidad asignada'
+        });
+        return;
+    }
+
+    Swal.fire({
+        title: 'Buscando mejor opción FIFO...',
+        html: `
+            <div class="text-center">
+                <div class="spinner-border text-primary mb-3" role="status">
+                    <span class="sr-only">Cargando...</span>
+                </div>
+                <p>Analizando todos los depósitos disponibles</p>
+                <p class="text-muted">Buscando lotes que vencen primero...</p>
+            </div>
+        `,
+        allowOutsideClick: false,
+        showConfirmButton: false
+    });
+
+    // Consultar TODOS los depósitos
+    $.ajax({
+        url: URLS.validarStockDeposito,
+        method: 'POST',
+        data: JSON.stringify({
+            id_pedido: $('#id_pedido_transferencia').val(),
+            deposito_id: 'ALL' // ⭐ Nuevo parámetro para consultar todos
+        }),
+        contentType: 'application/json',
+        success: function(response) {
+            Swal.close();
+
+            if (!response.success) {
+                Swal.fire('Error', response.message, 'error');
+                return;
+            }
+
+            procesarFifoGlobal(itemId, response);
+        },
+        error: function(xhr) {
+            Swal.close();
+            Swal.fire('Error', xhr.responseJSON?.message || 'Error al buscar stock', 'error');
+        }
+    });
+}
+
+
+function procesarFifoGlobal(itemId, responseData) {
+    const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+    
+    // Consolidar todos los lotes de todos los depósitos
+    let todosLosLotes = [];
+    
+    responseData.depositos.forEach(deposito => {
+        const insumo = deposito.insumos.find(i => i.item_id == itemId);
+        
+        if (insumo && insumo.lotes_asignados) {
+            insumo.lotes_asignados.forEach(lote => {
+                // Excluir depósitos ya asignados
+                const yaAsignado = insumosConAsignaciones[itemId].asignaciones.some(
+                    a => a.deposito_id == deposito.deposito_id
+                );
+                
+                if (!yaAsignado && lote.stock_disponible > 0) {
+                    todosLosLotes.push({
+                        ...lote,
+                        deposito_id: deposito.deposito_id,
+                        deposito_nombre: deposito.deposito_nombre
+                    });
+                }
+            });
+        }
+    });
+
+    if (todosLosLotes.length === 0) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Sin stock disponible',
+            text: 'No hay stock disponible en ningún depósito para este item'
+        });
+        return;
+    }
+
+    // ⭐ Ordenar por fecha de vencimiento (FIFO)
+    todosLosLotes.sort((a, b) => {
+        const fechaA = a.fecha_vencimiento ? new Date(a.fecha_vencimiento) : new Date('9999-12-31');
+        const fechaB = b.fecha_vencimiento ? new Date(b.fecha_vencimiento) : new Date('9999-12-31');
+        return fechaA - fechaB;
+    });
+
+    // Calcular distribución óptima
+    let cantidadRestante = cantidadFaltante;
+    let distribucionPropuesta = [];
+    let depositosUsados = {};
+
+    todosLosLotes.forEach(lote => {
+        if (cantidadRestante <= 0) return;
+
+        const cantidadTomar = Math.min(cantidadRestante, lote.stock_disponible);
+
+        if (!depositosUsados[lote.deposito_id]) {
+            depositosUsados[lote.deposito_id] = {
+                deposito_id: lote.deposito_id,
+                deposito_nombre: lote.deposito_nombre,
+                cantidad_total: 0,
+                lotes: []
+            };
+        }
+
+        depositosUsados[lote.deposito_id].lotes.push({
+            ...lote,
+            cantidad_a_tomar: cantidadTomar
+        });
+
+        depositosUsados[lote.deposito_id].cantidad_total += cantidadTomar;
+        cantidadRestante -= cantidadTomar;
+    });
+
+    distribucionPropuesta = Object.values(depositosUsados);
+
+    mostrarPropuestaFifoGlobal(itemId, distribucionPropuesta, todosLosLotes);
+}
+
+
+// ============================================
+// FUNCIÓN: Mostrar propuesta FIFO global
+// ============================================
+function mostrarPropuestaFifoGlobal(itemId, distribucionPropuesta, todosLosLotes) {
+    const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+    const cantidadCubierta = distribucionPropuesta.reduce((sum, d) => sum + d.cantidad_total, 0);
+
+    let html = `
+        <div class="swal2-html-container">
+            <div class="alert alert-success">
+                <h5><i class="fas fa-check-circle"></i> Propuesta Automática FIFO</h5>
+                <p><strong>Cantidad faltante:</strong> ${cantidadFaltante.toFixed(4)}</p>
+                <p><strong>Cantidad que se cubrirá:</strong> ${cantidadCubierta.toFixed(4)}</p>
+            </div>
+
+            <div class="alert alert-info">
+                <strong><i class="fas fa-info-circle"></i> Se usarán ${distribucionPropuesta.length} depósito(s):</strong>
+            </div>
+    `;
+
+    distribucionPropuesta.forEach((deposito, index) => {
+        html += `
+            <div class="card mb-3 border-primary">
+                <div class="card-header bg-primary text-white">
+                    <strong>${index + 1}. ${deposito.deposito_nombre}</strong>
+                    <span class="float-right">Total: ${deposito.cantidad_total.toFixed(4)}</span>
+                </div>
+                <div class="card-body p-2">
+                    <table class="table table-sm table-bordered mb-0">
+                        <thead>
+                            <tr>
+                                <th>Lote</th>
+                                <th>Vencimiento</th>
+                                <th class="text-right">A Tomar</th>
+                                <th>Orden</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+        `;
+
+        deposito.lotes.forEach((lote, lotIndex) => {
+            const fechaVenc = lote.fecha_vencimiento || 'Sin vencimiento';
+            html += `
+                <tr>
+                    <td><strong>${lote.lote}</strong></td>
+                    <td>${fechaVenc}</td>
+                    <td class="text-right"><strong class="text-primary">${lote.cantidad_a_tomar.toFixed(4)}</strong></td>
+                    <td class="text-center"><span class="badge badge-info">${lotIndex + 1}°</span></td>
+                </tr>
+            `;
+        });
+
+        html += `
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        `;
+    });
+
+    html += `
+            <div class="alert alert-warning mt-3">
+                <strong><i class="fas fa-magic"></i> FIFO Inteligente:</strong>
+                El sistema seleccionó automáticamente los lotes más próximos a vencer de todos los depósitos disponibles.
+            </div>
+        </div>
+    `;
+
+    Swal.fire({
+        title: 'Propuesta de Asignación FIFO',
+        html: html,
+        width: '900px',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-check"></i> Aplicar esta distribución',
+        cancelButtonText: '<i class="fas fa-times"></i> Buscar manualmente',
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            aplicarDistribucionAutomatica(itemId, distribucionPropuesta);
+        }
+    });
+}
+
+// ============================================
+// FUNCIÓN: Aplicar distribución automática
+// ============================================
+function aplicarDistribucionAutomatica(itemId, distribucionPropuesta) {
+    distribucionPropuesta.forEach(deposito => {
+        const nuevaAsignacion = {
+            deposito_id: deposito.deposito_id,
+            deposito_nombre: deposito.deposito_nombre,
+            cantidad_cubierta: deposito.cantidad_total,
+            lotes_asignados: deposito.lotes.map(lote => ({
+                id_registro_stock: lote.id_registro_stock,
+                lote: lote.lote,
+                cantidad_a_transferir: lote.cantidad_a_tomar,
+                stock_disponible: lote.stock_disponible,
+                fecha_vencimiento: lote.fecha_vencimiento,
+                unidad: lote.unidad
+            }))
+        };
+
+        insumosConAsignaciones[itemId].asignaciones.push(nuevaAsignacion);
+        insumosConAsignaciones[itemId].cantidad_asignada += deposito.cantidad_total;
+    });
+
+    insumosConAsignaciones[itemId].cantidad_faltante = Math.max(0,
+        insumosConAsignaciones[itemId].cantidad_necesaria - insumosConAsignaciones[itemId].cantidad_asignada
+    );
+
+    cargarAsignacionesExistentes(itemId);
+    actualizarFilaInsumo(itemId);
+
+    Swal.fire({
+        icon: 'success',
+        title: '¡Asignación aplicada!',
+        html: `Se asignaron <strong>${distribucionPropuesta.length}</strong> depósito(s) con FIFO óptimo`,
+        timer: 2000,
+        showConfirmButton: false
+    });
+}
+
+
+    function cargarAsignacionesExistentes(itemId) {
+        const contenedor = $('#contenedorAsignacionesModal');
+        contenedor.empty();
+
+        const asignaciones = insumosConAsignaciones[itemId].asignaciones;
+
+        if (asignaciones.length === 0) {
+            contenedor.html('<p class="text-muted text-center">No hay depósitos asignados aún</p>');
+            $('#resumenAsignacionModal').hide();
+            return;
+        }
+
+        asignaciones.forEach((asig, index) => {
+            let lotesHtml = '';
+            asig.lotes_asignados.forEach(lote => {
+                lotesHtml += `<li>Lote <strong>${lote.lote}</strong>: ${lote.cantidad_a_transferir.toFixed(4)}</li>`;
+            });
+
+            contenedor.append(`
+                <div class="asignacion-deposito-row asignado" data-asig-index="${index}">
+                    <div class="d-flex justify-content-between align-items-start">
+                        <div>
+                            <strong><i class="fas fa-warehouse"></i> ${asig.deposito_nombre}</strong><br>
+                            <small class="text-muted">Cantidad: <strong>${asig.cantidad_cubierta.toFixed(4)}</strong></small>
+                            <ul class="mb-0 mt-2">${lotesHtml}</ul>
+                        </div>
+                        <button type="button" class="btn btn-sm btn-danger btn-eliminar-asignacion" data-asig-index="${index}">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `);
+        });
+
+        actualizarResumenModal(itemId);
+    }
+
+    function actualizarResumenModal(itemId) {
+        const insumo = insumosConAsignaciones[itemId];
+        const totalAsignado = insumo.cantidad_asignada;
+        const faltante = insumo.cantidad_faltante;
+
+        $('#total_asignado_modal').text(totalAsignado.toFixed(4));
+        $('#faltante_modal').text(faltante.toFixed(4));
+
+        $('#resumenAsignacionModal').show();
+
+        if (faltante === 0) {
+            $('#resumenAsignacionModal').removeClass('alert-warning').addClass('alert-success');
+        } else {
+            $('#resumenAsignacionModal').removeClass('alert-success').addClass('alert-warning');
+        }
+    }
+
+
+    function validarYAsignarDeposito(itemId, depositoId) {
+        const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+
+        $.ajax({
+            url: URLS.validarStockDeposito,
+            method: 'POST',
+            data: JSON.stringify({
+                id_pedido: $('#id_pedido_transferencia').val(),
+                deposito_id: depositoId
+            }),
+            contentType: 'application/json',
+            beforeSend: function() {
+                Swal.fire({
+                    title: 'Validando stock...',
+                    text: 'Calculando disponibilidad (FIFO)',
+                    allowOutsideClick: false,
+                    didOpen: () => { Swal.showLoading(); }
+                });
+            },
+            success: function(response) {
+                Swal.close();
+
+                if (!response.success) {
+                    Swal.fire('Error', response.message, 'error');
+                    return;
+                }
+
+                // Buscar el insumo específico en la respuesta
+                const insumoValidado = response.insumos.find(i => i.item_id == itemId);
+
+                if (!insumoValidado) {
+                    Swal.fire('Error', 'No se encontró información de stock para este item', 'error');
+                    return;
+                }
+
+                if (insumoValidado.cantidad_cubierta === 0) {
+                    Swal.fire('Advertencia', `Este depósito no tiene stock disponible para este item`, 'warning');
+                    return;
+                }
+
+                // Agregar asignación
+                const nuevaAsignacion = {
+                    deposito_id: depositoId,
+                    deposito_nombre: response.deposito_nombre,
+                    cantidad_cubierta: Math.min(insumoValidado.cantidad_cubierta, cantidadFaltante),
+                    lotes_asignados: insumoValidado.lotes_asignados.filter((lote, index) => {
+                        // Solo tomar lotes hasta cubrir la cantidad faltante
+                        if (cantidadFaltante <= 0) return false;
+                        
+                        const cantidadTomar = Math.min(lote.cantidad_a_transferir, cantidadFaltante);
+                        lote.cantidad_a_transferir = cantidadTomar;
+                        return true;
+                    })
+                };
+
+                // Recalcular cantidad cubierta
+                nuevaAsignacion.cantidad_cubierta = nuevaAsignacion.lotes_asignados.reduce((sum, l) => sum + l.cantidad_a_transferir, 0);
+
+                insumosConAsignaciones[itemId].asignaciones.push(nuevaAsignacion);
+                insumosConAsignaciones[itemId].cantidad_asignada += nuevaAsignacion.cantidad_cubierta;
+                insumosConAsignaciones[itemId].cantidad_faltante = Math.max(0, 
+                    insumosConAsignaciones[itemId].cantidad_necesaria - insumosConAsignaciones[itemId].cantidad_asignada
+                );
+
+                // Recargar vista
+                cargarAsignacionesExistentes(itemId);
+
+                // Limpiar select
+                $('#select_deposito_modal').val('').trigger('change');
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Depósito agregado',
+                    text: `Se asignó ${nuevaAsignacion.cantidad_cubierta.toFixed(4)} del depósito ${response.deposito_nombre}`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+            },
+            error: function(xhr) {
+                Swal.close();
+                Swal.fire('Error', xhr.responseJSON?.message || 'Error al validar', 'error');
+            }
+        });
+    }
+
+    // ============================================
+    // MODAL: Eliminar asignación
+    // ============================================
+// ============================================
+// ⭐ MODAL: Eliminar asignación con animación
+// ============================================
+$(document).on('click', '.btn-eliminar-asignacion', function() {
+    const itemId = $('#modal_item_id').val();
+    const asigIndex = $(this).data('asig-index');
+    const $fila = $(this).closest('.asignacion-deposito-row');
+
+    const asignacion = insumosConAsignaciones[itemId].asignaciones[asigIndex];
+
+    // ⭐ Animación de eliminación
+    $fila.addClass('eliminando-asignacion');
+
+    setTimeout(() => {
+        insumosConAsignaciones[itemId].cantidad_asignada -= asignacion.cantidad_cubierta;
+        insumosConAsignaciones[itemId].cantidad_faltante = 
+            insumosConAsignaciones[itemId].cantidad_necesaria - insumosConAsignaciones[itemId].cantidad_asignada;
+
+        insumosConAsignaciones[itemId].asignaciones.splice(asigIndex, 1);
+
+        cargarAsignacionesExistentes(itemId);
+        
+        // ⭐ Actualizar fila principal con color
+        actualizarFilaInsumo(itemId);
+    }, 300);
+});
+
+    // ============================================
+    // MODAL: Confirmar asignación
+    // ============================================
+    $('#btnConfirmarAsignacion').on('click', function() {
+        const itemId = $('#modal_item_id').val();
+        actualizarFilaInsumo(itemId);
+        $('#modalAsignarDepositos').modal('hide');
+    });
+
+
+ function actualizarFilaInsumo(itemId) {
+    const insumo = insumosConAsignaciones[itemId];
+
+    $(`#cant_asignada_${itemId}`).text(insumo.cantidad_asignada.toFixed(4));
+    $(`#cant_faltante_${itemId}`).text(insumo.cantidad_faltante.toFixed(4));
+
+    const $badge = $(`#badge_estado_${itemId}`);
+    const $fila = $(`#row_insumo_${itemId}`);
+    
+    // ⭐ Usar tolerancia de 0.0001 para comparar decimales
+    const tolerancia = 0.0001;
+    
+    // ⭐ Remover todas las clases de estado
+    $fila.removeClass('row-sin-asignar row-parcial row-completo table-warning table-success');
+    
+    if (Math.abs(insumo.cantidad_faltante) < tolerancia) {
+        // ✅ Estado: Completo (faltante es prácticamente 0)
+        $badge.removeClass('badge-sin-asignar badge-warning').addClass('badge-asignado').text('Completo');
+        $fila.addClass('row-completo table-success');
+    } else if (insumo.cantidad_asignada > 0) {
+        // ⚠️ Estado: Parcial (asignado algo pero falta más)
+        $badge.removeClass('badge-sin-asignar badge-asignado').addClass('badge-warning').text('Parcial');
+        $fila.addClass('row-parcial table-warning');
+    } else {
+        // ❌ Sin asignar
+        $badge.removeClass('badge-asignado badge-warning').addClass('badge-sin-asignar').text('Sin Asignar');
+        $fila.addClass('row-sin-asignar');
+    }
+
+    verificarSiTodoAsignado();
+}
+
+
+function verificarSiTodoAsignado() {
+    let todoAsignado = true;
+    const tolerancia = 0.0001;
+
+    for (let itemId in insumosConAsignaciones) {
+        // ⭐ Usar tolerancia en lugar de comparación exacta
+        if (insumosConAsignaciones[itemId].cantidad_faltante > tolerancia) {
+            todoAsignado = false;
+            break;
+        }
+    }
+
+    $('#btnEjecutarTransferencia').prop('disabled', !todoAsignado);
+    
+    // ⭐ Actualizar estado del botón "Aplicar Todo"
+    const hayPendientes = Object.keys(insumosConAsignaciones).some(itemId => 
+        insumosConAsignaciones[itemId].cantidad_faltante > tolerancia
+    );
+    
+    $('#btnAplicarTodo').prop('disabled', !hayPendientes);
+    
+    if (!hayPendientes) {
+        $('#btnAplicarTodo').html('<i class="fas fa-check"></i> Todo Asignado').removeClass('btn-aplicar-todo').addClass('btn-success');
+    }
+}
+
+    // ============================================
+    // BOTÓN: Ejecutar transferencia
+    // ============================================
+    $('#btnEjecutarTransferencia').on('click', function() {
+        ejecutarTransferencia();
+    });
+
+    function ejecutarTransferencia() {
+        // Construir estructura de depósitos consolidados
+        const depositosMap = {};
+
+        for (let itemId in insumosConAsignaciones) {
+            const insumo = insumosConAsignaciones[itemId];
+
+            insumo.asignaciones.forEach(asignacion => {
+                const depositoId = asignacion.deposito_id;
+
+                if (!depositosMap[depositoId]) {
+                    depositosMap[depositoId] = {
+                        deposito_id: depositoId,
+                        asignaciones: []
+                    };
+                }
+
+                depositosMap[depositoId].asignaciones.push({
+                    item_id: itemId,
+                    item_descripcion: insumo.item_descripcion,
+                    cantidad_necesaria: insumo.cantidad_necesaria,
+                    cantidad_cubierta: asignacion.cantidad_cubierta,
+                    cantidad_faltante: 0,
+                    lotes_asignados: asignacion.lotes_asignados
+                });
+            });
+        }
+
+        const depositos = Object.values(depositosMap);
+
+        const datos = {
+            id_pedido: $('#id_pedido_transferencia').val(),
+            depositos_origen: depositos,
+            fecha_transferencia: $('#fecha_transferencia').val(),
+            observaciones: $('#observaciones_transferencia').val() || ''
+        };
+
+        $.ajax({
+            url: URLS.procesarTransferencia,
+            method: 'POST',
+            data: JSON.stringify(datos),
+            contentType: 'application/json',
+            beforeSend: function() {
+                Swal.fire({
+                    title: 'Procesando transferencia...',
+                    html: `
+                        <div class="text-center">
+                            <div class="spinner-border text-primary mb-3" role="status">
+                                <span class="sr-only">Cargando...</span>
+                            </div>
+                            <p>Transfiriendo desde <strong>${depositos.length}</strong> depósito(s)</p>
+                            <p class="text-muted">Aplicando FIFO y actualizando stock...</p>
+                        </div>
+                    `,
+                    allowOutsideClick: false,
+                    showConfirmButton: false
+                });
+            },
+            success: function(response) {
+                Swal.close();
+
+                if (response.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Transferencia exitosa',
+                        html: `<p>${response.message}</p><p class="text-muted">Orden: ${response.nro_orden}</p>`,
+                        confirmButtonText: 'Aceptar'
+                    }).then(() => {
+                        volverABusqueda();
+                        tablaPedidos.ajax.reload();
+                    });
+                } else {
+                    Swal.fire('Error', response.message, 'error');
+                }
+            },
+            error: function(xhr) {
+                Swal.close();
+                Swal.fire('Error', xhr.responseJSON?.message || 'Error al procesar', 'error');
+            }
+        });
+    }
+
+    // ============================================
+    // BOTONES: Cancelar y Volver
+    // ============================================
+    $('#btnVolverBusqueda, #btnCancelarTransferencia').on('click', function() {
+        volverABusqueda();
+    });
+
+    function volverABusqueda() {
+        $('#seccionProcesarTransferencia').hide();
+        $('#seccionBuscarPedido').show();
+        $('#formTransferencia')[0].reset();
+        $('#fecha_transferencia').val(new Date().toISOString().split('T')[0]);
+        $('#btnEjecutarTransferencia').prop('disabled', true);
+
+        // Reset variables
+        pedidoActual = null;
+        insumosConAsignaciones = {};
+          $('#btnAplicarTodo').html('Asignar Todo')
+                       .removeClass('btn-success').addClass('btn-aplicar-todo').prop('disabled', false);
+    }
+    $('#btnCalcularFifo').on('click', function() {
+    const cantidadSolicitada = parseFloat($('#cantidad_a_tomar').val());
+    const maxTomar = parseFloat($('#max_cantidad_tomar').text());
+
+    if (!cantidadSolicitada || cantidadSolicitada <= 0) {
+        Swal.fire('Advertencia', 'Ingrese una cantidad válida', 'warning');
+        return;
+    }
+
+    if (cantidadSolicitada > maxTomar) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Cantidad excedida',
+            text: `La cantidad máxima disponible es ${maxTomar.toFixed(4)}`
+        });
+        return;
+    }
+
+    calcularDistribucionFifo(cantidadSolicitada);
+});
+
+
+function calcularDistribucionFifo(cantidadSolicitada) {
+    const lotes = stockConsultadoActual.insumo.lotes_asignados;
+    const tbody = $('#bodyLotesFifo');
+    tbody.empty();
+
+    let cantidadRestante = cantidadSolicitada;
+    let orden = 1;
+
+    lotes.forEach(lote => {
+        if (cantidadRestante <= 0) return;
+
+        const cantidadTomar = Math.min(cantidadRestante, lote.stock_disponible);
+        const stockFinal = lote.stock_disponible - cantidadTomar;
+        cantidadRestante -= cantidadTomar;
+
+        const fechaVenc = lote.fecha_vencimiento ? lote.fecha_vencimiento : 'Sin vencimiento';
+        const rowClass = cantidadTomar > 0 ? 'table-info' : '';
+
+        tbody.append(`
+            <tr class="${rowClass}">
+                <td><strong>${lote.lote}</strong></td>
+                <td>${fechaVenc}</td>
+                <td class="text-right">${lote.stock_disponible.toFixed(4)}</td>
+                <td class="text-right"><strong class="text-primary">${cantidadTomar.toFixed(4)}</strong></td>
+                <td class="text-right">${stockFinal.toFixed(4)}</td>
+                <td class="text-center"><span class="badge badge-primary">${orden}°</span></td>
+            </tr>
+        `);
+
+        orden++;
+    });
+
+    $('#detalleLotesFifo').slideDown();
+}
+
+$('#btnAgregarDepositoModal').on('click', function() {
+    const itemId = $('#modal_item_id').val();
+    const depositoId = $('#modal_deposito_seleccionado').val();
+    const cantidadSolicitada = parseFloat($('#cantidad_a_tomar').val());
+
+    if (!stockConsultadoActual) {
+        Swal.fire('Error', 'Primero consulte el stock del depósito', 'error');
+        return;
+    }
+
+    if (!cantidadSolicitada || cantidadSolicitada <= 0) {
+        Swal.fire('Advertencia', 'Ingrese una cantidad válida', 'warning');
+        return;
+    }
+
+    // ⭐ VALIDACIÓN AGREGADA: Verificar si el depósito ya fue asignado
+    const yaAsignado = insumosConAsignaciones[itemId].asignaciones.some(
+        a => a.deposito_id == depositoId
+    );
+    
+    if (yaAsignado) {
+        Swal.fire({
+            icon: 'warning',
+            title: 'Depósito duplicado',
+            text: 'Este depósito ya fue asignado para este insumo. Si desea modificar la cantidad, elimine la asignación anterior primero.'
+        });
+        return;
+    }
+
+    // Calcular lotes específicos para esta cantidad
+    const lotesAsignados = [];
+    let cantidadRestante = cantidadSolicitada;
+
+    stockConsultadoActual.insumo.lotes_asignados.forEach(lote => {
+        if (cantidadRestante <= 0) return;
+
+        const cantidadTomar = Math.min(cantidadRestante, lote.stock_disponible);
+        
+        lotesAsignados.push({
+            id_registro_stock: lote.id_registro_stock,
+            lote: lote.lote,
+            cantidad_a_transferir: cantidadTomar,
+            stock_disponible: lote.stock_disponible,
+            fecha_vencimiento: lote.fecha_vencimiento,
+            unidad: lote.unidad
+        });
+
+        cantidadRestante -= cantidadTomar;
+    });
+
+    const nuevaAsignacion = {
+        deposito_id: depositoId,
+        deposito_nombre: stockConsultadoActual.deposito_nombre,
+        cantidad_cubierta: cantidadSolicitada,
+        lotes_asignados: lotesAsignados
+    };
+
+    insumosConAsignaciones[itemId].asignaciones.push(nuevaAsignacion);
+    insumosConAsignaciones[itemId].cantidad_asignada += cantidadSolicitada;
+    insumosConAsignaciones[itemId].cantidad_faltante = Math.max(0, 
+        insumosConAsignaciones[itemId].cantidad_necesaria - insumosConAsignaciones[itemId].cantidad_asignada
+    );
+
+    // Limpiar y recargar
+    limpiarPanelStock(); // ⭐ Esto evita hacer doble clic
+    cargarAsignacionesExistentes(itemId);
+
+    Swal.fire({
+        icon: 'success',
+        title: 'Depósito agregado',
+        html: `
+            <p>Se asignó <strong>${cantidadSolicitada.toFixed(4)}</strong> unidades</p>
+            <p class="text-muted">del depósito <strong>${stockConsultadoActual.deposito_nombre}</strong></p>
+        `,
+        timer: 2000,
+        showConfirmButton: false
+    });
+});
+
+
+
+function limpiarPanelStock() {
+    $('#panelStockDisponible').hide();
+    $('#detalleLotesFifo').hide();
+    $('#select_deposito_modal').val('').trigger('change');
+    $('#cantidad_a_tomar').val('');
+    stockConsultadoActual = null;
+}
+
+        // ============================================
+        // Al abrir el modal, limpiar todo
+        // ============================================
+        $('#modalAsignarDepositos').on('show.bs.modal', function() {
+            limpiarPanelStock();
+        });
+
+
+
+
+
+
+
+// ============================================
+// ⭐ NUEVO: BOTÓN APLICAR TODO
+// ============================================
+$('#btnAplicarTodo').on('click', function() {
+    aplicarTodoAutomatico();
+});
+
+function aplicarTodoAutomatico() {
+    // Verificar si hay insumos sin asignar
+    const insumosIncompletos = Object.keys(insumosConAsignaciones).filter(itemId => {
+        return insumosConAsignaciones[itemId].cantidad_faltante > 0.0001;
+    });
+
+    if (insumosIncompletos.length === 0) {
+        Swal.fire({
+            icon: 'info',
+            title: 'Todo asignado',
+            text: 'Todos los insumos ya tienen sus depósitos asignados'
+        });
+        return;
+    }
+
+    Swal.fire({
+        title: '¿Aplicar asignación automática?',
+        html: `
+            <p>Se procesarán <strong>${insumosIncompletos.length}</strong> insumo(s) pendiente(s).</p>
+            <p class="text-muted">El sistema aplicará FIFO automático para encontrar la mejor distribución desde todos los depósitos disponibles.</p>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-magic"></i> Sí, aplicar FIFO automático',
+        cancelButtonText: '<i class="fas fa-times"></i> Cancelar',
+        confirmButtonColor: '#28a745'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            procesarTodosLosInsumos(insumosIncompletos);
+        }
+    });
+}
+
+function procesarTodosLosInsumos(listaItemIds) {
+    Swal.fire({
+        title: 'Procesando todos los insumos...',
+        html: `
+            <div class="text-center">
+                <div class="spinner-border text-primary mb-3" role="status"></div>
+                <p>Analizando stock de todos los depósitos</p>
+                <p class="text-muted">Aplicando FIFO inteligente...</p>
+                <div class="progress mt-3">
+                    <div class="progress-bar" id="progressBar" style="width: 0%"></div>
+                </div>
+                <small id="progressText">Iniciando...</small>
+            </div>
+        `,
+        allowOutsideClick: false,
+        showConfirmButton: false
+    });
+
+    // Consultar TODOS los depósitos para TODOS los insumos
+    $.ajax({
+        url: URLS.validarStockDeposito,
+        method: 'POST',
+        data: JSON.stringify({
+            id_pedido: $('#id_pedido_transferencia').val(),
+            deposito_id: 'ALL' // Consultar todos los depósitos
+        }),
+        contentType: 'application/json',
+        success: function(response) {
+            if (!response.success) {
+                Swal.close();
+                Swal.fire('Error', response.message, 'error');
+                return;
+            }
+
+            procesarAsignacionMasiva(listaItemIds, response);
+        },
+        error: function(xhr) {
+            Swal.close();
+            Swal.fire('Error', xhr.responseJSON?.message || 'Error al consultar stock', 'error');
+        }
+    });
+}
+
+function procesarAsignacionMasiva(listaItemIds, responseData) {
+    let totalAsignados = 0;
+    let totalProcesados = 0;
+    let resultadosDetallados = [];
+
+    listaItemIds.forEach((itemId, index) => {
+        const porcentaje = Math.round((index / listaItemIds.length) * 100);
+        $('#progressBar').css('width', `${porcentaje}%`);
+        $('#progressText').text(`Procesando insumo ${index + 1} de ${listaItemIds.length}`);
+
+        const resultado = asignarInsumoAutomatico(itemId, responseData);
+        
+        if (resultado.asignado) {
+            totalAsignados++;
+            actualizarFilaInsumo(itemId);
+        }
+
+        resultadosDetallados.push({
+            itemId: itemId,
+            descripcion: insumosConAsignaciones[itemId].item_descripcion,
+            ...resultado
+        });
+
+        totalProcesados++;
+    });
+
+    // Completar barra de progreso
+    $('#progressBar').css('width', '100%');
+    $('#progressText').text('Finalizando...');
+
+    setTimeout(() => {
+        Swal.close();
+        mostrarResultadosAsignacionMasiva(totalAsignados, totalProcesados, resultadosDetallados);
+    }, 500);
+}
+
+function asignarInsumoAutomatico(itemId, responseData) {
+    const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
+    
+    if (cantidadFaltante <= 0.0001) {
+        return { asignado: false, motivo: 'Ya completo' };
+    }
+
+    // Consolidar todos los lotes de todos los depósitos para este insumo
+    let todosLosLotes = [];
+    
+    responseData.depositos.forEach(deposito => {
+        const insumo = deposito.insumos.find(i => i.item_id == itemId);
+        
+        if (insumo && insumo.lotes_asignados) {
+            insumo.lotes_asignados.forEach(lote => {
+                // Excluir depósitos ya asignados
+                const yaAsignado = insumosConAsignaciones[itemId].asignaciones.some(
+                    a => a.deposito_id == deposito.deposito_id
+                );
+                
+                if (!yaAsignado && lote.stock_disponible > 0) {
+                    todosLosLotes.push({
+                        ...lote,
+                        deposito_id: deposito.deposito_id,
+                        deposito_nombre: deposito.deposito_nombre
+                    });
+                }
+            });
+        }
+    });
+
+    if (todosLosLotes.length === 0) {
+        return { asignado: false, motivo: 'Sin stock disponible' };
+    }
+
+    // Ordenar por fecha de vencimiento (FIFO)
+    todosLosLotes.sort((a, b) => {
+        const fechaA = a.fecha_vencimiento ? new Date(a.fecha_vencimiento) : new Date('9999-12-31');
+        const fechaB = b.fecha_vencimiento ? new Date(b.fecha_vencimiento) : new Date('9999-12-31');
+        return fechaA - fechaB;
+    });
+
+    // Calcular distribución óptima
+    let cantidadRestante = cantidadFaltante;
+    let depositosUsados = {};
+
+    todosLosLotes.forEach(lote => {
+        if (cantidadRestante <= 0) return;
+
+        const cantidadTomar = Math.min(cantidadRestante, lote.stock_disponible);
+
+        if (!depositosUsados[lote.deposito_id]) {
+            depositosUsados[lote.deposito_id] = {
+                deposito_id: lote.deposito_id,
+                deposito_nombre: lote.deposito_nombre,
+                cantidad_total: 0,
+                lotes: []
+            };
+        }
+
+        depositosUsados[lote.deposito_id].lotes.push({
+            ...lote,
+            cantidad_a_tomar: cantidadTomar
+        });
+
+        depositosUsados[lote.deposito_id].cantidad_total += cantidadTomar;
+        cantidadRestante -= cantidadTomar;
+    });
+
+    // Aplicar las asignaciones
+    const distribucionPropuesta = Object.values(depositosUsados);
+    
+    distribucionPropuesta.forEach(deposito => {
+        const nuevaAsignacion = {
+            deposito_id: deposito.deposito_id,
+            deposito_nombre: deposito.deposito_nombre,
+            cantidad_cubierta: deposito.cantidad_total,
+            lotes_asignados: deposito.lotes.map(lote => ({
+                id_registro_stock: lote.id_registro_stock,
+                lote: lote.lote,
+                cantidad_a_transferir: lote.cantidad_a_tomar,
+                stock_disponible: lote.stock_disponible,
+                fecha_vencimiento: lote.fecha_vencimiento,
+                unidad: lote.unidad
+            }))
+        };
+
+        insumosConAsignaciones[itemId].asignaciones.push(nuevaAsignacion);
+        insumosConAsignaciones[itemId].cantidad_asignada += deposito.cantidad_total;
+    });
+
+    insumosConAsignaciones[itemId].cantidad_faltante = Math.max(0,
+        insumosConAsignaciones[itemId].cantidad_necesaria - insumosConAsignaciones[itemId].cantidad_asignada
+    );
+
+    const cantidadCubierta = distribucionPropuesta.reduce((sum, d) => sum + d.cantidad_total, 0);
+    
+    return {
+        asignado: true,
+        cantidadCubierta: cantidadCubierta,
+        depositosUsados: distribucionPropuesta.length,
+        faltante: insumosConAsignaciones[itemId].cantidad_faltante
+    };
+}
+
+function mostrarResultadosAsignacionMasiva(totalAsignados, totalProcesados, resultados) {
+    let html = `
+        <div class="alert alert-${totalAsignados === totalProcesados ? 'success' : 'warning'}">
+            <h5><i class="fas fa-check-circle"></i> Proceso Completado</h5>
+            <p><strong>Insumos procesados:</strong> ${totalProcesados}</p>
+            <p><strong>Insumos asignados:</strong> ${totalAsignados}</p>
+        </div>
+    `;
+
+    html += '<div class="mt-3">';
+    
+    resultados.forEach(resultado => {
+        const icono = resultado.asignado ? 
+            '<i class="fas fa-check-circle text-success"></i>' : 
+            '<i class="fas fa-exclamation-triangle text-warning"></i>';
+        
+        html += `
+            <div class="border-bottom py-2">
+                ${icono} <strong>${resultado.descripcion}</strong><br>
+                <small class="text-muted">
+        `;
+        
+        if (resultado.asignado) {
+            html += `Asignado: ${resultado.cantidadCubierta.toFixed(4)} desde ${resultado.depositosUsados} depósito(s)`;
+            if (resultado.faltante > 0.0001) {
+                html += ` | Faltante: ${resultado.faltante.toFixed(4)}`;
+            }
+        } else {
+            html += `${resultado.motivo}`;
+        }
+        
+        html += '</small></div>';
+    });
+    
+    html += '</div>';
+
+    Swal.fire({
+        title: 'Resultados de Asignación Automática',
+        html: html,
+        width: '800px',
+        confirmButtonText: '<i class="fas fa-check"></i> Entendido',
+        confirmButtonColor: '#28a745'
+    });
+}
+
+function formatearNumero(num, decimales) {
+    if (num == null || isNaN(num)) return '0';
+    return parseFloat(num).toLocaleString('de-DE', {
+        minimumFractionDigits: decimales,
+        maximumFractionDigits: decimales
+    });
+}
+});
+
+</script>
+{% endblock %}

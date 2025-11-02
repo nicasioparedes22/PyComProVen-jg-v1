@@ -547,4 +547,8 @@ class ProgramaProduccionDao:
             if con:
                 con.close()
 
+## obtener programa producto
+  
+        
+
 

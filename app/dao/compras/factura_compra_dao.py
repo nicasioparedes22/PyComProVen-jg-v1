@@ -231,6 +231,35 @@ class FacturaCompraDAO:
             con.close()
         return dicc
     
+    def get_depositos_activos_sin_depo_produccion(self, id_sucu):
+            query = '''
+                select d.id, d.descripcion as nombre, s.nombre_sucursal as sucursal from depositos d 
+                    join sucursales s ON d.sucursal_id = d.sucursal_id where  d.sucursal_id = %s
+                    and d.id != 4;  -- Excluir depósito de producción (ajusta el ID según tu configuración)
+                '''
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            dicc = []
+            try:
+                cur.execute(query, (id_sucu,))
+                rows = cur.fetchall()
+                if not rows:
+                    return None
+                dicc = [{
+                    'id': row[0],
+                    'nombre': row[1],
+                    'sucursal': row[2]
+                } for row in rows]
+                
+            except psycopg2.Error as e:
+                print(f"Error al obtener depositos: {e}")
+                dicc = []
+            finally:
+                cur.close()
+                con.close()
+            return dicc
+    
     def verificar_factura_existente(self, nro_factura, id_proveedor):
         """Verifica si ya existe una factura con el mismo número para el proveedor dado"""
         query = '''

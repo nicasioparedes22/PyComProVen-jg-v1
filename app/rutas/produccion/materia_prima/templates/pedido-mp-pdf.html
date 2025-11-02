@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Pedido MP N° {{ pedido.cabecera.nro_pedido }}</title>
+<style>
+@page { size: A4; margin: 15mm; }
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11px;
+    color: #333;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 95%;
+    margin: 0 auto;
+    background: white;
+    padding: 20px 30px;
+    border-radius: 8px;
+}
+
+/* --- TITULOS DE SECCION --- */
+.section-title {
+    background: #e9f2ff;
+    color: #004085;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-left: 4px solid #007bff;
+    margin-top: 18px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* --- TABLAS --- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+}
+
+th, td {
+    border: 0.5px solid #ccc;
+    padding: 5px 6px;
+    vertical-align: middle;
+}
+
+th {
+    background: #f0f0f0;
+    text-align: center;
+    font-weight: bold;
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+/* --- SUBTABLAS DE INFO --- */
+table.info td {
+    border: none;
+    padding: 3px 5px;
+}
+
+/* --- TITULO PRINCIPAL --- */
+h2 {
+    text-align: center;
+    text-transform: uppercase;
+    margin: 0 0 10px 0;
+    color: #222;
+}
+
+/* --- PIE DE PÁGINA --- */
+.footer {
+    text-align: right;
+    font-size: 10px;
+    color: #555;
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #ccc;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h2>Pedido de Materia Prima N° {{ pedido.cabecera.nro_pedido }}</h2>
+
+    <div class="section-title">📄 Parámetros del Documento</div>
+    <table class="info">
+        <tr>
+            <td><b>Establecimiento:</b> {{ pedido.cabecera.establecimiento_nombre or 'Iris Iris' }}</td>
+            <td><b>Tipo Documento:</b> Pedido MP</td>
+            <td><b>Fecha Pedido:</b> {{ to_human_date(pedido.cabecera.fecha_pedido) }}</td>
+            <td><b>Nro Pedido:</b> {{ pedido.cabecera.nro_pedido }}</td>
+        </tr>
+    </table>
+
+    <div class="section-title">⚙️ Parámetros del Pedido</div>
+    <table class="info">
+        <tr>
+            <td><b>Depósito Destino:</b> {{ pedido.cabecera.deposito_destino_nombre }}</td>
+            <td><b>Estado:</b> {{ pedido.cabecera.estado_desc }}</td>
+            <td><b>Programa Producción:</b> {{ pedido.cabecera.nombre_produccion }}</td>
+        </tr>
+        <tr>
+            <td colspan="3"><b>Observaciones:</b> {{ pedido.cabecera.observaciones or '-' }}</td>
+        </tr>
+    </table>
+
+    <div class="section-title">📦 Producto a Producir</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Programa Nombre</th>
+                <th>Producto a Producir</th>
+                <th>Nombre Fórmula</th>
+                <th class="text-right">Cantidad a Producir</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for p in pedido.productos %}
+            <tr>
+                <td>Programa {{ p.programa_produccion_id }}</td>
+                <td>{{ p.producto_desc }}</td>
+                <td>{{ p.formula_nombre }}</td>
+                <td class="text-right">
+                {% if (p.unidad_base or p.unidad_conversion) == 'unid' %}
+                    {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                {% else %}
+                    {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                {% endif %}
+                </td>
+            </tr>
+            {% else %}
+            <tr><td colspan="4" class="text-center">No hay productos cargados</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="section-title">📋 Detalle necesidad a solicitar</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Producto a Producir</th>
+                <th>#Ítem / ID</th>
+                <th>Descripción Insumo / MP</th>
+                <th>Unid. Insumo</th>
+                <th class="text-right">Cant. total Equiv</th>
+                <th>Unid. Conversión</th>
+                <th class="text-right">Cantidad a Solicitar</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for i in pedido.insumos %}
+          <tr>
+                <td>{{ pedido.productos[0].producto_desc }}</td>
+                <td class="text-center">{{ i.item_id }}</td>
+                <td>{{ i.item_descripcion }}</td>
+                <td class="text-center">{{ i.unidad_base or i.unidad_conversion }}</td>
+
+                <td class="text-right">
+                    {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
+                        {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    {% else %}
+                        {{ "{:,.2f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    {% endif %}
+                </td>
+
+                <td class="text-center">{{ i.unidad_conversion }}</td>
+
+                <td class="text-right">
+                    {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
+                        {{ "{:,.0f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    {% else %}
+                        {{ "{:,.4f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    {% endif %}
+                </td>
+            </tr>
+
+            {% else %}
+            <tr><td colspan="7" class="text-center">Sin insumos registrados</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <div class="footer">
+        Generado por: <b>{{ pedido.cabecera.usuario_creacion or 'Usuario desconocido' }}</b>
+        — {{ fecha_generacion }}
+    </div>
+
+</div>
+
+</body>
+</html>
