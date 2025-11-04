@@ -307,20 +307,24 @@ class GestionarMateriaPrimaDao:
             if con:
                 con.close()
     
+   
     def obtener_pedido_detalle(self, id_pedido):
         """
-        Obtiene el detalle completo de un pedido con sus insumos
+        Obtiene el detalle completo de un pedido:
+        - Cabecera
+        - Productos con sus insumos
+        - Insumos agrupados por item_id (suma total)
         """
         conexion = Conexion()
         con = None
         cur = None
-        
+
         try:
             con = conexion.getConexion()
             cur = con.cursor()
-            
+
             # ============================================
-            # 1. OBTENER CABECERA
+            # 1️⃣ CABECERA
             # ============================================
             query_cabecera = '''
                 SELECT 
@@ -336,23 +340,22 @@ class GestionarMateriaPrimaDao:
                     pmc.programa_produccion_id,
                     pmc.observaciones,
                     pp.nombre_produccion,
-                    concat(p.nombres, ' ', p.apellidos)  as usuario_creador
+                    concat(p.nombres, ' ', p.apellidos) as usuario_creador
                 FROM pedido_materia_prima_cabecera pmc
                 INNER JOIN estados est ON pmc.estado_id = est.id
-                INNER JOIN programa_produccion pp on pp.id_programa = pmc.programa_produccion_id 
+                INNER JOIN programa_produccion pp ON pp.id_programa = pmc.programa_produccion_id 
                 INNER JOIN depositos d ON pmc.deposito_destino_id = d.id
-                inner join usuarios u on u.id_usuario = pmc.usuario_creador_id 
-                inner join funcionarios f on f.id = u.funcionario_id 
-                inner join personas p on p.id_persona = f.persona_id 
+                INNER JOIN usuarios u ON u.id_usuario = pmc.usuario_creador_id 
+                INNER JOIN funcionarios f ON f.id = u.funcionario_id 
+                INNER JOIN personas p ON p.id_persona = f.persona_id 
                 WHERE pmc.id_pedido_mp = %s
             '''
-            
             cur.execute(query_cabecera, (id_pedido,))
             cab = cur.fetchone()
-            
+
             if not cab:
                 return {'success': False, 'message': 'Pedido no encontrado'}
-            
+
             cabecera = {
                 'id': cab[0],
                 'establecimiento_id': cab[1],
@@ -368,9 +371,9 @@ class GestionarMateriaPrimaDao:
                 'nombre_produccion': f"({cab[9]}) {cab[11]}",
                 'usuario_creacion': cab[12]
             }
-            
+
             # ============================================
-            # 2. OBTENER PRODUCTOS
+            # 2️⃣ PRODUCTOS DEL PEDIDO
             # ============================================
             query_productos = '''
                 SELECT 
@@ -387,96 +390,110 @@ class GestionarMateriaPrimaDao:
                 WHERE pdp.id_pedido_mp = %s
                 AND pdp.activo = TRUE
             '''
-            
             cur.execute(query_productos, (id_pedido,))
-            rows_productos = cur.fetchall()
-            
-            productos = []
-            for row in rows_productos:
-                productos.append({
-                    'id_detalle_producto': row[0],
-                    'programa_produccion_id': row[1],
-                    'producto_producir_id': row[2],
-                    'producto_desc': row[3],
-                    'formula_id': row[4],
-                    'formula_nombre': row[5],
-                    'cantidad_producir': float(row[6])
-                })
-            
+            productos = [
+                {
+                    'id_detalle_producto': r[0],
+                    'programa_produccion_id': r[1],
+                    'producto_producir_id': r[2],
+                    'producto_desc': r[3],
+                    'formula_id': r[4],
+                    'formula_nombre': r[5],
+                    'cantidad_producir': float(r[6])
+                } for r in cur.fetchall()
+            ]
+
             # ============================================
-            # 3. OBTENER INSUMOS (¡ESTO FALTABA!)
+            # 3️⃣ INSUMOS DETALLADOS
             # ============================================
             query_insumos = '''
                 SELECT 
                     pdi.id_detalle_insumo,
                     pdi.id_detalle_producto,
-                    pdi.id_detalle_formula,
                     pdi.item_id,
                     i.descripcion AS item_descripcion,
-                    pdi.id_unidad_conversion,
-                    um_conv.abreviatura AS unidad_conversion,
                     i.id_unidad_medida AS unidad_base_id,
                     um_base.abreviatura AS unidad_base,
+                    pdi.id_unidad_conversion,
+                    um_conv.abreviatura AS unidad_conversion,
                     pdi.cantidad_solicitar,
                     pdi.total_equivalente
                 FROM pedido_materia_prima_detalle_insumos pdi
                 INNER JOIN items i ON pdi.item_id = i.codigo_item
                 INNER JOIN unidad_medida um_conv ON pdi.id_unidad_conversion = um_conv.id
-                INNER JOIN unidad_medida um_base ON i.id_unidad_medida = um_base.id                 WHERE pdi.id_pedido_mp = %s
+                INNER JOIN unidad_medida um_base ON i.id_unidad_medida = um_base.id
+                WHERE pdi.id_pedido_mp = %s
                 AND pdi.activo = TRUE
                 ORDER BY pdi.id_detalle_producto, i.descripcion
             '''
-            
             cur.execute(query_insumos, (id_pedido,))
-            rows_insumos = cur.fetchall()
-            
-            insumos = []
-            for row in rows_insumos:
-                insumos.append({
-                    'id_detalle_insumo': row[0],
-                    'id_detalle_producto': row[1],
-                    'id_detalle_formula': row[2],
-                    'item_id': row[3],
-                    'item_descripcion': row[4],
-                    'unidad_conversion_id': row[5],
-                    'unidad_conversion': row[6],
-                    'unidad_base_id': row[7],
-                    'unidad_base': row[8],
-                    'cantidad_solicitar': float(row[9]),
-                    'total_equivalente': float(row[10]) if row[10] else float(row[9])
-                })
-            
+            insumos_detalle = [
+                {
+                    'id_detalle_insumo': r[0],
+                    'id_detalle_producto': r[1],
+                    'item_id': r[2],
+                    'item_descripcion': r[3],
+                    'unidad_base_id': r[4],
+                    'unidad_base': r[5],
+                    'unidad_conversion_id': r[6],
+                    'unidad_conversion': r[7],
+                    'cantidad_solicitar': float(r[8]),
+                    'total_equivalente': float(r[9]) if r[9] else float(r[8])
+                }
+                for r in cur.fetchall()
+            ]
+
             # ============================================
-            # 4. AGRUPAR INSUMOS POR PRODUCTO
+            # 4️⃣ ASIGNAR INSUMOS A CADA PRODUCTO
             # ============================================
             for producto in productos:
                 producto['insumos'] = [
-                    insumo for insumo in insumos 
-                    if insumo['id_detalle_producto'] == producto['id_detalle_producto']
+                    i for i in insumos_detalle if i['id_detalle_producto'] == producto['id_detalle_producto']
                 ]
-            
-            print(f"✅ Pedido recuperado: {len(productos)} productos, {len(insumos)} insumos")
-            
+
+            # ============================================
+            # 5️⃣ AGRUPAR INSUMOS COMPARTIDOS POR item_id
+            # ============================================
+            insumos_agrupados = {}
+            for ins in insumos_detalle:
+                item_id = ins['item_id']
+                if item_id not in insumos_agrupados:
+                    insumos_agrupados[item_id] = {
+                        'item_id': ins['item_id'],
+                        'item_descripcion': ins['item_descripcion'],
+                        'unidad_base': ins['unidad_base'],
+                        'unidad_conversion': ins['unidad_conversion'],
+                        'cantidad_total': 0.0,
+                        'total_equivalente': 0.0
+                    }
+                insumos_agrupados[item_id]['cantidad_total'] += ins['cantidad_solicitar']
+                insumos_agrupados[item_id]['total_equivalente'] += ins['total_equivalente']
+
+            # Convertir a lista ordenada
+            insumos_agrupados = sorted(insumos_agrupados.values(), key=lambda x: x['item_descripcion'])
+
+            print(f"✅ Pedido {id_pedido}: {len(productos)} productos, {len(insumos_detalle)} insumos detallados, {len(insumos_agrupados)} agrupados")
+
             return {
                 'success': True,
                 'cabecera': cabecera,
                 'productos': productos,
-                'insumos': insumos
+                'insumos': insumos_agrupados,
+                'insumos_detallados': insumos_detalle  # 👈 Agregá esta línea
+
             }
-            
+
         except Exception as e:
             print(f"❌ Error en obtener_pedido_detalle: {e}")
             import traceback
             traceback.print_exc()
-            return {
-                'success': False,
-                'message': f'Error al obtener detalle: {str(e)}'
-            }
+            return {'success': False, 'message': f'Error al obtener detalle: {str(e)}'}
         finally:
             if cur:
                 cur.close()
             if con:
                 con.close()
+
 
 
 

@@ -337,7 +337,8 @@
                       <thead class="thead-light">
                           <tr>
                               <th style="width: 8%;">Item ID</th>
-                              <th style="width: 30%;">Descripción</th>
+                              <th style="width: 25%;">Descripción</th>
+                              <th style="width: 12%;" class="text-right">Unidad</th>
                               <th style="width: 12%;" class="text-right">Cant. Necesaria</th>
                               <th style="width: 12%;" class="text-right">Cant. Asignada</th>
                               <th style="width: 12%;" class="text-right">Cant. Faltante</th>
@@ -402,7 +403,10 @@
                     <div class="row">
                         <div class="col-md-6">
                             <strong>Item:</strong> <span id="modal_item_descripcion">-</span>
-                        </div>
+                            <div class="mt-1">
+                                <strong>Unidad:</strong> <span id="modal_unidad">-</span>
+                            </div>                 
+                               </div>
                         <div class="col-md-6">
                             <strong>Cantidad necesaria:</strong> <span id="modal_cantidad_necesaria">-</span><br>
                             <strong>Cantidad faltante:</strong> <span id="modal_cantidad_faltante" class="text-danger">-</span>
@@ -834,6 +838,7 @@ $('#btnTomarTodo').on('click', function() {
                     <tr id="row_insumo_${insumo.item_id}" class="row-sin-asignar">
                     <td>${insumo.item_id}</td>
                     <td>${insumo.item_descripcion}</td>
+                     <td class="text-center">${insumo.unidad_base}</td>
                     <td class="text-right"><strong>${formatearNumero(insumo.total_equivalente,4)}</strong></td>
                     <td class="text-right" id="cant_asignada_${insumo.item_id}">0.0000</td>
                     <td class="text-right" id="cant_faltante_${insumo.item_id}">${formatearNumero(insumo.total_equivalente,6)}</td>
@@ -844,6 +849,7 @@ $('#btnTomarTodo').on('click', function() {
                         <button type="button" class="btn btn-sm btn-info btn-asignar-depositos" 
                                 data-item-id="${insumo.item_id}" 
                                 data-item-desc="${insumo.item_descripcion}"
+                                data-unidad="${insumo.unidad_base || '-'}"
                                 data-cantidad-necesaria="${insumo.total_equivalente}">
                             <i class="fas fa-warehouse"></i> Asignar Depósitos
                         </button>
@@ -863,9 +869,12 @@ $(document).on('click', '.btn-asignar-depositos', function() {
     const itemId = $(this).data('item-id');
     const itemDesc = $(this).data('item-desc');
     const cantidadNecesaria = $(this).data('cantidad-necesaria');
+    const unidad = $(this).data('unidad') || '-';
+
 
     $('#modal_item_id').val(itemId);
-    $('#modal_item_descripcion').text(itemDesc);
+    $('#modal_item_descripcion').text(itemId + ' - '+itemDesc);
+    $('#modal_unidad').text(unidad);
     $('#modal_cantidad_necesaria').text(parseFloat(cantidadNecesaria).toFixed(4));
 
     // Cargar asignaciones existentes

@@ -81,6 +81,32 @@ h2 {
     padding-top: 10px;
     border-top: 1px solid #ccc;
 }
+
+/* --- BLOQUES DE PRODUCTO --- */
+.producto-bloque {
+    background: #f9fbff;
+    border: 1px solid #d0e3ff;
+    border-radius: 5px;
+    padding: 8px 10px;
+    margin-top: 15px;
+    margin-bottom: 8px;
+}
+
+.producto-bloque strong {
+    color: #004085;
+}
+/* --- EVITAR CORTES EN TABLAS IMPORTANTES --- */
+.section-title, table {
+    page-break-inside: avoid;
+}
+
+thead {
+    display: table-header-group;
+}
+tr {
+    page-break-inside: avoid;
+}
+
 </style>
 </head>
 <body>
@@ -89,6 +115,9 @@ h2 {
 
     <h2>Pedido de Materia Prima N° {{ pedido.cabecera.nro_pedido }}</h2>
 
+    <!-- ========================== -->
+    <!-- CABECERA DOCUMENTO -->
+    <!-- ========================== -->
     <div class="section-title">📄 Parámetros del Documento</div>
     <table class="info">
         <tr>
@@ -99,6 +128,9 @@ h2 {
         </tr>
     </table>
 
+    <!-- ========================== -->
+    <!-- PARAMETROS DEL PEDIDO -->
+    <!-- ========================== -->
     <div class="section-title">⚙️ Parámetros del Pedido</div>
     <table class="info">
         <tr>
@@ -111,14 +143,17 @@ h2 {
         </tr>
     </table>
 
-    <div class="section-title">📦 Producto a Producir</div>
+    <!-- ========================== -->
+    <!-- PRODUCTOS -->
+    <!-- ========================== -->
+    <div class="section-title">📦 Productos a Producir</div>
     <table>
         <thead>
             <tr>
-                <th>Programa Nombre</th>
-                <th>Producto a Producir</th>
-                <th>Nombre Fórmula</th>
-                <th class="text-right">Cantidad a Producir</th>
+                <th>Programa</th>
+                <th>Producto</th>
+                <th>Fórmula</th>
+                <th class="text-right">Cantidad</th>
             </tr>
         </thead>
         <tbody>
@@ -128,11 +163,7 @@ h2 {
                 <td>{{ p.producto_desc }}</td>
                 <td>{{ p.formula_nombre }}</td>
                 <td class="text-right">
-                {% if (p.unidad_base or p.unidad_conversion) == 'unid' %}
-                    {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                {% else %}
-                    {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                {% endif %}
+                    {{ "{:,.2f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
                 </td>
             </tr>
             {% else %}
@@ -141,52 +172,109 @@ h2 {
         </tbody>
     </table>
 
-    <div class="section-title">📋 Detalle necesidad a solicitar</div>
-    <table>
-        <thead>
-            <tr>
-                <th>Producto a Producir</th>
-                <th>#Ítem / ID</th>
-                <th>Descripción Insumo / MP</th>
-                <th>Unid. Insumo</th>
-                <th class="text-right">Cant. total Equiv</th>
-                <th>Unid. Conversión</th>
-                <th class="text-right">Cantidad a Solicitar</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for i in pedido.insumos %}
-          <tr>
-                <td>{{ pedido.productos[0].producto_desc }}</td>
-                <td class="text-center">{{ i.item_id }}</td>
-                <td>{{ i.item_descripcion }}</td>
-                <td class="text-center">{{ i.unidad_base or i.unidad_conversion }}</td>
+    <!-- ========================== -->
+    <!-- DETALLE DE INSUMOS -->
+    <!-- ========================== -->
+    <div class="section-title">📋 Detalle de Insumos por Producto</div>
 
-                <td class="text-right">
-                    {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
-                        {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                    {% else %}
-                        {{ "{:,.2f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                    {% endif %}
-                </td>
+    {% set insumos_relacionados = pedido.insumos_detallados or pedido.insumos %}
+    {% for p in pedido.productos %}
+        <div class="producto-bloque">
+            <strong>Producto:</strong> {{ p.producto_desc }} &nbsp; | &nbsp;
+            <strong>Fórmula:</strong> {{ p.formula_nombre }} &nbsp; | &nbsp;
+            <strong>Cantidad:</strong> 
+            {{ "{:,.2f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
+        </div>
 
-                <td class="text-center">{{ i.unidad_conversion }}</td>
+        <table>
+            <thead>
+                <tr>
+                    <th>#Ítem / ID</th>
+                    <th>Descripción Insumo / MP</th>
+                    <th>Unid. Insumo</th>
+                    <th class="text-right">Cant. total Equiv</th>
+                    <th>Unid. Conversión</th>
+                    <th class="text-right">Cantidad a Solicitar</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for i in insumos_relacionados if i.id_detalle_producto == p.id_detalle_producto %}
+                <tr>
+                    <td class="text-center">{{ i.item_id }}</td>
+                    <td>{{ i.item_descripcion }}</td>
+                    <td class="text-center">{{ i.unidad_base or i.unidad_conversion }}</td>
+                    <td class="text-right">
+                        {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
+                            {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {% else %}
+                            {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {% endif %}
+                    </td>
+                    <td class="text-center">{{ i.unidad_conversion }}</td>
+                    <td class="text-right">
+                        {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
+                            {{ "{:,.0f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {% else %}
+                            {{ "{:,.6f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {% endif %}
+                    </td>
+                </tr>
+                {% else %}
+                <tr><td colspan="6" class="text-center text-muted">Sin insumos asociados</td></tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    {% else %}
+        <p class="text-center text-muted">No hay productos registrados</p>
+    {% endfor %}
 
-                <td class="text-right">
-                    {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
-                        {{ "{:,.0f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                    {% else %}
-                        {{ "{:,.4f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                    {% endif %}
-                </td>
-            </tr>
 
-            {% else %}
-            <tr><td colspan="7" class="text-center">Sin insumos registrados</td></tr>
-            {% endfor %}
-        </tbody>
-    </table>
+<div style="page-break-before: always; page-break-inside: avoid;">
+    <div class="section-title">📊 Resumen Total de Materias Primas e Insumos</div>
+        {% set datos = pedido.insumos or pedido.insumos_detallados %}
+        <table>
+            <thead>
+                <tr>
+                    <th>Descripción Insumo / Materia Prima</th>
+                    <th>Unid. Insumo</th>
+                    <th class="text-right">Cant. total Equiv</th>
+                    <th>Unid. Conversión</th>
+                    <th class="text-right">Cantidad a Solicitar</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set total_general = 0 %}
+                {% for i in datos %}
+                    <tr>
+                        <td>{{ i.item_descripcion }}</td>
+                        <td class="text-center">{{ i.unidad_base }}</td>
+                        <td class="text-right">
+                            {% if i.unidad_base == 'unid' %}
+                                {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {% else %}
+                                {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {% endif %}
+                        </td>
+                        <td class="text-center">{{ i.unidad_conversion }}</td>
+                        <td class="text-right">
+                            {% if i.unidad_base == 'unid' %}
+                                {{ "{:,.0f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {% else %}
+                                {{ "{:,.6f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="5" class="text-center">No hay insumos registrados</td></tr>
+                {% endfor %}
+     
+            </tbody>
+        </table>
+     </div> 
 
+
+
+    <!-- ========================== -->
     <div class="footer">
         Generado por: <b>{{ pedido.cabecera.usuario_creacion or 'Usuario desconocido' }}</b>
         — {{ fecha_generacion }}
