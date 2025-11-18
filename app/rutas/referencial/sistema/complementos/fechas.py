@@ -111,3 +111,36 @@ def to_iso_date_comparar(value):
             f"Cadena de fecha '{value}' no coincide con los formatos "
             f"esperados: DD/MM/YYYY o YYYY-MM-DD"
         )
+    
+def to_human_datetime(value):
+    """
+    Convierte datetime o cadena ISO a formato 'DD/MM/YYYY HH:MM'
+    Acepta formatos: '2025-11-16T22:37:49.707518' o datetime object
+    """
+    if not value:
+        return '-'
+    
+    # Si es string ISO
+    if isinstance(value, str):
+        try:
+            # Intentar parsear formato completo con microsegundos
+            if 'T' in value:
+                # Remover timezone si existe (+00:00, Z, etc)
+                value_clean = value.split('+')[0].split('Z')[0]
+                # Parsear con o sin microsegundos
+                if '.' in value_clean:
+                    dt = datetime.strptime(value_clean, '%Y-%m-%dT%H:%M:%S.%f')
+                else:
+                    dt = datetime.strptime(value_clean, '%Y-%m-%dT%H:%M:%S')
+            else:
+                # Formato sin T
+                dt = datetime.strptime(value, '%Y-%m-%d %H:%M:%S')
+        except ValueError:
+            return str(value)  # Si no se puede parsear, devolver original
+    # Si ya es datetime
+    elif isinstance(value, datetime):
+        dt = value
+    else:
+        return str(value)
+    
+    return dt.strftime('%d/%m/%Y %H:%M')

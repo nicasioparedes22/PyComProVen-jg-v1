@@ -460,7 +460,7 @@
                                 <div class="col-md-6">
                                     <label>Cantidad a tomar:</label>
                                     <div class="input-group">
-                                        <input type="number" class="form-control" id="cantidad_a_tomar" 
+                                        <input type="text" class="form-control" id="cantidad_a_tomar" 
                                                min="0" step="0.0001" placeholder="0.0000">
                                         <div class="input-group-append">
                                             <button class="btn btn-outline-secondary" type="button" id="btnTomarTodo">
@@ -574,6 +574,9 @@ $(document).ready(function() {
         validarStockDeposito: "{{ url_for('materia_prima_rutas.validar_stock_deposito') }}",
         procesarTransferencia: "{{ url_for('materia_prima_rutas.procesar_transferencia_mp') }}"
     };
+        let stockConsultadoActual = null;
+
+    validarEntradaNumerica('#cantidad_a_tomar');
 
     let pedidoActual = null;
     let insumosConAsignaciones = {}; // { item_id: { cantidad_necesaria, asignaciones: [{deposito_id, cantidad, lotes}] } }
@@ -669,20 +672,17 @@ function mostrarPanelStock(stockData, itemId) {
     const cantidadFaltante = insumosConAsignaciones[itemId].cantidad_faltante;
     const maxTomar = Math.min(stockDisponible, cantidadFaltante);
 
-
-
+    // ✅ USAR FORMATO PARAGUAYO EN TODOS LOS DISPLAYS
     $('#stock_disponible_cantidad').text(formatearNumero(stockDisponible, 4));
-$('#max_cantidad_tomar').text(formatearNumero(maxTomar, 4));
-$('#faltante_actual_info').text(formatearNumero(cantidadFaltante, 4));
-$('#modal_cantidad_faltante').text(formatearNumero(cantidadFaltante, 4));
+    $('#max_cantidad_tomar').text(formatearNumero(maxTomar, 4));
+    $('#faltante_actual_info').text(formatearNumero(cantidadFaltante, 4));
+    $('#modal_cantidad_faltante').text(formatearNumero(cantidadFaltante, 4));
 
-
-    // Sugerir tomar el máximo posible
-    $('#cantidad_a_tomar').val(maxTomar.toFixed(4));
+    // ✅ SUGERIR EN CAMPO NUMÉRICO LIMPIO (sin formato para cálculos)
+$('#cantidad_a_tomar').val(formatearNumero(maxTomar, 4));
     $('#cantidad_a_tomar').attr('max', maxTomar);
 
     $('#modal_deposito_seleccionado').val(stockData.deposito_id);
-
     $('#panelStockDisponible').slideDown();
     $('#detalleLotesFifo').hide();
 }
@@ -690,10 +690,18 @@ $('#modal_cantidad_faltante').text(formatearNumero(cantidadFaltante, 4));
 // ============================================
 // BOTÓN: Tomar Todo
 // ============================================
-$('#btnTomarTodo').on('click', function() {
-    const maxTomar = parseFloat($('#max_cantidad_tomar').text());
-    $('#cantidad_a_tomar').val(maxTomar.toFixed(4));
-});
+    $('#btnTomarTodo').on('click', function() {
+    const maxTomarTexto = $('#max_cantidad_tomar').text(); // "3.500,0000"
+    console.log('📍 Texto original:', maxTomarTexto);
+    
+    const maxTomar = limpiarNumero(maxTomarTexto); // 3500.0000
+    console.log('📍 Número limpio:', maxTomar);
+    
+    $('#cantidad_a_tomar').val(formatearNumero(maxTomar, 4));
+        
+        console.log('✅ Campo actualizado con:', maxTomar.toFixed(4));
+    });
+
 
 
     // ============================================
@@ -843,8 +851,8 @@ $('#btnTomarTodo').on('click', function() {
                     <td>${insumo.item_descripcion}</td>
                      <td class="text-center">${insumo.unidad_base}</td>
                     <td class="text-right"><strong>${formatearNumero(insumo.total_equivalente,4)}</strong></td>
-                    <td class="text-right" id="cant_asignada_${insumo.item_id}">0.0000</td>
-                    <td class="text-right" id="cant_faltante_${insumo.item_id}">${formatearNumero(insumo.total_equivalente,6)}</td>
+                    <td class="text-right" id="cant_asignada_${insumo.item_id}">${formatearNumero(0, 4)}</td>
+                    <td class="text-right" id="cant_faltante_${insumo.item_id}">${formatearNumero(insumo.total_equivalente, 4)}</td>
                     <td class="text-center">
                         <span class="badge badge-sin-asignar" id="badge_estado_${insumo.item_id}">Sin Asignar</span>
                     </td>
@@ -868,26 +876,22 @@ $('#btnTomarTodo').on('click', function() {
  // ============================================
 // MODAL: Abrir asignación automática FIFO
 // ============================================
-$(document).on('click', '.btn-asignar-depositos', function() {
-    const itemId = $(this).data('item-id');
-    const itemDesc = $(this).data('item-desc');
-    const cantidadNecesaria = $(this).data('cantidad-necesaria');
-    const unidad = $(this).data('unidad') || '-';
+    $(document).on('click', '.btn-asignar-depositos', function() {
+        const itemId = $(this).data('item-id');
+        const itemDesc = $(this).data('item-desc');
+        const cantidadNecesaria = $(this).data('cantidad-necesaria');
+        const unidad = $(this).data('unidad') || '-';
 
+        $('#modal_item_id').val(itemId);
+        $('#modal_item_descripcion').text(itemId + ' - '+itemDesc);
+        $('#modal_unidad').text(unidad);
+        // ✅ CORREGIR AQUÍ
+        $('#modal_cantidad_necesaria').text(formatearNumero(cantidadNecesaria, 4));
 
-    $('#modal_item_id').val(itemId);
-    $('#modal_item_descripcion').text(itemId + ' - '+itemDesc);
-    $('#modal_unidad').text(unidad);
-    $('#modal_cantidad_necesaria').text(parseFloat(cantidadNecesaria).toFixed(4));
-
-    // Cargar asignaciones existentes
-    cargarAsignacionesExistentes(itemId);
-
-    $('#modalAsignarDepositos').modal('show');
-
-    // ⭐ NUEVO: Buscar automáticamente el mejor FIFO
-    buscarMejorFifoAutomatico(itemId);
-});
+        cargarAsignacionesExistentes(itemId);
+        $('#modalAsignarDepositos').modal('show');
+        buscarMejorFifoAutomatico(itemId);
+    });
 
 
 function buscarMejorFifoAutomatico(itemId) {
@@ -1279,7 +1283,7 @@ function aplicarDistribucionAutomatica(itemId, distribucionPropuesta) {
                 Swal.fire({
                     icon: 'success',
                     title: 'Depósito agregado',
-                    text: `Se asignó ${nuevaAsignacion.cantidad_cubierta.toFixed(4)} del depósito ${response.deposito_nombre}`,
+                     text: `Se asignó ${formatearNumero(nuevaAsignacion.cantidad_cubierta, 4)} del depósito ${response.deposito_nombre}`,
                     timer: 2000,
                     showConfirmButton: false
                 });
@@ -1331,32 +1335,27 @@ $(document).on('click', '.btn-eliminar-asignacion', function() {
     });
 
 
- function actualizarFilaInsumo(itemId) {
+    function actualizarFilaInsumo(itemId) {
     const insumo = insumosConAsignaciones[itemId];
 
-
+    // ✅ MOSTRAR CON FORMATO PARAGUAYO
     $(`#cant_asignada_${itemId}`).text(formatearNumero(insumo.cantidad_asignada, 4));
-$(`#cant_faltante_${itemId}`).text(formatearNumero(insumo.cantidad_faltante, 4));
 
     const $badge = $(`#badge_estado_${itemId}`);
     const $fila = $(`#row_insumo_${itemId}`);
     
-    // ⭐ Usar tolerancia de 0.0001 para comparar decimales
+    // ✅ Usar tolerancia para comparar decimales
     const tolerancia = 0.0001;
     
-    // ⭐ Remover todas las clases de estado
     $fila.removeClass('row-sin-asignar row-parcial row-completo table-warning table-success');
     
     if (Math.abs(insumo.cantidad_faltante) < tolerancia) {
-        // ✅ Estado: Completo (faltante es prácticamente 0)
         $badge.removeClass('badge-sin-asignar badge-warning').addClass('badge-asignado').text('Completo');
         $fila.addClass('row-completo table-success');
     } else if (insumo.cantidad_asignada > 0) {
-        // ⚠️ Estado: Parcial (asignado algo pero falta más)
         $badge.removeClass('badge-sin-asignar badge-asignado').addClass('badge-warning').text('Parcial');
         $fila.addClass('row-parcial table-warning');
     } else {
-        // ❌ Sin asignar
         $badge.removeClass('badge-asignado badge-warning').addClass('badge-sin-asignar').text('Sin Asignar');
         $fila.addClass('row-sin-asignar');
     }
@@ -1500,26 +1499,34 @@ function verificarSiTodoAsignado() {
           $('#btnAplicarTodo').html('Asignar Todo')
                        .removeClass('btn-success').addClass('btn-aplicar-todo').prop('disabled', false);
     }
+
     $('#btnCalcularFifo').on('click', function() {
-    const cantidadSolicitada = parseFloat($('#cantidad_a_tomar').val());
-    const maxTomar = parseFloat($('#max_cantidad_tomar').text());
+        // 🔹 El input está en formato PY → lo limpiamos
+        const cantidadSolicitada = limpiarNumero($('#cantidad_a_tomar').val());
 
-    if (!cantidadSolicitada || cantidadSolicitada <= 0) {
-        Swal.fire('Advertencia', 'Ingrese una cantidad válida', 'warning');
-        return;
-    }
+        // 🔹 El máximo también está formateado
+        const maxTomarTexto = $('#max_cantidad_tomar').text();
+        const maxTomar = limpiarNumero(maxTomarTexto);
 
-    if (cantidadSolicitada > maxTomar) {
-        Swal.fire({
-            icon: 'warning',
-            title: 'Cantidad excedida',
-            text: `La cantidad máxima disponible es ${maxTomar.toFixed(4)}`
-        });
-        return;
-    }
+        console.log('🔍 Cantidad solicitada:', cantidadSolicitada);
+        console.log('🔍 Máximo permitido:', maxTomar);
 
-    calcularDistribucionFifo(cantidadSolicitada);
-});
+        if (!cantidadSolicitada || cantidadSolicitada <= 0) {
+            Swal.fire('Advertencia', 'Ingrese una cantidad válida', 'warning');
+            return;
+        }
+
+        if (cantidadSolicitada > maxTomar) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Cantidad excedida',
+                text: `La cantidad máxima disponible es ${formatearNumero(maxTomar, 4)}`
+            });
+            return;
+        }
+
+        calcularDistribucionFifo(cantidadSolicitada);
+    });
 
 
 function calcularDistribucionFifo(cantidadSolicitada) {
@@ -1544,9 +1551,9 @@ function calcularDistribucionFifo(cantidadSolicitada) {
             <tr class="${rowClass}">
                 <td><strong>${lote.lote}</strong></td>
                 <td>${fechaVenc}</td>
-                <td class="text-right">${lote.stock_disponible.toFixed(4)}</td>
-                <td class="text-right"><strong class="text-primary">${cantidadTomar.toFixed(4)}</strong></td>
-                <td class="text-right">${stockFinal.toFixed(4)}</td>
+                <td class="text-right">${formatearNumero(lote.stock_disponible, 4)}</td>
+                <td class="text-right"><strong class="text-primary">${formatearNumero(cantidadTomar, 4)}</strong></td>
+                <td class="text-right">${formatearNumero(stockFinal, 4)}</td>
                 <td class="text-center"><span class="badge badge-primary">${orden}°</span></td>
             </tr>
         `);
@@ -1557,10 +1564,11 @@ function calcularDistribucionFifo(cantidadSolicitada) {
     $('#detalleLotesFifo').slideDown();
 }
 
+
 $('#btnAgregarDepositoModal').on('click', function() {
     const itemId = $('#modal_item_id').val();
     const depositoId = $('#modal_deposito_seleccionado').val();
-    const cantidadSolicitada = parseFloat($('#cantidad_a_tomar').val());
+    const cantidadSolicitada = limpiarNumero($('#cantidad_a_tomar').val());
 
     if (!stockConsultadoActual) {
         Swal.fire('Error', 'Primero consulte el stock del depósito', 'error');
@@ -1628,9 +1636,9 @@ $('#btnAgregarDepositoModal').on('click', function() {
         icon: 'success',
         title: 'Depósito agregado',
         html: `
-            <p>Se asignó <strong>${cantidadSolicitada.toFixed(4)}</strong> unidades</p>
-            <p class="text-muted">del depósito <strong>${stockConsultadoActual.deposito_nombre}</strong></p>
-        `,
+        <p>Se asignó <strong>${formatearNumero(cantidadSolicitada, 4)}</strong> unidades</p>
+        <p class="text-muted">del depósito <strong>${stockConsultadoActual.deposito_nombre}</strong></p>
+      `,
         timer: 2000,
         showConfirmButton: false
     });
@@ -1883,59 +1891,125 @@ function asignarInsumoAutomatico(itemId, responseData) {
     };
 }
 
-function mostrarResultadosAsignacionMasiva(totalAsignados, totalProcesados, resultados) {
-    let html = `
-        <div class="alert alert-${totalAsignados === totalProcesados ? 'success' : 'warning'}">
-            <h5><i class="fas fa-check-circle"></i> Proceso Completado</h5>
-            <p><strong>Insumos procesados:</strong> ${formatearNumero(totalProcesados, 0)}</p>
-            <p><strong>Insumos asignados:</strong> ${formatearNumero(totalAsignados, 0)}</p>
-        </div>
-    `;
-
-    html += '<div class="mt-3">';
-    
-    resultados.forEach(resultado => {
-        const icono = resultado.asignado ? 
-            '<i class="fas fa-check-circle text-success"></i>' : 
-            '<i class="fas fa-exclamation-triangle text-warning"></i>';
-        
-        html += `
-            <div class="border-bottom py-2">
-                ${icono} <strong>${resultado.descripcion}</strong><br>
-                <small class="text-muted">
+    function mostrarResultadosAsignacionMasiva(totalAsignados, totalProcesados, resultados) {
+        let html = `
+            <div class="alert alert-${totalAsignados === totalProcesados ? 'success' : 'warning'}">
+                <h5><i class="fas fa-check-circle"></i> Proceso Completado</h5>
+                <p><strong>Insumos procesados:</strong> ${formatearNumero(totalProcesados, 0)}</p>
+                <p><strong>Insumos asignados:</strong> ${formatearNumero(totalAsignados, 0)}</p>
+            </div>
         `;
+
+        html += '<div class="mt-3">';
         
-        if (resultado.asignado) {
-            html += `Asignado: ${formatearNumero(resultado.cantidadCubierta, 4)} desde ${resultado.depositosUsados} depósito(s)`;
-            if (resultado.faltante > 0.0001) {
-                html += ` | Faltante: ${formatearNumero(resultado.faltante, 4)}`;
+        resultados.forEach(resultado => {
+            const icono = resultado.asignado ? 
+                '<i class="fas fa-check-circle text-success"></i>' : 
+                '<i class="fas fa-exclamation-triangle text-warning"></i>';
+            
+            html += `
+                <div class="border-bottom py-2">
+                    ${icono} <strong>${resultado.descripcion}</strong><br>
+                    <small class="text-muted">
+            `;
+            
+            if (resultado.asignado) {
+                html += `Asignado: ${formatearNumero(resultado.cantidadCubierta, 4)} desde ${resultado.depositosUsados} depósito(s)`;
+                if (resultado.faltante > 0.0001) {
+                    html += ` | Faltante: ${formatearNumero(resultado.faltante, 4)}`;
+                }
+            } else {
+                html += `${resultado.motivo}`;
             }
-        } else {
-            html += `${resultado.motivo}`;
+            
+            html += '</small></div>';
+        });
+        
+        html += '</div>';
+
+        Swal.fire({
+            title: 'Resultados de Asignación Automática',
+            html: html,
+            width: '800px',
+            confirmButtonText: '<i class="fas fa-check"></i> Entendido',
+            confirmButtonColor: '#28a745'
+        });
+    }
+
+
+function formatearNumero(num, decimales = 4) {
+    if (num === null || num === undefined || num === "") return "0";
+
+    // Si viene como string: limpiar para convertir a número real
+    if (typeof num === "string") {
+        num = num.replace(/\./g, "").replace(",", ".");
+    }
+
+    const numero = Number(num);
+    if (isNaN(numero)) return "0";
+
+    // ⭐ CASO ESPECIAL: SIN DECIMALES
+    if (decimales === 0) {
+        const entero = Math.round(numero).toString();
+        return entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    // ⭐ CASO NORMAL CON DECIMALES
+    let resultado = numero.toFixed(decimales);
+    let [entero, decimal] = resultado.split('.');
+
+    const enteroConPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${enteroConPuntos},${decimal}`;
+}
+
+
+function limpiarNumero(numeroFormateado) {
+    if (!numeroFormateado) return 0;
+    
+    console.log('🔍 Limpiando:', numeroFormateado);
+    
+    // "3.500,0000" → "3500.0000" → 3500.0000
+    const numeroLimpio = parseFloat(
+        numeroFormateado.toString()
+            .replace(/\./g, '')      // Quitar puntos (miles): "3500,0000"
+            .replace(',', '.')       // Cambiar coma por punto: "3500.0000"
+    );
+    
+    console.log('✅ Resultado:', numeroLimpio);
+    return numeroLimpio;
+}
+
+
+$('#cantidad_a_tomar').on('blur', function () {
+    const limpio = limpiarNumero($(this).val());
+    if (!isNaN(limpio)) {
+        $(this).val(formatearNumero(limpio, 4));
+    }
+});
+
+function validarEntradaNumerica(input) {
+    $(input).on('input', function() {
+        let valor = $(this).val();
+        
+        // Permitir solo números, puntos y comas
+        valor = valor.replace(/[^\d\.,]/g, '');
+        
+        // ✅ Validar formato paraguayo: máximo un punto después de 3 dígitos
+        // y máximo una coma para decimales
+        const partesComa = valor.split(',');
+        if (partesComa.length > 2) {
+            valor = partesComa[0] + ',' + partesComa.slice(1).join('');
         }
         
-        html += '</small></div>';
-    });
-    
-    html += '</div>';
-
-    Swal.fire({
-        title: 'Resultados de Asignación Automática',
-        html: html,
-        width: '800px',
-        confirmButtonText: '<i class="fas fa-check"></i> Entendido',
-        confirmButtonColor: '#28a745'
+        $(this).val(valor);
     });
 }
 
 
-function formatearNumero(num, decimales) {
-    if (num == null || isNaN(num)) return '0';
-    return parseFloat(num).toLocaleString('de-DE', {
-        minimumFractionDigits: decimales,
-        maximumFractionDigits: decimales
-    });
-}
+
+
+
+
 });
 
 </script>

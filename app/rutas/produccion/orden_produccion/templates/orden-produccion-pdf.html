@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<title>Orden de Producción N° {{ orden.cabecera.nro_orden }}</title>
+<style>
+@page { size: A4; margin: 15mm; }
+
+body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    font-size: 11px;
+    color: #333;
+    background: #fff;
+    margin: 0;
+    padding: 0;
+}
+
+.container {
+    width: 95%;
+    margin: 0 auto;
+    background: white;
+    padding: 20px 30px;
+    border-radius: 8px;
+}
+
+/* --- TITULOS DE SECCION --- */
+.section-title {
+    background: #e9f2ff;
+    color: #004085;
+    font-weight: bold;
+    padding: 6px 10px;
+    border-left: 4px solid #007bff;
+    margin-top: 18px;
+    margin-bottom: 6px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* --- TABLAS --- */
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 6px;
+}
+
+th, td {
+    border: 0.5px solid #ccc;
+    padding: 5px 6px;
+    vertical-align: middle;
+}
+
+th {
+    background: #f0f0f0;
+    text-align: center;
+    font-weight: bold;
+}
+
+.text-center { text-align: center; }
+.text-right { text-align: right; }
+
+/* --- SUBTABLAS DE INFO --- */
+table.info td {
+    border: none;
+    padding: 3px 5px;
+}
+
+/* --- TITULO PRINCIPAL --- */
+h2 {
+    text-align: center;
+    text-transform: uppercase;
+    margin: 0 0 10px 0;
+    color: #222;
+}
+
+/* --- PIE DE PÁGINA --- */
+.footer {
+    text-align: right;
+    font-size: 10px;
+    color: #555;
+    margin-top: 20px;
+    padding-top: 10px;
+    border-top: 1px solid #ccc;
+}
+
+/* --- BLOQUES DE ETAPA --- */
+.etapa-bloque {
+    background: #f9fbff;
+    border: 1px solid #d0e3ff;
+    border-radius: 5px;
+    padding: 8px 10px;
+    margin-top: 15px;
+    margin-bottom: 8px;
+}
+
+.etapa-bloque strong {
+    color: #004085;
+}
+
+/* --- BADGES DE ESTADO --- */
+.badge {
+    padding: 3px 8px;
+    border-radius: 12px;
+    font-size: 10px;
+    font-weight: bold;
+}
+
+.badge-pendiente { background: #ffc107; color: #000; }
+.badge-proceso { background: #007bff; color: #fff; }
+.badge-completado { background: #28a745; color: #fff; }
+.badge-anulado { background: #dc3545; color: #fff; }
+
+/* --- EVITAR CORTES --- */
+.section-title, table {
+    page-break-inside: avoid;
+}
+
+thead {
+    display: table-header-group;
+}
+
+tr {
+    page-break-inside: avoid;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+
+    <h2>Orden de Producción N° {{ orden.cabecera.nro_orden }}</h2>
+
+    <!-- ========================== -->
+    <!-- CABECERA DOCUMENTO -->
+    <!-- ========================== -->
+    <div class="section-title">📄 Información General</div>
+    <table class="info">
+        <tr>
+            <td><b>Programa:</b> {{ orden.cabecera.programa_nombre or 'N/A' }}</td>
+            <td><b>Fecha Creación:</b> {{ to_human_date(orden.cabecera.fecha_creacion) }}</td>
+            <td><b>Usuario:</b> {{ orden.cabecera.usuario_creador or 'Sistema' }}</td>
+        </tr>
+        <tr>
+            <td><b>Estado:</b> 
+            {% set estado_css = 'pendiente' if orden.cabecera.estado_id == 5 else ('proceso' if orden.cabecera.estado_id == 18 else ('completado' if orden.cabecera.estado_id == 17 else 'anulado')) %}
+                <span class="badge badge-{{ estado_css }}">{{ orden.cabecera.estado_nombre }}</span>
+            </td>
+            <td><b>Inicio:</b> {{ to_human_date(orden.cabecera.fecha_inicio_solo) if orden.cabecera.fecha_inicio_solo else 'N/A' }} {{ orden.cabecera.hora_inicio or '' }}</td>
+            <td><b>Fin Estimado:</b> {{ to_human_date(orden.cabecera.fecha_fin_solo) if orden.cabecera.fecha_fin_solo else 'N/A' }} {{ orden.cabecera.hora_fin or '' }}</td>
+        </tr>
+    </table>
+
+    <!-- ========================== -->
+    <!-- PRODUCTO A FABRICAR -->
+    <!-- ========================== -->
+    <div class="section-title">🏭 Producto a Fabricar</div>
+    <table class="info">
+        <tr>
+            <td><b>Producto:</b> {{ orden.cabecera.producto_descripcion }}</td>
+            <td><b>Fórmula:</b> {{ orden.cabecera.formula_nombre or 'N/A' }}</td>
+        </tr>
+        <tr>
+            <td><b>Cantidad Planificada:</b> 
+                {{ "{:,.0f}".format(orden.cabecera.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }} {{ orden.cabecera.unidad_medida }}
+            </td>
+            <td><b>Cantidad Producida:</b> 
+                {{ "{:,.0f}".format(orden.cabecera.cantidad_producida or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} {{ orden.cabecera.unidad_medida }}
+            </td>
+        </tr>
+    </table>
+
+    {% if orden.cabecera.observaciones %}
+    <table class="info">
+        <tr>
+            <td colspan="2"><b>Observaciones:</b> {{ orden.cabecera.observaciones }}</td>
+        </tr>
+    </table>
+    {% endif %}
+
+    <!-- ========================== -->
+    <!-- ETAPAS DE PRODUCCION -->
+    <!-- ========================== -->
+    <div class="section-title">🔧 Etapas de Producción</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Etapa</th>
+                <th>Nombre</th>
+                <th>Máquina/Proceso</th>
+                <th>Estado</th>
+                <th class="text-right">Producido</th>
+                <th class="text-center">Operarios</th>
+                <th>Tiempo Estimado</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for etapa in orden.etapas %}
+            <tr>
+                <td class="text-center"><b>{{ etapa.numero or loop.index }}</b></td>
+                <td>{{ etapa.nombre }}</td>
+                <td>{{ etapa.maquina_nombre or 'PROCESO MANUAL' }}</td>
+                <td class="text-center">
+                    {% set estado_css = 'pendiente' if etapa.estado_id == 5 else ('proceso' if etapa.estado_id == 2 else ('completado' if etapa.estado_id == 16 else 'anulado')) %}
+                    <span class="badge badge-{{ estado_css }}">{{ etapa.estado_nombre }}</span>
+                </td>
+                <td class="text-right">
+                    {{ "{:,.0f}".format(etapa.total_producido or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+                <td class="text-center">{{ etapa.num_operarios or 1 }}</td>
+                <td class="text-center">{{ etapa.tiempo_estimado or 'N/A' }}</td>
+            </tr>
+            {% else %}
+            <tr><td colspan="7" class="text-center">No hay etapas registradas</td></tr>
+            {% endfor %}
+        </tbody>
+    </table>
+
+    <!-- ========================== -->
+    <!-- CICLOS FISICOS -->
+    <!-- ========================== -->
+    {% if orden.ciclos_fisicos %}
+    <div class="section-title">📦 Ciclos Físicos por Etapa</div>
+    
+    {% for etapa in orden.etapas %}
+        {% set ciclos_etapa = orden.ciclos_fisicos | selectattr("etapa_id", "equalto", etapa.id) | list %}
+        {% if ciclos_etapa %}
+        <div class="etapa-bloque">
+            <strong>Etapa {{ etapa.numero or loop.index }}:</strong> {{ etapa.nombre }} &nbsp; | &nbsp;
+            <strong>Máquina:</strong> {{ etapa.maquina_nombre or 'PROCESO MANUAL' }}
+        </div>
+
+        <table>
+            <thead>
+                <tr>
+                    <th>Ciclo</th>
+                    <th class="text-right">Capacidad Física</th>
+                    <th class="text-right">Cantidad Planificada</th>
+                    <th class="text-right">Cantidad Producida</th>
+                    <th>Estado</th>
+                    <th>Fecha Inicio</th>
+                    <th>Fecha Fin</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for ciclo in ciclos_etapa %}
+                <tr>
+                    <td class="text-center"><b>{{ ciclo.ciclo_numero }}</b></td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(ciclo.capacidad_fisica).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(ciclo.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(ciclo.cantidad_real_producida or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-center">
+                        {% set estado_css = 'pendiente' if ciclo.estado == 'pendiente' else ('proceso' if ciclo.estado == 'en_proceso' else ('completado' if ciclo.estado == 'completado' else 'anulado')) %}
+                        <span class="badge badge-{{ estado_css }}">{{ ciclo.estado.title() }}</span>
+                    </td>
+                    <td class="text-center">{{ to_human_date(ciclo.fecha_inicio) if ciclo.fecha_inicio else '-' }}</td>
+                    <td class="text-center">{{ to_human_date(ciclo.fecha_fin) if ciclo.fecha_fin else '-' }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% endif %}
+    {% endfor %}
+    {% endif %}
+
+    <!-- ========================== -->
+    <!-- OPERARIOS ASIGNADOS -->
+    <!-- ========================== -->
+    {% if orden.operarios %}
+    <div class="section-title">👥 Operarios Asignados</div>
+    <table>
+        <thead>
+            <tr>
+                <th>Etapa</th>
+                <th>Funcionario</th>
+                <th>Cargo</th>
+                <th>Rol en Etapa</th>
+                <th class="text-right">Horas Trabajadas</th>
+                <th>Fecha Asignación</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for operario in orden.operarios %}
+            <tr>
+                <td>{{ operario.etapa_nombre }}</td>
+                <td>{{ operario.funcionario_nombre }}</td>
+                <td>{{ operario.cargo or '-' }}</td>
+                <td>{{ operario.rol_en_etapa }}</td>
+                <td class="text-right">{{ operario.horas_trabajadas or 0 }}</td>
+                <td class="text-center">{{ to_human_date(operario.fecha_asignacion) if operario.fecha_asignacion else '-' }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+    {% endif %}
+
+    <!-- ========================== -->
+    <!-- MATERIAS PRIMAS CONSUMIDAS -->
+    <!-- ========================== -->
+    {% if orden.consumos_mp %}
+    <div style="page-break-before: always; page-break-inside: avoid;">
+        <div class="section-title">🧪 Materias Primas Consumidas</div>
+        <table>
+            <thead>
+                <tr>
+                    <th>Código</th>
+                    <th>Descripción</th>
+                    <th>Unidad</th>
+                    <th class="text-right">Cant. Planificada</th>
+                    <th class="text-right">Cant. Consumida</th>
+                    <th>Lote</th>
+                    <th class="text-right">Precio Unit.</th>
+                    <th class="text-right">Costo Total</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% set totales = {'suma': 0} %}
+                {% for consumo in orden.consumos_mp %}
+                {% set costo_item = (consumo.cantidad_consumida * (consumo.precio_compra or 0)) %}
+                {% if totales.update({'suma': totales.suma + costo_item}) %}{% endif %}
+                <tr>
+                    <td class="text-center">{{ consumo.items_codigo }}</td>
+                    <td>{{ consumo.descripcion_item }}</td>
+                    <td class="text-center">{{ consumo.unidad_medida }}</td>
+                    <td class="text-right">
+                        {{ "{:,.6f}".format(consumo.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.6f}".format(consumo.cantidad_consumida).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-center">{{ consumo.lote_consumido or '-' }}</td>
+                    <td class="text-right">
+                        ₲ {{ "{:,.0f}".format(consumo.precio_compra or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+              ₲ {{ "{:,.0f}".format(costo_item).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                </tr>
+                {% endfor %}
+                
+                <tr style="background: #e9f2ff; font-weight: bold;">
+                    <td colspan="7" class="text-right"><b>COSTO TOTAL DE MATERIAS PRIMAS:</b></td>
+                    <td class="text-right">
+                    <b>₲ {{ "{:,.0f}".format(totales.suma).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
+                    </td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    {% endif %}
+
+    <!-- ========================== -->
+    <!-- RESUMEN ESTADISTICO -->
+    <!-- ========================== -->
+    <div class="section-title">📊 Resumen Estadístico</div>
+    <table class="info">
+        <tr>
+            <td><b>Total Etapas:</b> {{ orden.estadisticas.total_etapas or 0 }}</td>
+            <td><b>Etapas Completadas:</b> {{ orden.estadisticas.etapas_completadas or 0 }}</td>
+            <td><b>Progreso:</b> {{ orden.estadisticas.porcentaje_completado or 0 }}%</td>
+        </tr>
+        <tr>
+            <td><b>Total Operarios:</b> {{ orden.estadisticas.total_operarios or 0 }}</td>
+            <td><b>Horas Trabajadas:</b> {{ orden.estadisticas.total_horas_trabajadas or 0 }}</td>
+            <td><b>Eficiencia:</b> {{ orden.estadisticas.eficiencia or 0 }}%</td>
+        </tr>
+    </table>
+
+    <!-- ========================== -->
+    <div class="footer">
+        Generado por: <b>{{ orden.cabecera.usuario_creador or 'Sistema' }}</b>
+        — {{ fecha_generacion }}
+    </div>
+
+</div>
+
+</body>
+</html>

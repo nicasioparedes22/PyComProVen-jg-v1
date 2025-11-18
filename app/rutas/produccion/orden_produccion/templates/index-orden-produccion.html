@@ -1,0 +1,1590 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12">
+        
+        <!-- Header con progreso -->
+        <div class="card card-primary">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <h3 class="card-title mb-0">
+                  <i class="fas fa-industry"></i> Nueva Orden de Producción
+                </h3>
+              </div>
+              <div class="col-md-4 text-right">
+                <span class="badge badge-success">Paso <span id="paso-actual">1</span> de 5</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Navegación de pasos -->
+        <div class="card">
+          <div class="card-body p-2">
+            <div class="row">
+              <div class="col-12">
+                <div class="progress-wizard">
+                  <div class="progress-step active" data-step="1">
+                    <div class="step-circle">1</div>
+                    <div class="step-label">Información Básica</div>
+                  </div>
+                  <div class="progress-step" data-step="2">
+                    <div class="step-circle">2</div>
+                    <div class="step-label">Configurar Etapas</div>
+                  </div>
+                  <div class="progress-step" data-step="3">
+                    <div class="step-circle">3</div>
+                    <div class="step-label">Asignar Operarios</div>
+                  </div>
+                  <div class="progress-step" data-step="4">
+                    <div class="step-circle">4</div>
+                    <div class="step-label">Revisar & Calcular</div>
+                  </div>
+                  <div class="progress-step" data-step="5">
+                    <div class="step-circle">5</div>
+                    <div class="step-label">Confirmar</div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Contenido de pasos -->
+        <div class="card card-outline card-primary">
+          <div class="card-body">
+            
+            <!-- PASO 1: INFORMACIÓN BÁSICA - CORREGIDO -->
+            <div class="wizard-step" id="step-1">
+              <div class="row justify-content-center">
+                <div class="col-md-10">
+                  <h5 class="text-primary mb-4">
+                    <i class="fas fa-info-circle"></i> Información Básica de la Orden
+                  </h5>
+                  
+                  <!-- Primera fila -->
+                  <div class="row">
+                    <div class="col-md-6">
+                      <div class="form-group">
+                        <label>Programa de Producción <span class="text-danger">*</span></label>
+                        <select id="programa_produccion" class="form-control select2" required>
+                          <option value="">Seleccione programa...</option>
+                          {% for programa in programas %}
+                            <option value="{{ programa.id_programa }}">{{ programa.nombre_produccion_periodo }}</option>
+                          {% endfor %}
+                        </select>
+                      </div>
+                    </div>
+                    <div class="col-md-4">
+                      <div class="form-group">
+                        <label>Producto <span class="text-danger">*</span></label>
+                        <select id="producto_id" class="form-control select2" required>
+                          <option value="">Seleccione producto...</option>
+                        </select>
+                      </div>
+                    </div>
+                    <div class="col-md-2">
+                      <div class="form-group">
+                        <label>Estado</label>
+                        <input type="hidden" id="estado_id" value="{{ estado_id_default }}">
+                        <input type="text" id="estado_nombre" class="form-control" readonly
+                               value="{{ estado_nombre_default }}" 
+                               style="background-color: #fff3cd; color: #856404; font-weight: 500;">
+                        <small class="form-text text-muted">Estado inicial</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Segunda fila -->
+                  <div class="row">
+                    <div class="col-md-3">
+                      <div class="form-group">
+                        <label>Cantidad Planificada <span class="text-danger">*</span></label>
+                        <input type="number" id="cantidad_planificada" class="form-control" min="1" step="0.01" required readonly>
+                        <small class="form-text text-muted">Del pedido de materia prima</small>
+                      </div>
+                     <input type="hidden" id="id_formula" >
+                     <input type="hidden" id="id_pedido_mp" >
+
+                    </div>
+                    <div class="col-md-2">
+                      <div class="form-group">
+                        <label>Fecha Inicio <span class="text-danger">*</span></label>
+                        <input type="date" id="fecha_inicio" class="form-control" value="{{ fecha_default }}" required>
+                      </div>
+                    </div>
+                    <div class="col-md-2">
+                      <div class="form-group">
+                        <label>Hora Inicio <span class="text-danger">*</span></label>
+                        <input type="time" id="hora_inicio" class="form-control" value="{{ hora_default }}" required>
+                      </div>
+                    </div>
+                    <div class="col-md-5">
+                      <div class="form-group">
+                        <label>Usuario Alta <span class="text-danger">*</span></label>
+                        <input type="text" id="usuario_alta" class="form-control" value="{{ usuario_actual }}" readonly>
+                        <small class="form-text text-muted">Usuario que crea la orden</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Tercera fila - Observaciones -->
+                  <div class="row">
+                    <div class="col-md-12">
+                      <div class="form-group">
+                        <label>Observaciones</label>
+                        <textarea id="observaciones" class="form-control" rows="3" placeholder="Observaciones adicionales sobre la orden de producción..."></textarea>
+                        <small class="form-text text-muted">Comentarios opcionales</small>
+                      </div>
+                    </div>
+                  </div>
+
+                  <!-- Necesidades de MP -->
+                  <div id="necesidadesContainer" class="mt-4">
+                    <div class="alert alert-info">
+                      <i class="fas fa-info-circle"></i> Seleccione un programa y producto para ver las necesidades
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- PASO 2: CONFIGURAR ETAPAS -->
+            <div class="wizard-step" id="step-2" style="display: none;">
+              <h5 class="text-primary mb-4">
+                <i class="fas fa-tasks"></i> Configurar Etapas de Producción
+              </h5>
+              
+              <div id="etapas-configuracion">
+                <!-- Se carga dinámicamente -->
+              </div>
+            </div>
+
+            <!-- PASO 3: ASIGNAR OPERARIOS -->
+            <div class="wizard-step" id="step-3" style="display: none;">
+              <h5 class="text-primary mb-4">
+                <i class="fas fa-users"></i> Asignar Operarios por Etapa
+              </h5>
+              
+              <div id="operarios-asignacion">
+                <!-- Se carga dinámicamente -->
+              </div>
+            </div>
+
+            <!-- PASO 4: REVISAR & CALCULAR -->
+            <div class="wizard-step" id="step-4" style="display: none;">
+              <h5 class="text-primary mb-4">
+                <i class="fas fa-calculator"></i> Revisión y Cálculo de Lotes
+              </h5>
+              
+              <div class="alert alert-info mb-3">
+                <i class="fas fa-clock"></i> <strong>Horario laboral:</strong> Lunes a Viernes, 7:00 AM - 5:00 PM (10 horas diarias)
+              </div>
+
+              <div id="resumen-calculo">
+                <!-- Se carga dinámicamente -->
+              </div>
+
+              <div id="totales-produccion" class="mt-4">
+                <!-- Totales -->
+              </div>
+            </div>
+
+            <!-- PASO 5: CONFIRMAR -->
+            <div class="wizard-step" id="step-5" style="display: none;">
+              <h5 class="text-primary mb-4">
+                <i class="fas fa-check-circle"></i> Confirmar Orden de Producción
+              </h5>
+              
+              <div id="confirmacion-final">
+                <!-- Resumen final -->
+              </div>
+            </div>
+
+          </div>
+          
+          <!-- Navegación -->
+          <div class="card-footer">
+            <div class="row">
+              <div class="col-6">
+                <button type="button" id="btn-anterior" class="btn btn-secondary" style="display: none;">
+                  <i class="fas fa-arrow-left"></i> Anterior
+                </button>
+              </div>
+              <div class="col-6 text-right">
+                <button type="button" id="btn-siguiente" class="btn btn-primary">
+                  Siguiente <i class="fas fa-arrow-right"></i>
+                </button>
+                <button type="button" id="btn-finalizar" class="btn btn-success" style="display: none;">
+                  <i class="fas fa-save"></i> Crear Orden
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Modal de Asignación de Operarios -->
+<div class="modal fade" id="modalAsignarOperarios" tabindex="-1" role="dialog">
+    <div class="modal-dialog modal-lg" role="document">
+        <div class="modal-content">
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-users"></i> Asignar Operarios - <span id="modal-etapa-nombre"></span>
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <div class="row">
+                    <div class="col-md-6">
+                        <h6 class="text-primary">Funcionarios Disponibles</h6>
+                        <div class="input-group mb-3">
+                            <input type="text" id="buscar-funcionario" class="form-control" placeholder="Buscar...">
+                            <div class="input-group-append">
+                                <span class="input-group-text"><i class="fas fa-search"></i></span>
+                            </div>
+                        </div>
+                        <div class="list-group" id="funcionarios-disponibles" style="max-height: 300px; overflow-y: auto;">
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-success">
+                            Operarios Asignados <span class="badge badge-success ml-2" id="contador-asignados">0</span>
+                        </h6>
+                        <div id="funcionarios-asignados" style="min-height: 200px;">
+                            <div class="alert alert-info text-center">
+                                <i class="fas fa-info-circle"></i> No hay operarios asignados
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-success" id="btn-confirmar-asignacion">
+                    <i class="fas fa-check"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+/* Estilos para el wizard */
+.progress-wizard {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin: 0 20px;
+}
+
+.progress-step {
+  text-align: center;
+  flex: 1;
+  position: relative;
+}
+
+.progress-step:not(:last-child)::after {
+  content: '';
+  position: absolute;
+  top: 20px;
+  left: 50%;
+  right: -50%;
+  height: 2px;
+  background-color: #e9ecef;
+  z-index: 1;
+}
+
+.progress-step.active:not(:last-child)::after,
+.progress-step.completed:not(:last-child)::after {
+  background-color: #007bff;
+}
+
+.step-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  background-color: #e9ecef;
+  color: #6c757d;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  margin: 0 auto 8px;
+  position: relative;
+  z-index: 2;
+  font-weight: bold;
+  border: 2px solid #e9ecef;
+}
+
+.progress-step.active .step-circle {
+  background-color: #007bff;
+  color: white;
+  border-color: #007bff;
+}
+
+.progress-step.completed .step-circle {
+  background-color: #28a745;
+  color: white;
+  border-color: #28a745;
+}
+
+.step-label {
+  font-size: 12px;
+  color: #6c757d;
+  font-weight: 500;
+}
+
+.progress-step.active .step-label {
+  color: #007bff;
+  font-weight: bold;
+}
+
+.progress-step.completed .step-label {
+  color: #28a745;
+}
+
+/* Animaciones */
+.wizard-step {
+  animation: fadeIn 0.3s ease-in;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* Tarjetas de etapa más compactas */
+.etapa-card-compact {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.etapa-header-compact {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-bottom: 1px solid #dee2e6;
+}
+
+.etapa-body-compact {
+  padding: 20px;
+}
+
+.operario-card {
+  border: 1px solid #dee2e6;
+  border-radius: 8px;
+  margin-bottom: 15px;
+}
+
+.operario-header {
+  background-color: #f8f9fa;
+  padding: 15px;
+  border-bottom: 1px solid #dee2e6;
+}
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+
+    $(document).ready(function() {
+    // Variables globales
+    const MAQUINAS = {{ maquinas_json|safe }};
+    const FUNCIONARIOS = {{ funcionarios_json|safe }};
+    
+    let pasoActual = 1;
+    let etapaActualModal = null;
+    
+    // ✅ ESTRUCTURA ACTUALIZADA CON CAMPOS SEPARADOS
+    let datosOrden = {
+        programa_id: null,
+        producto_id: null,
+        cantidad_planificada: 0,
+        fecha_inicio: null,           // ✅ Solo fecha "2025-11-11"
+        hora_inicio: null,            // ✅ Solo hora "05:42"
+        fecha_fin: null,              // ✅ NUEVO - Solo fecha fin
+        hora_fin: null,               // ✅ NUEVO - Solo hora fin
+        fecha_hora_inicio: null,      // ✅ NUEVO - Combinado para backend
+        fecha_hora_fin: null,         // ✅ NUEVO - Combinado para backend
+        usuario_alta: null,
+        estado_id: {{ estado_id_default }},
+        estado_nombre: '{{ estado_nombre_default }}',
+        observaciones: '',
+        etapas: {},
+        operarios_asignados: {},
+        necesidades: [],
+        lotes_calculados: [],
+        etapas_info: []
+    };
+
+    const URLS = {
+        obtenerEtapasProducto: "{{ url_for('orden_produccion.obtener_etapas_producto') }}",
+        calcularLotes: "{{ url_for('orden_produccion.calcular_lotes_etapas') }}",
+        crearOrden: "{{ url_for('orden_produccion.crear_orden') }}",
+        getProductosPorPrograma: "{{ url_for('orden_produccion.get_productos_por_programa') }}",
+        getNecesidadesMP: "{{ url_for('orden_produccion.get_necesidad_mp') }}",
+        listarOrdenes: "{{ url_for('orden_produccion.listar_ordenes') }}"
+    };
+
+    console.log('🚀 Iniciando wizard - Estado inicial:', {
+        estado_id: {{ estado_id_default }},
+        estado_nombre: '{{ estado_nombre_default }}'
+    });
+
+    // ============================================
+    // FUNCIONES AUXILIARES - FORMATO DE NÚMEROS
+    // ============================================
+    function formatearNumero(numero) {
+        return numero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    function quitarFormato(numeroFormateado) {
+        return parseFloat(numeroFormateado.toString().replace(/\./g, ''));
+    }
+
+    function aplicarFormatoMiles(input) {
+        $(input).on('input', function() {
+            let valor = $(this).val().replace(/\./g, '');
+            let numero = parseInt(valor);
+            
+            if (!isNaN(numero) && numero > 0) {
+                $(this).val(formatearNumero(numero));
+            }
+        });
+    }
+
+    function formatearFecha(fechaInput) {
+        if (!fechaInput) return 'No disponible';
+        
+        try {
+            let fecha;
+            
+            if (typeof fechaInput === 'string' && fechaInput.includes('T')) {
+                let fechaStr = fechaInput;
+                if (fechaStr.length === 16) {
+                    fechaStr += ':00';
+                }
+                fecha = new Date(fechaStr);
+            } else {
+                fecha = new Date(fechaInput);
+            }
+            
+            if (isNaN(fecha.getTime())) {
+                console.error('❌ Fecha inválida:', fechaInput);
+                return 'Fecha inválida';
+            }
+            
+            return fecha.toLocaleDateString('es-PY', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric',
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+        } catch (error) {
+            console.error('❌ Error al formatear fecha:', error, fechaInput);
+            return 'Error en fecha';
+        }
+    }
+
+    function formatearFechaHoraSeparada(fechaHoraInput) {
+        if (!fechaHoraInput) return 'No disponible';
+        
+        try {
+            const fecha = new Date(fechaHoraInput);
+            
+            if (isNaN(fecha.getTime())) {
+                return 'Fecha inválida';
+            }
+            
+            const fechaFormateada = fecha.toLocaleDateString('es-PY', {
+                day: '2-digit',
+                month: '2-digit',
+                year: 'numeric'
+            });
+            
+            const horaFormateada = fecha.toLocaleTimeString('es-PY', {
+                hour: '2-digit',
+                minute: '2-digit'
+            });
+            
+            return `${fechaFormateada} a las ${horaFormateada}`;
+        } catch (error) {
+            console.error('❌ Error al formatear fecha:', error);
+            return 'Error en fecha';
+        }
+    }
+
+    // ✅ NUEVA FUNCIÓN PARA CALCULAR Y MOSTRAR FECHA/HORA FIN
+ function calcularYMostrarFechaFin(fechaFinEstimada) {
+    if (!fechaFinEstimada) return;
+    
+    try {
+        const fechaFin = new Date(fechaFinEstimada);
+        
+        // ✅ SEPARAR EN FECHA Y HORA
+        const fechaFinStr = fechaFin.toISOString().split('T')[0];  // "2025-11-11"
+        const horaFinStr = fechaFin.toTimeString().substring(0, 5);   // "11:35"
+        
+        // ✅ MOSTRAR EN CAMPOS SEPARADOS
+        $('#fecha_fin').val(fechaFinStr);
+        $('#hora_fin').val(horaFinStr);
+        
+        // ✅ GUARDAR EN datosOrden
+        datosOrden.fecha_fin = fechaFinStr;
+        datosOrden.hora_fin = horaFinStr;
+        datosOrden.fecha_hora_fin = `${fechaFinStr}T${horaFinStr}`;
+        
+        // ✅ ACTUALIZAR EL CARD VISUAL "FIN ESTIMADO"
+        $('.card.border-success .card-body h5.text-success').text(fechaFinStr);
+        $('.card.border-success .card-body p strong').text(horaFinStr);
+        
+        console.log('✅ Fecha fin calculada:', {
+            fecha_fin: fechaFinStr,
+            hora_fin: horaFinStr,
+            fecha_hora_fin: datosOrden.fecha_hora_fin
+        });
+        
+    } catch (error) {
+        console.error('❌ Error al calcular fecha fin:', error);
+    }
+}
+
+    // ✅ FUNCIÓN PARA PROCESAR LOTES - MOVIDA ANTES DE calcularLotesYMostrar
+
+
+    // ✅ FUNCIÓN PARA MOSTRAR TABLA DE LOTES
+
+
+    // ============================================
+    // NAVEGACIÓN DEL WIZARD
+    // ============================================
+    $('#btn-siguiente').on('click', function() {
+        if (validarPaso(pasoActual)) {
+            siguientePaso();
+        }
+    });
+
+    $('#btn-anterior').on('click', function() {
+        anteriorPaso();
+    });
+
+    function siguientePaso() {
+        if (pasoActual < 5) {
+            pasoActual++;
+            mostrarPaso(pasoActual);
+        }
+    }
+
+    function anteriorPaso() {
+        if (pasoActual > 1) {
+            pasoActual--;
+            mostrarPaso(pasoActual);
+        }
+    }
+
+    function mostrarPaso(paso) {
+        $('.wizard-step').hide();
+        $(`#step-${paso}`).show();
+        $('#paso-actual').text(paso);
+        
+        $('.progress-step').removeClass('active completed');
+        for (let i = 1; i < paso; i++) {
+            $(`.progress-step[data-step="${i}"]`).addClass('completed');
+        }
+        $(`.progress-step[data-step="${paso}"]`).addClass('active');
+        
+        $('#btn-anterior').toggle(paso > 1);
+        $('#btn-siguiente').toggle(paso < 5);
+        $('#btn-finalizar').toggle(paso === 5);
+        
+        cargarContenidoPaso(paso);
+    }
+
+    function cargarContenidoPaso(paso) {
+        switch(paso) {
+            case 2:
+                cargarEtapasConfiguración();
+                break;
+            case 3:
+                cargarAsignacionOperarios();
+                break;
+            case 4:
+                calcularLotesYMostrar();
+                break;
+            case 5:
+                mostrarResumenFinal();
+                break;
+        }
+    }
+
+    // ============================================
+    // VALIDACIONES POR PASO
+    // ============================================
+    function validarPaso(paso) {
+        switch(paso) {
+            case 1: return validarPaso1();
+            case 2: return validarPaso2();
+            case 3: return validarPaso3();
+            case 4: return true;
+            default: return true;
+        }
+    }
+
+    // ✅ FUNCIÓN VALIDARPASO1 ACTUALIZADA PARA CAMPOS SEPARADOS
+    function validarPaso1() {
+        const programa = $('#programa_produccion').val();
+        const producto = $('#producto_id').val();
+        const cantidad = $('#cantidad_planificada').val();
+        const fecha = $('#fecha_inicio').val();
+        const hora = $('#hora_inicio').val();
+        const usuario = $('#usuario_alta').val();
+
+          // ✅ OBTENER IDs DE FÓRMULA Y PEDIDO MP
+        const formulaId = $('#id_formula').val();
+        const pedidoMpId = $('#id_pedido_mp').val();
+
+        if (!programa || !producto || !cantidad || !fecha || !hora || !usuario) {
+            Swal.fire('Atención', 'Complete todos los campos requeridos', 'warning');
+            return false;
+        }
+
+        // ✅ COMBINAR FECHA Y HORA PARA BACKEND
+        const fechaHoraInicioCompleta = `${fecha}T${hora}`;
+
+        // ✅ DEBUG: Verificar valores
+        console.log('🔍 Valores capturados:', {
+            fecha: fecha,
+            hora: hora,
+            fechaHoraCompleta: fechaHoraInicioCompleta,
+            usuario: usuario,
+            estado_id: $('#estado_id').val(),
+            estado_nombre: $('#estado_nombre').val()
+        });
+
+        // ✅ GUARDAR CAMPOS SEPARADOS Y COMBINADOS
+        datosOrden.programa_id = programa;
+        datosOrden.producto_id = producto;
+        datosOrden.cantidad_planificada = parseFloat(cantidad);
+        
+        // ✅ CAMPOS SEPARADOS
+        datosOrden.fecha_inicio = fecha;                    // "2025-11-11"
+        datosOrden.hora_inicio = hora;                      // "05:42"
+        datosOrden.fecha_fin = $('#fecha_fin').val();       // Se calculará automáticamente
+        datosOrden.hora_fin = $('#hora_fin').val();         // Se calculará automáticamente
+        
+        // ✅ CAMPOS COMBINADOS (para backend)
+        datosOrden.fecha_hora_inicio = fechaHoraInicioCompleta;  // "2025-11-11T05:42"
+        
+        datosOrden.usuario_alta = usuario;
+        datosOrden.estado_id = parseInt($('#estado_id').val());
+        datosOrden.estado_nombre = $('#estado_nombre').val();
+        datosOrden.observaciones = $('#observaciones').val();
+        datosOrden.formula_id = formulaId || null;
+        datosOrden.pedido_mp_id = pedidoMpId || null;
+
+        
+        console.log('✅ datosOrden actualizado:', {
+            fecha_inicio: datosOrden.fecha_inicio,
+            hora_inicio: datosOrden.hora_inicio,
+            fecha_hora_inicio: datosOrden.fecha_hora_inicio,
+            usuario_alta: datosOrden.usuario_alta,
+            estado_id: datosOrden.estado_id,
+            estado_nombre: datosOrden.estado_nombre
+        });
+        
+        return true;
+    }
+
+    function validarPaso2() {
+        const etapasSinMaquina = $('.maquina_etapa').filter(function() {
+            return !$(this).val();
+        });
+
+        if (etapasSinMaquina.length > 0) {
+            Swal.fire('Atención', 'Todas las etapas deben tener una máquina asignada', 'warning');
+            return false;
+        }
+
+        guardarConfiguracionEtapas();
+        return true;
+    }
+
+    function validarPaso3() {
+        let etapasSinOperarios = [];
+        
+        Object.keys(datosOrden.etapas).forEach(etapaId => {
+            if (!datosOrden.operarios_asignados[etapaId] || 
+                datosOrden.operarios_asignados[etapaId].length === 0) {
+                etapasSinOperarios.push(etapaId);
+            }
+        });
+
+        if (etapasSinOperarios.length > 0) {
+            Swal.fire('Atención', 'Todas las etapas deben tener operarios asignados', 'warning');
+            return false;
+        }
+
+        return true;
+    }
+
+    // ============================================
+    // PASO 1: EVENTOS
+    // ============================================
+    $('#programa_produccion').on('change', function() {
+        const programaId = $(this).val();
+        $('#producto_id').empty().append('<option value="">Seleccione producto...</option>');
+        $('#cantidad_planificada').val('');
+        
+        if (!programaId) return;
+
+        $.get(`${URLS.getProductosPorPrograma}?programa_id=${programaId}`, function(data) {
+            if (data.success && data.productos) {
+                data.productos.forEach(prod => {
+                    $('#producto_id').append(
+                        `<option value="${prod.codigo_item}">${prod.descripcion_p}</option>`
+                    );
+                });
+            }
+        });
+    });
+
+    $('#producto_id').on('change', function() {
+        const programaId = $('#programa_produccion').val();
+        const productoId = $(this).val();
+        
+        if (!programaId || !productoId) return;
+
+        $('#necesidadesContainer').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Cargando...</div>');
+
+        $.get(`${URLS.getNecesidadesMP}?programa_id=${programaId}&producto_id=${productoId}`, function(data) {
+            if (data.success && data) {
+                console.log('✅ Necesidades recibidas:', data.necesidades);
+                datosOrden.necesidades = data.necesidades;
+                if (data.cantidad_producir) {
+                    $('#cantidad_planificada').val(data.cantidad_producir);
+                    $('#id_formula').val(data.formula_id);
+                     $('#id_pedido_mp').val(data.id_pedido_mp);
+                    
+                    
+
+                }
+                mostrarNecesidades(data.necesidades);
+            } else {
+                $('#necesidadesContainer').html('<div class="alert alert-warning">No se encontraron necesidades</div>');
+            }
+        });
+    });
+
+    function mostrarNecesidades(necesidades) {
+        let html = `
+            <h6 class="text-success mb-3"><i class="fas fa-boxes"></i> Necesidades de Materia Prima</h6>
+            <div class="table-responsive">
+                <table class="table table-sm table-bordered">
+                    <thead class="thead-light">
+                        <tr>
+                            <th>Código</th>
+                            <th>Descripción</th>
+                            <th class="text-right">Cantidad</th>
+                            <th class="text-center">Unidad</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        necesidades.forEach(item => {
+            html += `
+                <tr>
+                    <td><code>${item.codigo_item}</code></td>
+                    <td>${item.descripcion}</td>
+                    <td class="text-right">${parseFloat(item.cantidad_solicitar).toFixed(2)}</td>
+                    <td class="text-center"><span class="badge badge-info">${item.unidad_medida}</span></td>
+                </tr>
+            `;
+        });
+
+        html += `</tbody></table></div>`;
+        $('#necesidadesContainer').html(html);
+    }
+
+    // ============================================
+    // PASO 2: CONFIGURAR ETAPAS
+    // ============================================
+    function cargarEtapasConfiguración() {
+        $('#etapas-configuracion').html('<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Cargando etapas...</div>');
+
+        $.get(URLS.obtenerEtapasProducto, function(data) {
+            if (data.success && data.etapas) {
+                datosOrden.etapas_info = data.etapas;
+                mostrarEtapasConfiguración(data.etapas);
+            }
+        });
+    }
+
+    function mostrarEtapasConfiguración(etapas) {
+        let html = '<div class="row">';
+        
+        etapas.forEach((etapa, index) => {
+            let opcionesMaquinas = '<option value="">Seleccione máquina...</option>';
+            opcionesMaquinas += '<option value="MANUAL">⚙️ PROCESO MANUAL</option>';
+            
+            MAQUINAS.forEach(maq => {
+                const selected = (parseInt(etapa.maquina_sugerida_id) === parseInt(maq.id)) ? 'selected' : '';
+                opcionesMaquinas += `
+                    <option value="${maq.id}" ${selected}>
+                        ${maq.nombre} (${maq.codigo})
+                    </option>
+                `;
+            });
+            
+            html += `
+                <div class="col-md-6 mb-4">
+                    <div class="etapa-card-compact" data-etapa-id="${etapa.id}">
+                        <div class="etapa-header-compact">
+                            <div class="row align-items-center">
+                                <div class="col-md-4">
+                                    <span class="badge badge-primary badge-lg">Etapa ${etapa.orden || index + 1}</span>
+                                    <br><small class="text-muted">${etapa.codigo}</small>
+                                </div>
+                                <div class="col-md-8">
+                                    <strong>${etapa.nombre}</strong>
+                                    <br><small class="text-muted">${etapa.descripcion || ''}</small>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="etapa-body-compact">
+                            <div class="form-group mb-3">
+                                <label>Máquina / Proceso <span class="text-danger">*</span></label>
+                                <select class="form-control maquina_etapa" data-etapa-id="${etapa.id}" required>
+                                    ${opcionesMaquinas}
+                                </select>
+                                <small class="form-text text-muted">Sugerida: ${etapa.maquina_nombre || 'N/A'}</small>
+                            </div>
+                            
+                            <div class="manual-config" style="display: none;">
+                                <div class="row">
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>Capacidad/Lote</label>
+                                            <input type="text" class="form-control capacidad-manual formato-miles" value="1.000" data-valor="1000">
+                                            <small class="form-text text-muted">unidades por lote</small>
+                                        </div>
+                                    </div>
+                                    <div class="col-6">
+                                        <div class="form-group">
+                                            <label>Tiempo (min)</label>
+                                            <input type="number" class="form-control tiempo-manual" value="60" min="1">
+                                            <small class="form-text text-muted">minutos por lote</small>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        $('#etapas-configuracion').html(html);
+
+        // Aplicar formato de miles
+        $('.capacidad-manual').each(function() {
+            aplicarFormatoMiles(this);
+        });
+
+        // Evento para mostrar/ocultar configuración manual
+        $('.maquina_etapa').on('change', function() {
+            const card = $(this).closest('.etapa-card-compact');
+            const manualConfig = card.find('.manual-config');
+            
+            if ($(this).val() === 'MANUAL') {
+                manualConfig.slideDown();
+                setTimeout(() => {
+                    card.find('.capacidad-manual').each(function() {
+                        if (!$(this).hasClass('formato-aplicado')) {
+                            aplicarFormatoMiles(this);
+                            $(this).addClass('formato-aplicado');
+                        }
+                    });
+                }, 100);
+            } else {
+                manualConfig.slideUp();
+            }
+        });
+    }
+
+    function guardarConfiguracionEtapas() {
+        datosOrden.etapas = {};
+        
+        $('.etapa-card-compact').each(function() {
+            const etapaId = $(this).data('etapa-id');
+            const maquinaId = $(this).find('.maquina_etapa').val();
+            
+            datosOrden.etapas[etapaId] = {
+                maquina_id: maquinaId,
+                es_manual: maquinaId === 'MANUAL'
+            };
+            
+            if (maquinaId === 'MANUAL') {
+                const capacidadFormateada = $(this).find('.capacidad-manual').val();
+                const capacidadNumerica = quitarFormato(capacidadFormateada);
+                
+                datosOrden.etapas[etapaId].capacidad_manual = capacidadNumerica;
+                datosOrden.etapas[etapaId].tiempo_manual = parseFloat($(this).find('.tiempo-manual').val());
+            }
+        });
+
+        console.log('✅ Etapas configuradas:', datosOrden.etapas);
+    }
+
+    // ============================================
+    // PASO 3: ASIGNACIÓN DE OPERARIOS
+    // ============================================
+    function cargarAsignacionOperarios() {
+        let html = '<div class="row">';
+        
+        datosOrden.etapas_info.forEach((etapaInfo, index) => {
+            const etapaId = etapaInfo.id;
+            const operariosAsignados = datosOrden.operarios_asignados[etapaId] || [];
+            
+            html += `
+                <div class="col-md-6 mb-3">
+                    <div class="operario-card">
+                        <div class="operario-header">
+                            <div class="row align-items-center">
+                                <div class="col-8">
+                                    <strong>Etapa ${etapaInfo.orden || index + 1}</strong>
+                                    <br><small class="text-muted">${etapaInfo.nombre}</small>
+                                </div>
+                                <div class="col-4 text-right">
+                                    <span class="badge badge-success">${operariosAsignados.length}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="card-body text-center py-3">
+                            <p class="mb-2">Operarios asignados: <strong>${operariosAsignados.length}</strong></p>
+                            <button class="btn btn-primary btn-asignar-operarios-wizard" 
+                                    data-etapa-id="${etapaId}" 
+                                    data-etapa-nombre="${etapaInfo.nombre}">
+                                <i class="fas fa-users"></i> ${operariosAsignados.length > 0 ? 'Modificar' : 'Asignar'} Operarios
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        $('#operarios-asignacion').html(html);
+    }
+
+    // ============================================
+    // MODAL DE OPERARIOS (sin cambios)
+    // ============================================
+    $(document).on('click', '.btn-asignar-operarios-wizard', function() {
+        etapaActualModal = $(this).data('etapa-id');
+        const etapaNombre = $(this).data('etapa-nombre');
+        
+        $('#modal-etapa-nombre').text(etapaNombre);
+        cargarFuncionariosDisponibles();
+        cargarFuncionariosAsignados();
+        $('#modalAsignarOperarios').modal('show');
+    });
+
+    function cargarFuncionariosDisponibles() {
+        const contenedor = $('#funcionarios-disponibles');
+        contenedor.empty();
+        
+        const yaAsignados = datosOrden.operarios_asignados[etapaActualModal] || [];
+        
+        FUNCIONARIOS.forEach(func => {
+            const yaAsignado = yaAsignados.includes(func.id);
+            
+            contenedor.append(`
+                <div class="list-group-item funcionario-disponible ${yaAsignado ? 'd-none' : ''}" data-func-id="${func.id}">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <strong class="nombre-funcionario">${func.nombre_completo}</strong>
+                            <br><small class="text-muted cargo-funcionario">${func.cargo} - ${func.area || 'Sin área'}</small>
+                        </div>
+                        <button class="btn btn-sm btn-primary btn-asignar-funcionario" 
+                                data-func-id="${func.id}">
+                            <i class="fas fa-plus"></i> Asignar
+                        </button>
+                    </div>
+                </div>
+            `);
+        });
+    }
+
+    function cargarFuncionariosAsignados() {
+        const contenedor = $('#funcionarios-asignados');
+        contenedor.empty();
+        
+        const asignados = datosOrden.operarios_asignados[etapaActualModal] || [];
+        
+        if (asignados.length === 0) {
+            contenedor.html(`
+                <div class="alert alert-info text-center">
+                    <i class="fas fa-info-circle"></i> No hay operarios asignados
+                </div>
+            `);
+            $('#contador-asignados').text('0');
+            return;
+        }
+        
+        asignados.forEach(funcId => {
+            const funcionario = FUNCIONARIOS.find(f => f.id === funcId);
+            if (funcionario) {
+                contenedor.append(`
+                    <div class="card mb-2 funcionario-asignado" data-func-id="${funcId}">
+                        <div class="card-body py-2">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>${funcionario.nombre_completo}</strong>
+                                    <br><small class="text-muted">${funcionario.cargo}</small>
+                                </div>
+                                <button class="btn btn-sm btn-danger btn-quitar-funcionario" 
+                                        data-func-id="${funcId}">
+                                    <i class="fas fa-times"></i>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `);
+            }
+        });
+        
+        $('#contador-asignados').text(asignados.length);
+    }
+
+    // Eventos del modal
+    $(document).on('click', '.btn-asignar-funcionario', function() {
+        const funcId = parseInt($(this).data('func-id'));
+        
+        if (!datosOrden.operarios_asignados[etapaActualModal]) {
+            datosOrden.operarios_asignados[etapaActualModal] = [];
+        }
+        
+        datosOrden.operarios_asignados[etapaActualModal].push(funcId);
+        $(`.funcionario-disponible[data-func-id="${funcId}"]`).addClass('d-none');
+        cargarFuncionariosAsignados();
+    });
+
+    $(document).on('click', '.btn-quitar-funcionario', function() {
+        const funcId = parseInt($(this).data('func-id'));
+        
+        if (datosOrden.operarios_asignados[etapaActualModal]) {
+            datosOrden.operarios_asignados[etapaActualModal] = 
+                datosOrden.operarios_asignados[etapaActualModal].filter(id => id !== funcId);
+        }
+        
+        $(`.funcionario-disponible[data-func-id="${funcId}"]`).removeClass('d-none');
+        cargarFuncionariosAsignados();
+    });
+
+    $('#btn-confirmar-asignacion').on('click', function() {
+        const asignados = datosOrden.operarios_asignados[etapaActualModal] || [];
+        
+        if (asignados.length === 0) {
+            Swal.fire('Atención', 'Debe asignar al menos un operario', 'warning');
+            return;
+        }
+        
+        $('#modalAsignarOperarios').modal('hide');
+        
+        const botonEtapa = $(`.btn-asignar-operarios-wizard[data-etapa-id="${etapaActualModal}"]`);
+        botonEtapa.html(`<i class="fas fa-users"></i> Modificar Operarios`);
+        botonEtapa.closest('.operario-card').find('.badge').text(asignados.length);
+        botonEtapa.closest('.card-body').find('strong').text(asignados.length);
+        
+        Swal.fire({
+            icon: 'success',
+            title: 'Operarios Asignados',
+            text: `${asignados.length} operario(s) asignado(s) correctamente`,
+            timer: 2000,
+            showConfirmButton: false
+        });
+    });
+
+    $('#buscar-funcionario').on('keyup', function() {
+        const termino = $(this).val().toLowerCase();
+        
+        $('.funcionario-disponible').each(function() {
+            const nombre = $(this).find('.nombre-funcionario').text().toLowerCase();
+            const cargo = $(this).find('.cargo-funcionario').text().toLowerCase();
+            
+            if (nombre.includes(termino) || cargo.includes(termino)) {
+                if (!$(this).hasClass('d-none')) {
+                    $(this).show();
+                }
+            } else {
+                $(this).hide();
+            }
+        });
+    });
+
+    // ============================================
+    // PASO 4: CALCULAR LOTES ✅ ACTUALIZADO
+    // ============================================
+ function calcularLotesYMostrar() {
+    $('#resumen-calculo').html('<div class="text-center"><i class="fas fa-spinner fa-spin fa-2x"></i><p class="mt-2">Calculando producción...</p></div>');
+    $('#totales-produccion').empty();
+
+    const etapasParaCalculo = [];
+    
+    Object.keys(datosOrden.etapas).forEach(etapaId => {
+        const config = datosOrden.etapas[etapaId];
+        
+        const etapaData = {
+            etapa_base_id: parseInt(etapaId),
+            maquina_id: config.maquina_id
+        };
+        
+        if (config.es_manual) {
+            etapaData.es_manual = true;
+            etapaData.capacidad_manual = config.capacidad_manual || 1000;
+            etapaData.tiempo_manual = config.tiempo_manual || 60;
+        }
+        
+        etapasParaCalculo.push(etapaData);
+    });
+
+    $.ajax({
+        url: URLS.calcularLotes,
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            cantidad_planificada: datosOrden.cantidad_planificada,
+            fecha_inicio: datosOrden.fecha_hora_inicio,
+            etapas: etapasParaCalculo,
+            operarios_asignados: datosOrden.operarios_asignados
+        }),
+        success: function(response) {
+            console.log('📥 Respuesta del backend:', response);
+            
+            if (response.success) {
+                // ✅ SOLO GUARDAR LOTES MÍNIMOS (sin procesar)
+                datosOrden.lotes_calculados = response.lotes || [];
+                
+                // ✅ USAR FUNCIÓN SIMPLIFICADA
+                mostrarResumenCalculoOptimizado(response.resumen_etapas, response.totales);
+                
+                // ✅ MOSTRAR TOTALES SIMPLIFICADOS
+                if (response.totales && response.totales.fecha_fin_estimada) {
+                    calcularYMostrarFechaFin(response.totales.fecha_fin_estimada);
+                    mostrarTotalesSimplificados(response.totales);
+                }
+            } else {
+                $('#resumen-calculo').html(`<div class="alert alert-danger">Error: ${response.message}</div>`);
+            }
+        },
+        error: function(xhr) {
+            console.error('❌ Error AJAX:', xhr);
+            const mensaje = xhr.responseJSON ? xhr.responseJSON.message : 'Error de conexión';
+            $('#resumen-calculo').html(`<div class="alert alert-danger">Error: ${mensaje}</div>`);
+        }
+    });
+}
+    // ✅ FUNCIÓN CORREGIDA PARA MOSTRAR TOTAL DE LOTES
+    function mostrarTotalesSimplificados(totales) {
+        const totalOperarios = Object.values(datosOrden.operarios_asignados).flat().length;
+        const totalEtapas = Object.keys(datosOrden.etapas).length;
+        
+        // ✅ OBTENER LOTES DEL BACKEND O CALCULAR DEL PRIMER RESUMEN
+        let totalLotes = totales.lotes_produccion || totales.total_lotes || 0;
+        
+        // ✅ Si aún es 0, calcular desde resumen_etapas (fallback)
+        if (totalLotes === 0 && window.ultimoResumenEtapas && window.ultimoResumenEtapas.length > 0) {
+            totalLotes = window.ultimoResumenEtapas[0].numero_lotes || 1;
+        }
+        
+        $('#totales-produccion').html(`
+            <div class="row mt-3">
+                <div class="col-md-3">
+                    <div class="info-box bg-primary">
+                        <span class="info-box-icon"><i class="fas fa-layer-group"></i></span>
+                        <div class="info-box-content">
+                            <span class="info-box-text">Total Lotes</span>
+                            <span class="info-box-number">${totalLotes}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="info-box bg-success">
+                        <span class="info-box-icon"><i class="fas fa-clock"></i></span>
+                        <div class="info-box-content">
+                            <span class="info-box-text">Tiempo Total</span>
+                            <span class="info-box-number">${totales.total_horas || 0} hrs</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="info-box bg-info">
+                        <span class="info-box-icon"><i class="fas fa-users"></i></span>
+                        <div class="info-box-content">
+                            <span class="info-box-text">Total Operarios</span>
+                            <span class="info-box-number">${totalOperarios}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="info-box bg-warning">
+                        <span class="info-box-icon"><i class="fas fa-industry"></i></span>
+                        <div class="info-box-content">
+                            <span class="info-box-text">Etapas</span>
+                            <span class="info-box-number">${totalEtapas}</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+
+
+    function mostrarResumenCalculoOptimizado(resumen_etapas, totales) {
+        if (!resumen_etapas || resumen_etapas.length === 0) {
+            $('#resumen-calculo').html('<div class="alert alert-warning">No se pudieron calcular los lotes</div>');
+            return;
+        }
+
+        // ✅ GUARDAR PARA USAR EN TOTALES
+        window.ultimoResumenEtapas = resumen_etapas;
+
+        let html = `
+            <div class="table-responsive">
+                <table class="table table-bordered table-hover">
+                    <thead class="thead-light">
+                        <tr>
+                            <th width="12%">Etapa</th>
+                            <th width="28%">Nombre</th>
+                            <th width="22%">Máquina/Proceso</th>
+                            <th width="15%" class="text-center">Capacidad/Lote</th>
+                            <th width="10%" class="text-center">N° Lotes</th>
+                            <th width="15%" class="text-center">Tiempo Total</th>
+                            <th width="18%" class="text-center">Operarios</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+        `;
+
+        let totalOperarios = 0;
+        let tiempoTotalProduccion = 0;
+
+        resumen_etapas.forEach((etapa, index) => {
+            const numOperarios = datosOrden.operarios_asignados[etapa.etapa_id]?.length || 1;
+            totalOperarios += numOperarios;
+            const numeroLotes = etapa.numero_lotes || 1;
+            
+            const configEtapa = datosOrden.etapas[etapa.etapa_id];
+            const esManual = configEtapa?.es_manual === true || configEtapa?.maquina_id === 'MANUAL';
+            const tipoIcon = esManual ? '👷' : '🤖';
+            const tipoTexto = esManual ? 'Proceso Manual' : 'Máquina Automática';
+            
+            tiempoTotalProduccion += parseFloat(etapa.tiempo_total_horas);
+            
+            // ✅ INFORMACIÓN CLARA DE OPERARIOS SIN OPTIMIZACIÓN
+            let infoOperarios = '';
+            if (esManual && numOperarios > 1) {
+                infoOperarios = `<br><small class="text-success">Trabajo en paralelo</small>`;
+            } else if (!esManual && numOperarios > 1) {
+                infoOperarios = `<br><small class="text-info">Supervisión múltiple</small>`;
+            } else {
+                infoOperarios = `<br><small class="text-muted">Operación estándar</small>`;
+            }
+            
+            html += `
+                <tr>
+                    <td class="text-center"><strong>Etapa ${index + 1}</strong></td>
+                    <td>
+                        <strong>${etapa.etapa_nombre}</strong>
+                        <br><small class="text-muted">${tipoIcon} ${tipoTexto}</small>
+                    </td>
+                    <td>
+                        <strong>${etapa.maquina_nombre}</strong>
+                        <br><small class="text-muted">${esManual ? 'Capacidad variable' : 'Capacidad fija'}</small>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-info">${formatearNumero(etapa.capacidad_lote)}</span>
+                        <br><small class="text-muted">${etapa.unidad_capacidad || 'Litros'}</small>
+                    </td>
+                    <td class="text-center">
+                        <div class="badge badge-primary mb-1">${numeroLotes}</div>
+                        <br><small class="text-muted">${formatearNumero(datosOrden.cantidad_planificada)}÷${formatearNumero(etapa.capacidad_lote)}</small>
+                    </td>
+                    <td class="text-center">
+                        <strong class="text-success">${etapa.tiempo_total_horas}</strong> hrs
+                        <br><small class="text-muted">${(etapa.tiempo_total_horas * 60).toFixed(0)} min</small>
+                    </td>
+                    <td class="text-center">
+                        <span class="badge badge-success">${numOperarios}</span>
+                        ${infoOperarios}
+                    </td>
+                </tr>
+            `;
+        });
+
+        html += '</tbody></table></div>';
+        
+        // ✅ EXPLICACIÓN SIMPLIFICADA SIN MENCIONAR OPTIMIZACIÓN
+        html += `
+            <div class="alert alert-light mt-3">
+                <div class="row text-center">
+                    <div class="col-md-6">
+                        <h6 class="text-primary"><i class="fas fa-users"></i> Procesos Manuales</h6>
+                        <p class="mb-0 small">Múltiples operarios pueden trabajar simultáneamente</p>
+                    </div>
+                    <div class="col-md-6">
+                        <h6 class="text-info"><i class="fas fa-cog"></i> Procesos Automáticos</h6>
+                        <p class="mb-0 small">Velocidad determinada por la máquina</p>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        // ✅ FECHAS GENERALES
+        html += `
+            <div class="row mt-4">
+                <div class="col-md-4">
+                    <div class="card border-primary">
+                        <div class="card-header bg-primary text-white text-center">
+                            <h6 class="mb-0"><i class="fas fa-play"></i> Inicio Programado</h6>
+                        </div>
+                        <div class="card-body text-center">
+                            <h5 class="text-primary mb-1">${datosOrden.fecha_inicio}</h5>
+                            <p class="mb-0"><strong>${datosOrden.hora_inicio}</strong></p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-warning">
+                        <div class="card-header bg-warning text-dark text-center">
+                            <h6 class="mb-0"><i class="fas fa-clock"></i> Duración Total</h6>
+                        </div>
+                        <div class="card-body text-center">
+                            <h5 class="text-warning mb-1">${tiempoTotalProduccion.toFixed(1)} hrs</h5>
+                            <p class="mb-0">${(tiempoTotalProduccion * 60).toFixed(0)} minutos</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="card border-success">
+                        <div class="card-header bg-success text-white text-center">
+                            <h6 class="mb-0"><i class="fas fa-flag-checkered"></i> Fin Estimado</h6>
+                        </div>
+                        <div class="card-body text-center">
+                            <h5 class="text-success mb-1">${datosOrden.fecha_fin || 'Calculando...'}</h5>
+                            <p class="mb-0"><strong>${datosOrden.hora_fin || 'Calculando...'}</strong></p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `;
+        
+        $('#resumen-calculo').html(html);
+    }
+
+
+    // ============================================
+    // PASO 5: CONFIRMACIÓN ✅ ACTUALIZADA
+    // ============================================
+    function mostrarResumenFinal() {
+        const totalOperarios = Object.values(datosOrden.operarios_asignados).flat().length;
+        
+        $('#confirmacion-final').html(`
+            <div class="row justify-content-center">
+                <div class="col-md-10">
+                    <div class="card">
+                        <div class="card-header bg-success text-white">
+                            <h5 class="mb-0"><i class="fas fa-check-circle"></i> Resumen de la Orden</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <h6>Información Básica:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Programa:</strong> ${$('#programa_produccion option:selected').text()}</li>
+                                        <li><strong>Producto:</strong> ${$('#producto_id option:selected').text()}</li>
+                                        <li><strong>Cantidad:</strong> ${formatearNumero(datosOrden.cantidad_planificada)} unidades</li>
+                                        <li><strong>Inicio:</strong> ${datosOrden.fecha_inicio} a las ${datosOrden.hora_inicio}</li>
+                                        <li><strong>Fin Estimado:</strong> ${datosOrden.fecha_fin || 'Calculando...'} a las ${datosOrden.hora_fin || 'Calculando...'}</li>
+                                        <li><strong>Usuario Alta:</strong> ${datosOrden.usuario_alta}</li>
+                                        <li><strong>Estado:</strong> 🟡 ${datosOrden.estado_nombre}</li>
+                                    </ul>
+                                </div>
+                                <div class="col-md-6">
+                                    <h6>Resumen Producción:</h6>
+                                    <ul class="list-unstyled">
+                                        <li><strong>Etapas:</strong> ${Object.keys(datosOrden.etapas).length}</li>
+                                        <li><strong>Lotes de producción:</strong> ${window.ultimoTotales ? window.ultimoTotales.lotes_produccion : 1}</li>
+                                        <li><strong>Operarios:</strong> ${totalOperarios}</li>
+                                        <li><strong>Necesidades MP:</strong> ${datosOrden.necesidades.length} insumos</li>
+                                    </ul>
+                                </div>
+                            </div>
+                            ${datosOrden.observaciones ? `
+                            <hr>
+                            <div class="row">
+                                <div class="col-12">
+                                    <h6>Observaciones:</h6>
+                                    <p class="text-muted">"${datosOrden.observaciones}"</p>
+                                </div>
+                            </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        `);
+    }
+
+    // ============================================
+    // FINALIZAR ORDEN ✅ ACTUALIZADA
+    // ============================================
+   $('#btn-finalizar').on('click', function() {
+        const etapasFinales = [];
+        
+        Object.keys(datosOrden.etapas).forEach(etapaId => {
+            const config = datosOrden.etapas[etapaId];
+            const funcionarios = datosOrden.operarios_asignados[etapaId] || [];
+            
+            etapasFinales.push({
+                etapa_base_id: parseInt(etapaId),
+                maquina_id: config.maquina_id === 'MANUAL' ? null : parseInt(config.maquina_id),
+                es_manual: config.es_manual,
+                funcionarios_ids: funcionarios,
+                orden: parseInt(etapaId),
+                capacidad_manual: config.capacidad_manual,
+                tiempo_manual: config.tiempo_manual
+            });
+        });
+
+        // ✅ CREAR LOTES BÁSICOS PARA EL DAO
+        const lotesParaDAO = [];
+        
+        Object.keys(datosOrden.etapas).forEach((etapaId, index) => {
+            lotesParaDAO.push({
+                etapa_id: parseInt(etapaId),
+                nro_lote: index + 1,
+                cantidad_planificada: datosOrden.cantidad_planificada,
+                fecha_inicio_solo: datosOrden.fecha_inicio,
+                hora_inicio: datosOrden.hora_inicio,
+                fecha_fin_solo: datosOrden.fecha_fin,
+                hora_fin: datosOrden.hora_fin,
+                fecha_inicio: datosOrden.fecha_hora_inicio,
+                fecha_fin: datosOrden.fecha_hora_fin
+            });
+        });
+
+        // ✅ DATOS COMPLETOS CON LOTES VÁLIDOS
+        const datosCompletos = {
+            programa_produccion_id: datosOrden.programa_id,
+            producto_id: datosOrden.producto_id,
+            cantidad_planificada: datosOrden.cantidad_planificada,
+            unidad_medida: 'Unidades',
+            
+            // ✅ CAMPOS SEPARADOS
+            fecha_inicio: datosOrden.fecha_inicio,
+            hora_inicio: datosOrden.hora_inicio,
+            fecha_fin: datosOrden.fecha_fin,
+            hora_fin: datosOrden.hora_fin,
+            
+            // ✅ CAMPOS COMBINADOS
+            fecha_hora_inicio: datosOrden.fecha_hora_inicio,
+            fecha_hora_fin: datosOrden.fecha_hora_fin,
+            
+            usuario_alta: datosOrden.usuario_alta,
+            observaciones: datosOrden.observaciones,
+            estado_id: datosOrden.estado_id,
+            lotes: lotesParaDAO,  // ✅ LOTES VÁLIDOS PARA EL DAO
+            etapas: etapasFinales,
+            necesidades_mp: datosOrden.necesidades,
+            formula_id: datosOrden.formula_id,
+            pedido_mp_id: datosOrden.pedido_mp_id   
+        };
+
+
+        Swal.fire({
+            title: 'Creando Orden...',
+            html: 'Por favor espere',
+            allowOutsideClick: false,
+            didOpen: () => {
+                Swal.showLoading();
+            }
+        });
+            $.ajax({
+            url: URLS.crearOrden,
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify(datosCompletos),
+            success: function(response) {
+                if (response.success) {
+                    // ✅ ÉXITO - MOSTRAR OPCIONES PDF
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Orden Creada',
+                        html: `
+                            <h4>Orden N° <strong>${response.nro_orden}</strong></h4>
+                            <p>La orden ha sido creada exitosamente</p>
+                            <hr>
+                            <p><i class="fas fa-file-pdf text-danger"></i> ¿Desea generar el reporte PDF?</p>
+                        `,
+                        showCancelButton: true,
+                        confirmButtonText: '<i class="fas fa-file-pdf"></i> Ver PDF',
+                        cancelButtonText: '<i class="fas fa-list"></i> Ver Lista',
+                        confirmButtonColor: '#dc3545',
+                        cancelButtonColor: '#28a745'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            // ✅ ABRIR PDF EN NUEVA PESTAÑA
+                            const pdfUrl = `/produccion/generar-pdf-orden-produccion?id_orden=${response.orden_id}`;
+                            window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+                            
+                            // Redirigir a lista después
+                            setTimeout(() => {
+                                window.location.href = "{{ url_for('orden_produccion.listar_ordenes') }}";
+                            }, 1500);
+                        } else {
+                            // IR A LISTA DIRECTAMENTE
+                            window.location.href = "{{ url_for('orden_produccion.listar_ordenes') }}";
+                        }
+                    });
+                } else {
+                    Swal.fire('Error', response.message, 'error');
+                }
+            },
+            error: function(xhr) {
+                console.error('❌ Error:', xhr);
+                Swal.fire('Error', 'Error del servidor', 'error');
+            }
+        });
+
+    });
+
+
+    console.log('✅ Wizard inicializado con lotes con campos fecha/hora separados');
+});
+
+</script>
+{% endblock %}

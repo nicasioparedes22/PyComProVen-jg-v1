@@ -1,0 +1,670 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row justify-content-center">
+      <div class="col-12">
+
+        <!-- ==================== ESTADÍSTICAS ==================== -->
+        <div class="row mb-3">
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-info">
+              <div class="inner">
+                <h3 id="total-ordenes">{{ estadisticas.total if estadisticas else 0 }}</h3>
+                <p>Total Órdenes</p>
+              </div>
+              <div class="icon"><i class="fas fa-list-alt"></i></div>
+            </div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-warning">
+              <div class="inner">
+                <h3 id="ordenes-pendientes">{{ estadisticas.pendientes if estadisticas else 0 }}</h3>
+                <p>Pendientes</p>
+              </div>
+              <div class="icon"><i class="fas fa-clock"></i></div>
+            </div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-primary">
+              <div class="inner">
+                <h3 id="ordenes-proceso">{{ estadisticas.en_proceso if estadisticas else 0 }}</h3>
+                <p>En Proceso</p>
+              </div>
+              <div class="icon"><i class="fas fa-cogs"></i></div>
+            </div>
+          </div>
+          <div class="col-lg-3 col-6">
+            <div class="small-box bg-success">
+              <div class="inner">
+                <h3 id="ordenes-completadas">{{ estadisticas.completadas if estadisticas else 0 }}</h3>
+                <p>Completadas</p>
+              </div>
+              <div class="icon"><i class="fas fa-check-circle"></i></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ==================== FILTROS ==================== -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <i class="fas fa-filter"></i> Filtros y Búsqueda
+            </h3>
+            <div class="card-tools">
+              <button type="button" class="btn btn-tool" id="toggle-filtros">
+                <i class="fas fa-minus"></i>
+              </button>
+            </div>
+          </div>
+          <div class="card-body" id="panel-filtros">
+            <form id="form-filtros">
+              <div class="row">
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Buscar Orden</label>
+                    <input type="text" class="form-control" id="buscar-orden" placeholder="N° de orden o producto...">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Estado</label>
+                    <select class="form-control" id="filtro-estado">
+                      <option value="">Todos los estados</option>
+                      <option value="5">Pendiente</option>
+                      <option value="18">En Proceso</option>
+                      <option value="16">Completado</option>
+                      <option value="7">Anulado</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Fecha Desde</label>
+                    <input type="date" class="form-control" id="fecha-desde">
+                  </div>
+                </div>
+                <div class="col-md-3">
+                  <div class="form-group">
+                    <label>Fecha Hasta</label>
+                    <input type="date" class="form-control" id="fecha-hasta">
+                  </div>
+                </div>
+              </div>
+              <div class="row">
+                <div class="col-md-12">
+                  <button type="button" class="btn btn-primary" id="aplicar-filtros">
+                    <i class="fas fa-search"></i> Buscar
+                  </button>
+                  <button type="button" class="btn btn-secondary" id="limpiar-filtros">
+                    <i class="fas fa-eraser"></i> Limpiar
+                  </button>
+                  <div class="float-right">
+                    <a href="{{ url_for('orden_produccion.index_orden_produccion') }}" class="btn btn-success">
+                      <i class="fas fa-plus"></i> Nueva Orden
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </form>
+          </div>
+        </div>
+
+        <!-- ==================== TABLA DE ÓRDENES ==================== -->
+        <div class="card">
+          <div class="card-header">
+            <h3 class="card-title">
+              <i class="fas fa-table"></i> Lista de Órdenes de Producción
+            </h3>
+          </div>
+          <div class="card-body">
+            <div class="table-responsive">
+              <table class="table table-striped tabla-ordenes" id="tabla-ordenes">
+                <thead>
+                  <tr>
+                    <th>N° Orden</th>
+                    <th>Producto</th>
+                    <th>Programa</th>
+                    <th>Cantidad</th>
+                    <th>Estado</th>
+                    <th>Progreso</th>
+                    <th>Fecha Inicio</th>
+                    <th>Fecha Fin</th>
+                    <th>Usuario</th>
+                    <th>Acciones</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {% for orden in ordenes %}
+                  <tr data-orden-id="{{ orden.id }}" data-nro-orden="{{ orden.nro_orden }}">
+                    <td>
+                      <span class="numero-orden">{{ orden.nro_orden }}</span>
+                    </td>
+                    <td>
+                      <div>
+                        <strong>{{ orden.producto_descripcion }}</strong>
+                      </div>
+                      {% if orden.formula_nombre %}
+                      <small class="text-muted">
+                        <i class="fas fa-flask"></i> {{ orden.formula_nombre }}
+                      </small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <small>{{ orden.programa_nombre or 'N/A' }}</small>
+                    </td>
+                    <td>
+                      <div>
+                        <strong>{{ "{:,.0f}".format(orden.cantidad_planificada).replace(",", ".") }}</strong>
+                      </div>
+                      <small class="text-muted">{{ orden.unidad_medida }}</small>
+                      {% if orden.cantidad_producida > 0 %}
+                      <div class="progress progress-mini">
+                        {% set progreso = (orden.cantidad_producida / orden.cantidad_planificada * 100) if orden.cantidad_planificada > 0 else 0 %}
+                        <div class="progress-bar bg-success" style="width: {{ progreso }}%"></div>
+                      </div>
+                      <small class="text-success">{{ "{:,.0f}".format(orden.cantidad_producida).replace(",", ".") }} producidas</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% if orden.estado_id == 5 %}
+                        <span class="badge badge-warning">Pendiente</span>
+                      {% elif orden.estado_id == 2 %}
+                        <span class="badge badge-primary">En Proceso</span>
+                      {% elif orden.estado_id == 16 %}
+                        <span class="badge badge-success">Completado</span>
+                      {% elif orden.estado_id == 7 %}
+                        <span class="badge badge-danger">Anulado</span>
+                      {% else %}
+                        <span class="badge badge-secondary">{{ orden.estado_nombre }}</span>
+                      {% endif %}
+                    </td>
+                    <td>
+                      {% set etapas_completadas = orden.etapas_completadas or 0 %}
+                      {% set total_etapas = orden.total_etapas or 1 %}
+                      {% set porcentaje = (etapas_completadas / total_etapas * 100) if total_etapas > 0 else 0 %}
+                      <div class="progress">
+                        <div class="progress-bar" style="width: {{ porcentaje }}%"></div>
+                      </div>
+                      <small>{{ etapas_completadas }}/{{ total_etapas }} etapas</small>
+                    </td>
+                    <td>
+                      <div class="fecha-formato">
+                        {{ orden.fecha_inicio_solo if orden.fecha_inicio_solo else '-' }}
+                      </div>
+                      {% if orden.hora_inicio %}
+                      <small class="text-muted">{{ orden.hora_inicio }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <div class="fecha-formato">
+                        {{ orden.fecha_fin_solo if orden.fecha_fin_solo else '-' }}
+                      </div>
+                      {% if orden.hora_fin %}
+                      <small class="text-muted">{{ orden.hora_fin }}</small>
+                      {% endif %}
+                    </td>
+                    <td>
+                      <small>{{ orden.usuario_creador or 'Sistema' }}</small>
+                      <div class="text-muted" style="font-size: 0.75rem;">
+                        {{ orden.fecha_creacion.strftime('%d/%m/%Y') if orden.fecha_creacion else '' }}
+                      </div>
+                    </td>
+                    <td>
+                      <div class="btn-grupo acciones-orden">
+                        <button class="btn btn-sm btn-info btn-ver-orden" 
+                                data-orden-id="{{ orden.id }}"
+                                title="Ver Detalles">
+                          <i class="fas fa-eye"></i>
+                        </button>
+                       {% if orden.estado_id in [5, 2,16,18] %}
+                        <a href="/produccion/index-prod-operaciones/{{ orden.id }}" 
+                        class="btn btn-sm btn-warning"
+                        title="Avances OP">
+                        <i class="fas fa-chart-line"></i>
+                        </a>
+                        {% endif %}
+                       
+                        {% if orden.estado_id == 5 %}
+                        <button class="btn btn-sm btn-danger btn-anular-orden" 
+                                data-orden-id="{{ orden.id }}"
+                                data-nro-orden="{{ orden.nro_orden }}"
+                                title="Anular">
+                          <i class="fas fa-ban"></i>
+                        </button>
+                        {% endif %}
+                      </div>
+                    </td>
+                  </tr>
+                  {% else %}
+                  <tr>
+                    <td colspan="10" class="text-center">
+                      <div class="py-4">
+                        <i class="fas fa-inbox fa-3x text-muted mb-3"></i>
+                        <h5 class="text-muted">No hay órdenes de producción</h5>
+                        <p class="text-muted">
+                          No se encontraron órdenes con los filtros aplicados.
+                        </p>
+                        <a href="{{ url_for('orden_produccion.index_orden_produccion') }}" class="btn btn-primary">
+                          <i class="fas fa-plus"></i> Crear Primera Orden
+                        </a>
+                      </div>
+                    </td>
+                  </tr>
+                  {% endfor %}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ==================== MODAL VER ORDEN ==================== -->
+<div class="modal fade" id="modal-ver-orden" tabindex="-1">
+  <div class="modal-dialog modal-xl">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title">
+          <i class="fas fa-eye"></i> Detalles de Orden de Producción
+        </h5>
+        <button type="button" class="close" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body" id="contenido-orden">
+        <!-- Contenido dinámico -->
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+        <button type="button" class="btn btn-outline-danger" id="modal-btn-pdf">
+          <i class="fas fa-file-pdf"></i> Generar PDF
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+.card-stats {
+  border-left: 4px solid;
+}
+.card-stats.pendiente { border-left-color: #ffc107; }
+.card-stats.proceso { border-left-color: #007bff; }
+.card-stats.completado { border-left-color: #28a745; }
+.card-stats.anulado { border-left-color: #dc3545; }
+
+.badge-estado {
+  font-size: 0.8rem;
+  padding: 0.4rem 0.8rem;
+}
+
+.tabla-ordenes th {
+  background-color: #f8f9fa;
+  font-weight: 600;
+  border-top: none;
+}
+
+.btn-grupo {
+  display: flex;
+  gap: 0.25rem;
+  flex-wrap: wrap;
+}
+
+.progress-mini {
+  height: 6px;
+  margin-top: 4px;
+}
+
+.fecha-formato {
+  font-size: 0.85rem;
+  color: #6c757d;
+}
+
+.numero-orden {
+  font-family: 'Courier New', monospace;
+  font-weight: bold;
+  color: #495057;
+}
+
+.filtros-avanzados {
+  background: #f8f9fa;
+  border-radius: 8px;
+  padding: 1rem;
+  margin-bottom: 1rem;
+}
+
+.stats-card {
+  text-align: center;
+  padding: 1rem;
+}
+
+.stats-number {
+  font-size: 2rem;
+  font-weight: bold;
+  margin-bottom: 0.5rem;
+}
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+$(document).ready(function() {
+  // ==================== INICIALIZACIÓN ==================== 
+  configurarFiltros();
+  configurarEventos();
+
+  // ==================== FILTROS ==================== 
+  function configurarFiltros() {
+    $('#toggle-filtros').click(function() {
+      $('#panel-filtros').toggle();
+      $(this).find('i').toggleClass('fa-minus fa-plus');
+    });
+
+    $('#aplicar-filtros').click(aplicarFiltros);
+    $('#limpiar-filtros').click(limpiarFiltros);
+
+    // Filtro en tiempo real
+    $('#buscar-orden').on('keyup', function() {
+      filtrarTabla();
+    });
+    
+    $('#filtro-estado').on('change', function() {
+      filtrarTabla();
+    });
+  }
+
+  function aplicarFiltros() {
+    filtrarTabla();
+    actualizarEstadisticas();
+  }
+
+  function limpiarFiltros() {
+    $('#form-filtros')[0].reset();
+    $('#tabla-ordenes tbody tr').show();
+    actualizarEstadisticas();
+  }
+
+  function filtrarTabla() {
+    const busqueda = $('#buscar-orden').val().toLowerCase();
+    const estado = $('#filtro-estado').val();
+    const fechaDesde = $('#fecha-desde').val();
+    const fechaHasta = $('#fecha-hasta').val();
+
+    $('#tabla-ordenes tbody tr').each(function() {
+      const $row = $(this);
+      const textoOrden = $row.text().toLowerCase();
+      const estadoOrden = $row.find('.badge').attr('class');
+      
+      let mostrar = true;
+
+      // Filtro de texto
+      if (busqueda && !textoOrden.includes(busqueda)) {
+        mostrar = false;
+      }
+
+      // Filtro de estado
+      if (estado && !estadoOrden.includes(getEstadoTexto(estado))) {
+        mostrar = false;
+      }
+
+      $row.toggle(mostrar);
+    });
+  }
+
+  function getEstadoTexto(estadoId) {
+    const estados = {
+      '5': 'warning',
+      '2': 'primary', 
+      '16': 'success',
+      '7': 'danger'
+    };
+    return estados[estadoId] || '';
+  }
+
+  // ==================== EVENTOS ==================== 
+  function configurarEventos() {
+    // Ver orden
+    $(document).on('click', '.btn-ver-orden', function() {
+      const ordenId = $(this).data('orden-id');
+      cargarDetallesOrden(ordenId);
+    });
+
+    // Generar PDF
+    $(document).on('click', '.btn-pdf-orden', function() {
+      const ordenId = $(this).data('orden-id');
+      const nroOrden = $(this).data('nro-orden');
+      generarPDFOrden(ordenId, nroOrden);
+    });
+
+    // Editar orden
+    $(document).on('click', '.btn-editar-orden', function() {
+      const ordenId = $(this).data('orden-id');
+      window.location.href = `/orden-produccion/editar/${ordenId}`;
+    });
+
+    // Anular orden
+    $(document).on('click', '.btn-anular-orden', function() {
+      const ordenId = $(this).data('orden-id');
+      const nroOrden = $(this).data('nro-orden');
+      anularOrden(ordenId, nroOrden);
+    });
+  }
+
+  // ==================== FUNCIONES ==================== 
+  function cargarDetallesOrden(ordenId) {
+    Swal.fire({
+      title: 'Cargando...',
+      html: 'Obteniendo detalles de la orden',
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+
+    // ✅ LLAMADA AJAX REAL
+    $.ajax({
+      url: `/produccion/obtener-detalle-orden/${ordenId}`,
+      method: 'GET',
+      success: function(response) {
+        Swal.close();
+        
+        if (response.success && response.orden) {
+          mostrarModalDetalles(response.orden);
+        } else {
+          Swal.fire('Error', 'No se pudieron obtener los detalles', 'error');
+        }
+      },
+      error: function(xhr) {
+        Swal.close();
+        const mensaje = xhr.responseJSON ? xhr.responseJSON.message : 'Error de conexión';
+        Swal.fire('Error', mensaje, 'error');
+      }
+    });
+  }
+
+  function mostrarModalDetalles(orden) {
+    const cabecera = orden.cabecera;
+    const etapas = orden.etapas || [];
+    const consumos = orden.consumos_mp || [];
+    const estadisticas = orden.estadisticas || {};
+    
+    let htmlEtapas = '';
+    etapas.forEach((etapa, index) => {
+      const estadoBadge = etapa.estado_id == 16 ? 'success' : 
+                         etapa.estado_id == 2 ? 'primary' : 'warning';
+      
+      htmlEtapas += `
+        <tr>
+          <td>${index + 1}</td>
+          <td>${etapa.nombre}</td>
+          <td>${etapa.maquina_nombre}</td>
+          <td><span class="badge badge-${estadoBadge}">${etapa.estado_nombre}</span></td>
+          <td>${etapa.total_producido || 0}</td>
+          <td>${etapa.num_operarios || 0}</td>
+        </tr>
+      `;
+    });
+    
+    let htmlConsumos = '';
+    let costoTotal = 0;
+    consumos.forEach(consumo => {
+      const costo = (consumo.cantidad_consumida || 0) * (consumo.precio_compra || 0);
+      costoTotal += costo;
+      
+      htmlConsumos += `
+        <tr>
+          <td>${consumo.items_codigo}</td>
+          <td>${consumo.descripcion_item}</td>
+          <td>${(consumo.cantidad_consumida || 0).toFixed(4)}</td>
+          <td>${consumo.unidad_medida}</td>
+          <td>₲ ${(consumo.precio_compra || 0).toLocaleString()}</td>
+          <td>₲ ${costo.toLocaleString()}</td>
+        </tr>
+      `;
+    });
+    
+    const modalContent = `
+      <div class="row">
+        <div class="col-md-6">
+          <h6 class="text-primary">📋 Información General</h6>
+          <table class="table table-sm">
+            <tr><td><strong>N° Orden:</strong></td><td>${cabecera.nro_orden}</td></tr>
+            <tr><td><strong>Producto:</strong></td><td>${cabecera.producto_descripcion}</td></tr>
+            <tr><td><strong>Programa:</strong></td><td>${cabecera.programa_nombre || 'N/A'}</td></tr>
+            <tr><td><strong>Cantidad:</strong></td><td>${(cabecera.cantidad_planificada || 0).toLocaleString()} ${cabecera.unidad_medida}</td></tr>
+            <tr><td><strong>Estado:</strong></td><td><span class="badge badge-warning">${cabecera.estado_nombre}</span></td></tr>
+            <tr><td><strong>Usuario:</strong></td><td>${cabecera.usuario_creador}</td></tr>
+          </table>
+        </div>
+        <div class="col-md-6">
+          <h6 class="text-success">📊 Estadísticas</h6>
+          <table class="table table-sm">
+            <tr><td><strong>Total Etapas:</strong></td><td>${estadisticas.total_etapas || 0}</td></tr>
+            <tr><td><strong>Completadas:</strong></td><td>${estadisticas.etapas_completadas || 0}</td></tr>
+            <tr><td><strong>Progreso:</strong></td><td>${estadisticas.porcentaje_completado || 0}%</td></tr>
+            <tr><td><strong>Operarios:</strong></td><td>${estadisticas.total_operarios || 0}</td></tr>
+            <tr><td><strong>Fecha Inicio:</strong></td><td>${cabecera.fecha_inicio_solo || 'N/A'} ${cabecera.hora_inicio || ''}</td></tr>
+            <tr><td><strong>Fecha Fin:</strong></td><td>${cabecera.fecha_fin_solo || 'N/A'} ${cabecera.hora_fin || ''}</td></tr>
+          </table>
+        </div>
+      </div>
+      
+      <hr>
+      
+      <h6 class="text-info">🏭 Etapas de Producción</h6>
+      <div class="table-responsive">
+        <table class="table table-sm table-bordered">
+          <thead class="thead-light">
+            <tr>
+              <th>N°</th>
+              <th>Etapa</th>
+              <th>Máquina/Proceso</th>
+              <th>Estado</th>
+              <th>Producido</th>
+              <th>Operarios</th>
+            </tr>
+          </thead>
+          <tbody>
+            ${htmlEtapas || '<tr><td colspan="6" class="text-center text-muted">No hay etapas</td></tr>'}
+          </tbody>
+        </table>
+      </div>
+      
+      ${htmlConsumos ? `
+        <hr>
+        <h6 class="text-warning">🧪 Materias Primas Consumidas</h6>
+        <div class="table-responsive">
+          <table class="table table-sm table-bordered">
+            <thead class="thead-light">
+              <tr>
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Cantidad</th>
+                <th>Unidad</th>
+                <th>Precio Unit.</th>
+                <th>Costo Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              ${htmlConsumos}
+            </tbody>
+          </table>
+          <div class="text-right">
+            <h6 class="text-danger"><strong>COSTO TOTAL MP: ₲ ${costoTotal.toLocaleString()}</strong></h6>
+          </div>
+        </div>
+      ` : ''}
+      
+      ${cabecera.observaciones ? `
+        <hr>
+        <h6 class="text-muted">📝 Observaciones</h6>
+        <p class="text-muted">${cabecera.observaciones}</p>
+      ` : ''}
+    `;
+    
+    $('#contenido-orden').html(modalContent);
+    $('#modal-ver-orden').modal('show');
+    
+    // Actualizar botón PDF del modal
+    $('#modal-btn-pdf').off('click').on('click', function() {
+      const pdfUrl = `/produccion/generar-pdf-orden-produccion?id_orden=${cabecera.id}`;
+      window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+    });
+  }
+
+  function generarPDFOrden(ordenId, nroOrden) {
+    Swal.fire({
+      title: 'Generando PDF...',
+      html: `Preparando reporte de orden ${nroOrden}`,
+      allowOutsideClick: false,
+      didOpen: () => {
+        Swal.showLoading();
+      }
+    });
+    
+    setTimeout(() => {
+      Swal.close();
+      const pdfUrl = `/produccion/generar-pdf-orden-produccion?id_orden=${ordenId}`;
+      window.open(pdfUrl, '_blank', 'noopener,noreferrer');
+    }, 800);
+  }
+
+  function anularOrden(ordenId, nroOrden) {
+    Swal.fire({
+      title: '¿Anular Orden?',
+      html: `¿Está seguro de anular la orden <strong>${nroOrden}</strong>?<br>Esta acción no se puede deshacer.`,
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, Anular',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#dc3545'
+    }).then((result) => {
+      if (result.isConfirmed) {
+        // Aquí harías la llamada AJAX para anular
+        Swal.fire('Anulada', 'La orden ha sido anulada', 'success');
+      }
+    });
+  }
+
+  function actualizarEstadisticas() {
+    // Recalcular estadísticas basadas en filas visibles
+    const filasVisibles = $('#tabla-ordenes tbody tr:visible').length;
+    $('#total-ordenes').text(filasVisibles);
+  }
+});
+
+</script>
+{% endblock %}

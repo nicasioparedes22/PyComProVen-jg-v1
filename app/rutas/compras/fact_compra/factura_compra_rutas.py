@@ -181,6 +181,7 @@ def registrar_factura():
      if errores:
         return jsonify({'success': False, 'errors': errores}), 400
      
+  
      try:
         factura_compra = FacturaCompraDAO()
         # validar si la factura ya existe para el proveedor

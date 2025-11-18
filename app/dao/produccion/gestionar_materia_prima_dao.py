@@ -2010,3 +2010,141 @@ class GestionarMateriaPrimaDao:
                 cur.close()
             if con:
                 con.close()
+
+
+    def getNecesidadesPorProgramaYProducto(self, programa_id, producto_id):
+        """
+        Retorna la lista de materias primas necesarias
+        para producir un producto ESPECÍFICO dentro de un programa.
+        También retorna la cantidad del producto a producir.
+        
+        CORREGIDO: Ahora busca el pedido que contenga específicamente 
+        el producto solicitado, no solo el último pedido del programa.
+        """
+        conexion = Conexion()
+        con = None
+        cur = None
+
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+            
+            # 🔧 SOLUCIÓN: Buscar pedido que tenga ESPECÍFICAMENTE este producto
+            print(f"🔍 Buscando pedido para programa {programa_id} y producto {producto_id}")
+            
+            cur.execute("""
+                SELECT DISTINCT pmc.id_pedido_mp, pmc.nro_pedido, pmc.fecha_pedido
+                FROM pedido_materia_prima_cabecera pmc
+                INNER JOIN pedido_materia_prima_detalle_productos pmdp 
+                    ON pmc.id_pedido_mp = pmdp.id_pedido_mp
+                WHERE pmc.programa_produccion_id = %s 
+                AND pmdp.producto_producir_id = %s
+                AND pmc.activo = TRUE 
+                AND pmdp.activo = TRUE
+                ORDER BY pmc.fecha_pedido DESC
+                LIMIT 1;
+            """, (programa_id, producto_id))
+            
+            pedido = cur.fetchone()
+
+            if not pedido:
+                print(f"❌ No se encontró pedido para programa {programa_id} y producto {producto_id}")
+                return {
+                    'success': False,
+                    'message': f'No se encontró pedido de materia prima para el producto {producto_id} en el programa {programa_id}.'
+                }
+
+            id_pedido_mp = pedido[0]
+            nro_pedido = pedido[1] 
+            fecha_pedido = pedido[2]
+            
+            print(f"✅ Encontrado pedido MP {id_pedido_mp} (Nro: {nro_pedido}) del {fecha_pedido}")
+
+            # 2️⃣ Buscar el detalle del producto y su cantidad a producir
+            cur.execute("""
+                SELECT id_detalle_producto, cantidad_producir,formula_id
+                FROM pedido_materia_prima_detalle_productos
+                WHERE id_pedido_mp = %s AND producto_producir_id = %s AND activo = TRUE
+                LIMIT 1;
+            """, (id_pedido_mp, producto_id))
+            detalle_prod = cur.fetchone()
+
+            if not detalle_prod:
+                print(f"❌ Producto {producto_id} no encontrado en pedido {id_pedido_mp}")
+                return {
+                    'success': False,
+                    'message': f'El producto {producto_id} no está asociado al pedido de materia prima {id_pedido_mp}.'
+                }
+
+            id_detalle_producto = detalle_prod[0]
+            cantidad_producir = float(detalle_prod[1])  # Cantidad del producto a producir
+            formula_id = detalle_prod[2]
+            
+            print(f"📦 Detalle producto ID: {id_detalle_producto}, Cantidad: {cantidad_producir}")
+
+            # 3️⃣ Traer los insumos y cantidades necesarias
+            cur.execute("""
+                SELECT 
+                    i.codigo_item,
+                    i.descripcion,
+                    pdi.cantidad_solicitar,
+                    COALESCE(um.abreviatura, '-') AS unidad_medida,
+                    COALESCE(pdi.total_equivalente, 0)
+                FROM pedido_materia_prima_detalle_insumos pdi
+                INNER JOIN items i ON pdi.item_id = i.codigo_item
+                LEFT JOIN unidad_medida um ON pdi.id_unidad_conversion = um.id
+                WHERE pdi.id_detalle_producto = %s
+                AND pdi.id_pedido_mp = %s
+                AND pdi.activo = TRUE
+                ORDER BY i.descripcion;
+            """, (id_detalle_producto, id_pedido_mp))
+
+            rows = cur.fetchall()
+
+            if not rows:
+                print(f"❌ No hay insumos para detalle producto {id_detalle_producto}")
+                return {
+                    'success': False,
+                    'message': f'No hay insumos cargados para el producto {producto_id} en el pedido {id_pedido_mp}.'
+                }
+
+            necesidades = [
+                {
+                    'codigo_item': r[0],
+                    'descripcion': r[1],
+                    'cantidad_solicitar': float(r[2]),
+                    'unidad_medida': r[3],
+                    'total_equivalente': float(r[4])
+                } for r in rows
+            ]
+
+            print(f"✅ RESULTADO:")
+            print(f"   Producto {producto_id}: {cantidad_producir} unidades a producir")
+            print(f"   Pedido MP: {id_pedido_mp} (Nro: {nro_pedido})")
+            print(f"   Necesidades: {len(necesidades)} insumos")
+            for n in necesidades:
+                print(f"     - {n['codigo_item']}: {n['cantidad_solicitar']} {n['unidad_medida']}")
+
+            return {
+                'success': True,
+                'necesidades': necesidades,
+                'cantidad_producir': cantidad_producir,  
+                'formula_id': formula_id,
+                'id_pedido_mp': id_pedido_mp,
+                'id_detalle_producto': id_detalle_producto,
+                'nro_pedido': nro_pedido,  # Info adicional para debug
+                'fecha_pedido': str(fecha_pedido)  # Info adicional para debug
+            }
+
+        except Exception as e:
+            print(f"❌ Error en getNecesidadesPorProgramaYProducto: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return {'success': False, 'message': str(e)}
+
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
+  

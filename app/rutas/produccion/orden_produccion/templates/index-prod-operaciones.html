@@ -1,0 +1,1273 @@
+{% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-12">
+
+                <!-- Header -->
+                <div class="card card-success">
+                    <div class="card-header">
+                        <div class="row align-items-center">
+                            <div class="col-md-8">
+                                <h3 class="card-title mb-0">
+                                    <i class="fas fa-play-circle"></i> Inicio de Operaciones
+                                </h3>
+                            </div>
+                            <div class="col-md-4 text-right">
+                                <span class="badge badge-secondary" id="orden-estado">Sin orden seleccionada</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Selector de orden -->
+                <div class="card card-outline card-success">
+                    <div class="card-header">
+                        <h5 class="card-title">
+                            <i class="fas fa-search"></i> Seleccionar Orden de Producción
+                        </h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="row">
+
+                            <!-- selector de orden -->
+                            <div class="col-md-8">
+                                <div class="form-group">
+                                    <label>Orden de Producción <span class="text-danger">*</span></label>
+                                    <select id="orden_seleccionada" class="form-control select2" required>
+                                        <option value="">Seleccione una orden pendiente...</option>
+
+                                        {% for o in ordenes_pendientes %}
+                                            <option 
+                                                value="{{ o.id }}"
+                                                data-nro-orden="{{ o.nro_orden }}"
+                                                data-producto="{{ o.producto_descripcion }}"
+                                                data-cantidad="{{ o.cantidad_planificada }}"
+                                            >
+                                                {{ o.nro_orden }} - {{ o.producto_descripcion }} ({{ o.cantidad_planificada }} unidades)
+                                            </option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+                            </div>
+
+                            <!-- Operario -->
+                            <div class="col-md-4">
+                                <div class="form-group">
+                                    <label>Operario <span class="text-danger">*</span></label>
+                                    <input 
+                                        type="text"
+                                        id="operario_actual"
+                                        class="form-control"
+                                        value="{{ usuario_actual }}"
+                                        readonly
+                                        style="background-color: #e8f5e8;"
+                                    >
+                                </div>
+                            </div>
+
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Panel principal -->
+                <div id="panel-operaciones" style="display: none;">
+
+                    <!-- Información -->
+                    <div class="card card-primary">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-info-circle"></i> Información de la Orden</h5>
+                        </div>
+                        <div class="card-body">
+                            <div class="row">
+
+                                <div class="col-md-3">
+                                    <strong>N° Orden:</strong>
+                                    <p id="info-nro-orden" class="text-primary">-</p>
+                                </div>
+
+                                <div class="col-md-6">
+                                    <strong>Producto:</strong>
+                                    <p id="info-producto">-</p>
+                                </div>
+
+                                <div class="col-md-3">
+                                    <strong>Cantidad:</strong>
+                                    <p id="info-cantidad" class="text-success">-</p>
+                                </div>
+
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Etapas -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h5 class="card-title"><i class="fas fa-tasks"></i> Etapas de Producción</h5>
+                        </div>
+                        <div class="card-body">
+                            <div id="etapas-grid" class="row"><!-- contenido generado --></div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- ================================================================ -->
+<!-- ------------------------- M O D A L E S ------------------------- -->
+<!-- ================================================================ -->
+
+<!-- Modal Iniciar Etapa -->
+<div class="modal fade" id="modalIniciarEtapa">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-success text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-play"></i> Iniciar Etapa - 
+                    <span id="modal-etapa-nombre"></span>
+                </h5>
+                <button type="button" class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="alert alert-info">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>¿Está listo para iniciar esta etapa?</strong><br>
+                    La hora se registrará automáticamente.
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones-inicio" class="form-control" rows="3"></textarea>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button class="btn btn-success" id="btn-confirmar-inicio">
+                    <i class="fas fa-play"></i> Iniciar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registrar Avance CON INSUMOS -->
+<div class="modal fade" id="modalRegistrarAvance">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-chart-line"></i> Registrar Avance - 
+                    <span id="modal-avance-etapa-nombre"></span>
+                </h5>
+                <button class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- ✅ SECCIÓN DE INSUMOS PARA PREPARACIÓN MP -->
+                <div id="insumos-en-modal" style="display: none;">
+                    <div class="row">
+                        <div class="col-12">
+                            <div class="card border-0 shadow-sm mb-3">
+                                <div class="card-header bg-light border-bottom">
+                                    <h6 class="mb-0 text-dark">
+                                        <i class="fas fa-box text-primary"></i> Insumos Requeridos para esta Etapa
+                                    </h6>
+                                </div>
+                                <div class="card-body p-2">
+                                    <div id="lista-insumos-modal" style="max-height: 300px; overflow-y: auto;">
+                                        <div class="text-center">
+                                            <i class="fas fa-spinner fa-spin"></i> Cargando insumos...
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- CAMPOS DE AVANCE - DINÁMICOS SEGÚN TIPO DE ETAPA -->
+                <div id="campos-produccion">
+                    <div class="row">
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Cantidad Producida <span class="text-danger">*</span></label>
+                                <input type="number" id="cantidad-producida" class="form-control" min="0" placeholder="0">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Merma</label>
+                                <input type="number" id="cantidad-merma" class="form-control" value="0" min="0">
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="row">
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Rechazado</label>
+                                <input type="number" id="cantidad-rechazada" class="form-control" value="0" min="0">
+                            </div>
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Pérdida</label>
+                                <input type="number" id="cantidad-perdida" class="form-control" value="0" min="0">
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <!-- CAMPOS PARA PREPARACIÓN MP -->
+                <div id="campos-preparacion" style="display: none;">
+                    <div class="card border-0 shadow-sm mb-3">
+                        <div class="card-header bg-light border-bottom">
+                            <h6 class="mb-0 text-dark">
+                                <i class="fas fa-info-circle text-primary"></i> Registrar Preparación de Materia Prima
+                            </h6>
+                        </div>
+                        <div class="card-body">
+                            <p class="text-muted mb-0">Esta etapa corresponde a la preparación de insumos y materia prima. Verifique que todos los insumos estén listos antes de continuar.</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones-avance" class="form-control" rows="3" placeholder="Observaciones del avance..."></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button class="btn btn-primary" id="btn-confirmar-avance">
+                    <i class="fas fa-save"></i> Guardar Avance
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Registrar Parada -->
+<div class="modal fade" id="modalRegistrarParada">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">
+                    <i class="fas fa-pause-circle"></i> Registrar Parada - 
+                    <span id="modal-parada-etapa-nombre"></span>
+                </h5>
+                <button class="close" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row">
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Tipo <span class="text-danger">*</span></label>
+                            <select id="tipo-parada" class="form-control">
+                                <option value="">Seleccione…</option>
+                                <option value="Planificada">Planificada</option>
+                                <option value="No planificada">No planificada</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Causa <span class="text-danger">*</span></label>
+                            <select id="causa-parada" class="form-control">
+                                <option value="">Seleccione…</option>
+
+                                {% for c in causas_parada %}
+                                    <option value="{{ c.id }}">{{ c.codigo }} - {{ c.descripcion }}</option>
+                                {% endfor %}
+
+                            </select>
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="row">
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Hora Inicio <span class="text-danger">*</span></label>
+                            <input type="time" id="hora-inicio-parada" class="form-control">
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label>Hora Fin</label>
+                            <input type="time" id="hora-fin-parada" class="form-control">
+                        </div>
+                    </div>
+
+                </div>
+
+                <div class="form-group">
+                    <label>Descripción <span class="text-danger">*</span></label>
+                    <textarea id="descripcion-parada" class="form-control" rows="3"></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones-parada" class="form-control" rows="2"></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button class="btn btn-warning" id="btn-confirmar-parada">
+                    Registrar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Finalizar Etapa -->
+<div class="modal fade" id="modalFinalizarEtapa">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">
+                    <i class="fas fa-stop-circle"></i> Finalizar Etapa - 
+                    <span id="modal-fin-etapa-nombre"></span>
+                </h5>
+                <button class="close text-white" data-dismiss="modal">&times;</button>
+            </div>
+
+            <div class="modal-body">
+
+                <div class="alert alert-warning">
+                    <strong>Atención:</strong> Una etapa finalizada no permite más registros.
+                </div>
+
+                <div class="form-group">
+                    <label>Observaciones</label>
+                    <textarea id="observaciones-fin" class="form-control" rows="3"></textarea>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button class="btn btn-danger" id="btn-confirmar-fin">Finalizar</button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+.etapa-card{border:2px solid #ddd;border-radius:10px;transition:.3s}
+.etapa-card:hover{box-shadow:0 4px 8px rgba(0,0,0,.1)}
+.etapa-card.estado-pendiente{border-left:5px solid #ffc107}
+.etapa-card.estado-proceso{border-left:5px solid #007bff}
+.etapa-card.estado-completado{border-left:5px solid #28a745}
+.progreso-etapa{height:8px;margin:10px 0}
+.badge-pendiente{background:#ffc107;color:#000}
+.badge-proceso{background:#007bff}
+.badge-completado{background:#28a745}
+.badge-pausado{background:#dc3545}
+
+/* ✅ ESTILOS PARA INSUMOS EN MODAL - ESTILO TABLA NEUTRO */
+.insumo-en-modal {
+    padding: 12px;
+    margin-bottom: 1px;
+    border-radius: 0;
+    border: none;
+    border-bottom: 1px solid #e9ecef;
+    background-color: #fff;
+    transition: background-color 0.2s;
+}
+
+.insumo-en-modal:hover {
+    background-color: #f8f9fa;
+}
+
+.insumo-preparado-modal {
+    background-color: #fff;
+    border-left: 3px solid #28a745;
+}
+
+.insumo-pendiente-modal {
+    background-color: #fff;
+    border-left: 3px solid #ffc107;
+}
+
+/* Mejorar el scroll de insumos */
+.lista-insumos-scroll {
+    max-height: 250px;
+    overflow-y: auto;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background-color: #fff;
+}
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(function(){
+
+    let ordenActual = null;
+    let etapaActual = null;
+    let etapaActualNombre = null;
+    let ciclosGlobal = [];
+
+    const URLS = {
+        etapas: "{{ url_for('prod_operaciones.obtener_etapas_orden') }}",
+        iniciar: "{{ url_for('prod_operaciones.iniciar_etapa') }}",
+        avance: "{{ url_for('prod_operaciones.registrar_avance') }}",
+        parada: "{{ url_for('prod_operaciones.registrar_parada') }}",
+        finalizar: "{{ url_for('prod_operaciones.finalizar_etapa') }}",
+        insumos: "{{ url_for('prod_operaciones.obtener_insumos_preparacion') }}",
+        marcarInsumo: "{{ url_for('prod_operaciones.marcar_insumo_preparado') }}"
+    };
+
+    // ✅ FUNCIÓN PARA VERIFICAR SI ES ETAPA SIN PRODUCCIÓN
+    function esEtapaSinProduccion(nombre) {
+        if (!nombre) return false;
+        const nombreLower = nombre.toLowerCase();
+        return nombreLower.includes("preparación") || 
+               nombreLower.includes("preparacion") ||
+               nombreLower.includes("materia prima") ||
+               nombreLower.includes("mp") ||
+               nombreLower.includes("mezclado") ||
+               nombreLower.includes("agitación") ||
+               nombreLower.includes("agitacion");
+    }
+
+    // ✅ NUEVA FUNCIÓN: ACTUALIZAR BADGE DE ESTADO DE ORDEN
+    function actualizarEstadoOrden(ciclos) {
+        if (!ciclos || ciclos.length === 0) {
+            $("#orden-estado").removeClass().addClass("badge badge-secondary").text("Sin datos");
+            return;
+        }
+
+        const totalCiclos = ciclos.length;
+        const completados = ciclos.filter(c => c.estado_id === 3).length;
+        const enProceso = ciclos.filter(c => c.estado_id === 2).length;
+        
+        const porcentaje = Math.round((completados / totalCiclos) * 100);
+
+        let badgeClass = '';
+        let badgeText = '';
+        let badgeIcon = '';
+
+        if (completados === totalCiclos) {
+            // Todos completados
+            badgeClass = 'badge badge-success';
+            badgeIcon = '✅';
+            badgeText = 'Orden Completada';
+        } else if (enProceso > 0 || completados > 0) {
+            // En proceso
+            badgeClass = 'badge badge-info';
+            badgeIcon = '⏳';
+            badgeText = `En Proceso (${completados}/${totalCiclos}) - ${porcentaje}%`;
+        } else {
+            // Pendiente
+            badgeClass = 'badge badge-warning';
+            badgeIcon = '⏸️';
+            badgeText = 'Pendiente';
+        }
+
+        $("#orden-estado").removeClass().addClass(badgeClass).html(`${badgeIcon} ${badgeText}`);
+    }
+
+    //----------------------------------------------------------------
+    // SELECT CAMBIO DE ORDEN
+    //----------------------------------------------------------------
+    $("#orden_seleccionada").on("change", function(){
+        
+        const option = $(this).find(":selected");
+        const id = $(this).val();
+
+        if(!id){
+            $("#panel-operaciones").hide();
+            $("#orden-estado").removeClass().addClass("badge badge-secondary").text("Sin orden seleccionada");
+            return;
+        }
+
+        ordenActual = {
+            id: id,
+            nro: option.data("nro-orden"),
+            producto: option.data("producto"),
+            cantidad: option.data("cantidad"),
+        };
+
+        $("#info-nro-orden").text(ordenActual.nro);
+        $("#info-producto").text(ordenActual.producto);
+        $("#info-cantidad").text(ordenActual.cantidad + " unidades");
+
+        cargarEtapas(id);
+        $("#panel-operaciones").show();
+    });
+
+    //----------------------------------------------------------------
+    // CARGAR ETAPAS
+    //----------------------------------------------------------------
+    function cargarEtapas(id){
+        $("#etapas-grid").html(`
+            <div class="col-12 text-center">
+                <i class="fas fa-spinner fa-spin fa-2x"></i>
+                <p>Cargando etapas...</p>
+            </div>
+        `);
+
+        $.get(URLS.etapas, {orden_id:id}, function(resp){
+            
+            if(resp.success) {
+                renderEtapas(resp.etapas);
+                actualizarEstadoOrden(resp.etapas); // ✅ ACTUALIZAR BADGE
+            } else {
+                $("#etapas-grid").html(`<div class="col-12 alert alert-warning">${resp.message}</div>`);
+            }
+
+        }).fail(()=>$("#etapas-grid").html(`<div class="col-12 alert alert-danger">Error al cargar.</div>`));
+    }
+
+    //----------------------------------------------------------------
+    // RENDER ETAPAS
+    //----------------------------------------------------------------
+    function renderEtapas(ciclos){
+        ciclosGlobal = ciclos;
+        let html = "";
+
+        ciclos.forEach((c,i)=>{
+
+            const estadoClass = {
+                5:"estado-pendiente",     // ✅ Pendiente
+                18:"estado-proceso",      // ✅ En Ejecución  
+                17:"estado-completado",   // ✅ Completado - CAMBIAR DE 3 A 17
+                4:"estado-pausado"
+            }[c.estado_id];
+
+          const estadoNombre = {
+                5:"Pendiente", 
+                18:"En Proceso", 
+                17:"Completado",          // ✅ CAMBIAR DE 3 A 17
+                4:"Pausado"
+            }[c.estado_id];
+
+         const badgeClass = {
+            5:"badge-pendiente", 
+            18:"badge-proceso", 
+            17:"badge-completado",    // ✅ CAMBIAR DE 3 A 17
+            4:"badge-pausado"
+        }[c.estado_id];
+
+            const cantidadPlanificada = c.cantidad_planificada || 0;
+            const cantidadProducida = c.cantidad_real_producida || 0;
+            const capacidadFisica = c.capacidad_fisica || 0;
+            const cicloNumero = c.ciclo_numero || 1;
+
+            const porc = cantidadPlanificada > 0 
+                ? Math.min(Math.round((cantidadProducida / cantidadPlanificada) * 100), 100)
+                : 0;
+
+            const esEtapaSinProd = esEtapaSinProduccion(c.nombre);
+            let botonesAcciones = `<div class="text-center">${accionesCiclo(c)}</div>`;
+
+            html += `
+            <div class="col-md-6">
+                <div class="etapa-card ${estadoClass} p-0 mb-3">
+
+                    <div class="card-header">
+                        <div class="row">
+                            <div class="col-7">
+                                <h6 class="mb-0">
+                                    <span class="badge badge-primary">Etapa ${c.orden}</span>
+                                    <span class="badge badge-secondary">Ciclo ${cicloNumero}</span><br>
+                                    <small>${c.nombre}</small>
+                                </h6>
+                            </div>
+                            <div class="col-5 text-right">
+                                <span class="badge ${badgeClass}">${estadoNombre}</span><br>
+                                <small>${c.maquina_nombre || "PROCESO MANUAL"}</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+
+                        <div class="progreso-etapa">
+                            <div class="progress">
+                                <div class="progress-bar bg-success" style="width:${porc}%"></div>
+                            </div>
+                        </div>
+
+                        <div class="row mb-2">
+                            ${esEtapaSinProd ? `
+                              <div class="col-6">
+                                    Materia Prima:<br>
+                                    <strong>${cantidadProducida}</strong> / ${cantidadPlanificada}<br>
+                                    <small class="text-muted">de ${capacidadFisica.toLocaleString()} cap.</small>
+                                </div>
+                                <div class="col-6">
+                                    Insumos:<br>
+                                    <strong>${cantidadProducida}</strong> / ${cantidadPlanificada}<br>
+                                    <small class="text-muted">de ${capacidadFisica.toLocaleString()} cap.</small>
+                                </div>
+                            ` : `
+                                <div class="col-6">
+                                    Producido:<br>
+                                    <strong>${cantidadProducida}</strong> / ${cantidadPlanificada}<br>
+                                    <small class="text-muted">de ${capacidadFisica.toLocaleString()} cap.</small>
+                                </div>
+                                <div class="col-6 text-right">
+                                    Avance:<br>
+                                    <strong>${porc}%</strong><br>
+                                    <small class="text-muted">${c.tiempo_estimado_min} min</small>
+                                </div>
+                            `}
+                        </div>
+
+                        ${botonesAcciones}
+
+                    </div>
+
+                </div>
+            </div>
+            `;
+        });
+
+        $("#etapas-grid").html(html);
+    }
+
+
+function accionesCiclo(c){
+    console.log("Estado ID:", c.estado_id, "Tipo:", typeof c.estado_id);
+    console.log("Ciclo estado:", c.ciclo_estado); // ✅ AGREGAR ESTE DEBUG
+    
+    switch(c.ciclo_estado){     // ✅ USAR ciclo_estado
+        case 'pendiente':
+            return `
+                <button class="btn btn-success btn-iniciar" 
+                        data-id="${c.ciclo_id}" data-nombre="${c.titulo_ciclo || c.nombre}">
+                    <i class="fas fa-play"></i> Iniciar
+                </button>
+            `;
+        case 'en_proceso':
+            return `
+                <button class="btn btn-primary btn-avance"
+                        data-id="${c.ciclo_id}" data-nombre="${c.titulo_ciclo || c.nombre}">
+                    <i class="fas fa-chart-line"></i> Avance
+                </button>
+                <button class="btn btn-warning btn-parada"
+                        data-id="${c.ciclo_id}" data-nombre="${c.titulo_ciclo || c.nombre}">
+                    <i class="fas fa-pause"></i> Parada
+                </button>
+                <button class="btn btn-danger btn-finalizar"
+                        data-id="${c.ciclo_id}" data-nombre="${c.titulo_ciclo || c.nombre}">
+                    <i class="fas fa-stop"></i> Finalizar
+                </button>
+            `;
+        case 'completado':
+            return `<span class="text-success"><i class="fas fa-check"></i> Completado</span>`;
+        default:
+            console.log("🚨 Estado no manejado:", c.ciclo_estado);
+            return `<span class="text-muted">Sin acciones</span>`;
+    }
+}
+
+    //---------------------------------------------------------------------
+    // CARGAR INSUMOS Y CONFIGURAR MODAL
+    //---------------------------------------------------------------------
+  function cargarInsumosEnModal(cicloId, nombreEtapa) {
+    const esEtapaSinProd = esEtapaSinProduccion(nombreEtapa);
+    
+    if (esEtapaSinProd) {
+        $("#insumos-en-modal").show();
+        $("#campos-produccion").hide();
+        $("#campos-preparacion").show();
+    } else {
+        $("#insumos-en-modal").hide();
+        $("#campos-produccion").show();
+        $("#campos-preparacion").hide();
+        return;
+    }
+    
+    $.get(URLS.insumos, {
+        orden_id: ordenActual.id,
+        ciclo_id: cicloId
+    }, function(resp) {
+        if (!resp.success || !resp.insumos || resp.insumos.length === 0) {
+            $("#lista-insumos-modal").html(`
+                <div class="alert alert-warning text-center p-2">
+                    <i class="fas fa-info-circle"></i> No hay insumos configurados para esta etapa
+                </div>
+            `);
+            return;
+        }
+
+        let html = '<div class="lista-insumos-scroll">';
+        
+        resp.insumos.forEach(i => {
+            const claseEstado = i.preparado ? 'insumo-preparado-modal' : 'insumo-pendiente-modal';
+            const iconoEstado = i.preparado ? 
+                '<i class="fas fa-check-circle text-success"></i>' : 
+                '<i class="fas fa-clock text-warning"></i>';
+            
+            // ✅ NUEVO HTML CON CAMPOS DE MERMA
+            html += `
+                <div class="insumo-en-modal ${claseEstado} mb-2">
+                    <div class="row align-items-center">
+                        <div class="col-md-4">
+                            <strong>${i.insumo_nombre || i.items_codigo}</strong>
+                            <br><small class="text-muted">Planificado: ${i.cantidad_planificada} ${i.unidad_medida || ''}</small>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="small mb-1">Merma:</label>
+                            <div class="input-group input-group-sm">
+                                <input type="number" 
+                                       class="form-control merma-insumo" 
+                                       data-insumo="${i.items_codigo}"
+                                       data-consumo-id="${i.id}"
+                                       data-cantidad-planificada="${i.cantidad_planificada}"
+                                       step="0.01" 
+                                       min="0" 
+                                       placeholder="0.00">
+                                <div class="input-group-append">
+                                    <span class="input-group-text">${i.unidad_medida || ''}</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <small class="text-muted">
+                                <span class="porcentaje-merma-${i.items_codigo}">0%</span> de merma
+                            </small>
+                        </div>
+                        <div class="col-md-2 text-right">
+                            ${iconoEstado}
+                            <small class="ml-1">${i.preparado ? 'Listo' : 'Pendiente'}</small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        });
+        
+        html += '</div>';
+        $("#lista-insumos-modal").html(html);
+        
+        // ✅ AGREGAR EVENT LISTENER PARA CALCULAR PORCENTAJE
+        $('.merma-insumo').on('input', function() {
+            const cantidadPlanificada = parseFloat($(this).data('cantidad-planificada'));
+            const cantidadMerma = parseFloat($(this).val()) || 0;
+            const insumoCode = $(this).data('insumo');
+            
+            if (cantidadPlanificada > 0) {
+                const porcentaje = ((cantidadMerma / cantidadPlanificada) * 100).toFixed(1);
+                $(`.porcentaje-merma-${insumoCode}`).text(`${porcentaje}%`);
+            }
+        });
+        
+    }).fail(function() {
+        $("#lista-insumos-modal").html(`
+            <div class="alert alert-danger text-center p-2">
+                <i class="fas fa-exclamation-triangle"></i> Error al cargar insumos
+            </div>
+        `);
+    });
+}
+
+    //----------------------------------------------------------------
+    // EVENTOS DE LOS BOTONES
+    //----------------------------------------------------------------
+
+    // INICIAR
+    $(document).on("click", ".btn-iniciar", function(){
+        etapaActual = $(this).data("id");
+        $("#modal-etapa-nombre").text($(this).data("nombre"));
+        $("#observaciones-inicio").val("");
+        $("#modalIniciarEtapa").modal("show");
+    });
+
+    $("#btn-confirmar-inicio").click(function(){
+        $.post(URLS.iniciar,{
+            etapa_id: etapaActual,
+            usuario_id: {{ usuario_id }},
+            observaciones: $("#observaciones-inicio").val()
+        }, resp => {
+            if(resp.success){
+                $("#modalIniciarEtapa").modal("hide");
+                Swal.fire("OK","Etapa iniciada","success");
+                cargarEtapas(ordenActual.id);
+            } else Swal.fire("Error",resp.message,"error");
+        });
+    });
+
+    // AVANCE
+    $(document).on("click",".btn-avance",function(){
+        etapaActual = $(this).data("id");
+        etapaActualNombre = $(this).data("nombre");
+        
+        $("#modal-avance-etapa-nombre").text(etapaActualNombre);
+        $("#modalRegistrarAvance input").val("0");
+        $("#modalRegistrarAvance textarea").val("");
+        
+        cargarInsumosEnModal(etapaActual, etapaActualNombre);
+        
+        $("#modalRegistrarAvance").modal("show");
+    });
+
+ 
+        $("#btn-confirmar-avance").click(function(){
+            const esEtapaSinProd = esEtapaSinProduccion(etapaActualNombre);
+            
+            console.log("🔍 DEBUG: Iniciando confirmación de avance");
+            console.log("🧪 Es etapa sin producción:", esEtapaSinProd);
+            console.log("📝 Nombre de etapa actual:", etapaActualNombre);
+            
+            let datosAvance = {
+                etapa_id: etapaActual,
+                usuario_id: {{ usuario_id }},
+                observaciones: $("#observaciones-avance").val()
+            };
+
+            if (!esEtapaSinProd) {
+                // ========================================
+                // ETAPAS DE PRODUCCIÓN (3, 4, 5, 6...)
+                // ========================================
+                console.log("🏭 Procesando etapa de producción normal");
+                
+                const cantidadProducida = parseFloat($("#cantidad-producida").val()) || 0;
+                const cantidadMerma = parseFloat($("#cantidad-merma").val()) || 0;
+                const cantidadRechazada = parseFloat($("#cantidad-rechazada").val()) || 0;
+                const cantidadPerdida = parseFloat($("#cantidad-perdida").val()) || 0;
+                
+                const totalRegistrado = cantidadProducida + cantidadMerma + cantidadRechazada + cantidadPerdida;
+                
+                console.log("📊 Cantidades ingresadas:");
+                console.log(`   - Producida: ${cantidadProducida}`);
+                console.log(`   - Merma: ${cantidadMerma}`);
+                console.log(`   - Rechazada: ${cantidadRechazada}`);
+                console.log(`   - Pérdida: ${cantidadPerdida}`);
+                console.log(`   - TOTAL: ${totalRegistrado}`);
+                
+                // ✅ VALIDACIÓN CRÍTICA - No permitir todo en 0
+                if (totalRegistrado === 0) {
+                    console.log("❌ VALIDACIÓN FALLIDA: Total registrado = 0");
+                    Swal.fire({
+                        icon: 'error',
+                        title: '⚠️ Datos incompletos',
+                        html: `
+                            <div style="text-align: left;">
+                                <p><strong>Debe registrar al menos una cantidad:</strong></p>
+                                <ul>
+                                    <li>✅ Cantidad Producida (unidades OK)</li>
+                                    <li>⚠️ Merma</li>
+                                    <li>❌ Rechazado</li>
+                                    <li>🔻 Pérdida</li>
+                                </ul>
+                                <hr>
+                                <p><small><strong>Nota:</strong> Si no hubo producción, registre una <strong>Parada</strong> en lugar de un avance.</small></p>
+                            </div>
+                        `,
+                        confirmButtonText: 'Entendido',
+                        confirmButtonColor: '#d33'
+                    });
+                    return; // ← DETENER ejecución
+                }
+                
+                // ✅ ADVERTENCIA si solo hay desperdicios (sin producción OK)
+                if (cantidadProducida === 0 && totalRegistrado > 0) {
+                    console.log("⚠️ ADVERTENCIA: Solo hay desperdicios, sin unidades OK");
+                    Swal.fire({
+                        icon: 'warning',
+                        title: '⚠️ Sin unidades producidas',
+                        html: `
+                            <p>Solo registró <strong>desperdicios</strong>:</p>
+                            <ul style="text-align: left;">
+                                ${cantidadMerma > 0 ? `<li>Merma: ${cantidadMerma}</li>` : ''}
+                                ${cantidadRechazada > 0 ? `<li>Rechazado: ${cantidadRechazada}</li>` : ''}
+                                ${cantidadPerdida > 0 ? `<li>Pérdida: ${cantidadPerdida}</li>` : ''}
+                            </ul>
+                            <hr>
+                            <p><strong>¿Confirmar registro sin producción OK?</strong></p>
+                        `,
+                        showCancelButton: true,
+                        confirmButtonText: 'Sí, registrar',
+                        cancelButtonText: 'Cancelar',
+                        confirmButtonColor: '#f39c12',
+                        cancelButtonColor: '#6c757d'
+                    }).then((result) => {
+                        if (result.isConfirmed) {
+                            console.log("✅ Usuario confirmó registro sin producción");
+                            enviarAvance();
+                        } else {
+                            console.log("❌ Usuario canceló el registro");
+                        }
+                    });
+                    return; // ← Esperar confirmación
+                }
+                
+                // ✅ Si pasa validaciones, asignar valores
+                datosAvance.cantidad_producida = cantidadProducida;
+                datosAvance.cantidad_merma = cantidadMerma;
+                datosAvance.cantidad_rechazada = cantidadRechazada;
+                datosAvance.cantidad_perdida = cantidadPerdida;
+                
+                console.log("✅ VALIDACIÓN PASADA - Preparando envío");
+                
+            } else {
+                // ========================================
+                // ETAPAS DE PREPARACIÓN (1, 2)
+                // ========================================
+                console.log("🧪 Procesando etapa de preparación - recopilando mermas por insumo");
+                
+                datosAvance.cantidad_producida = 0;
+                datosAvance.cantidad_merma = 0;
+                datosAvance.cantidad_rechazada = 0;
+                datosAvance.cantidad_perdida = 0;
+                
+                // ✅ RECOPILAR MERMAS DE CADA INSUMO
+                let mermasInsumos = [];
+                let totalCamposMerma = 0;
+                let camposConMerma = 0;
+                
+                console.log("📦 Buscando campos de merma...");
+                
+                $('.merma-insumo').each(function(index) {
+                    totalCamposMerma++;
+                    
+                    const consumoId = $(this).data('consumo-id');
+                    const insumoCode = $(this).data('insumo');
+                    const cantidadMerma = parseFloat($(this).val()) || 0;
+                    const cantidadPlanificada = parseFloat($(this).data('cantidad-planificada'));
+                    
+                    console.log(`   📋 Campo ${index + 1}:`);
+                    console.log(`      - consumo-id: ${consumoId} (tipo: ${typeof consumoId})`);
+                    console.log(`      - insumo: ${insumoCode}`);
+                    console.log(`      - merma valor: "${$(this).val()}" → ${cantidadMerma}`);
+                    console.log(`      - cantidad planificada: ${cantidadPlanificada}`);
+                    
+                    mermasInsumos.push({
+                        consumo_id: consumoId,
+                        insumo_code: insumoCode,
+                        cantidad_merma: cantidadMerma,
+                        cantidad_planificada: cantidadPlanificada
+                    });
+                    
+                    if (cantidadMerma > 0) {
+                        camposConMerma++;
+                        console.log(`      ✅ Insumo con merma: ${cantidadMerma}`);
+                    } else {
+                        console.log(`      ⚪ Insumo sin merma`);
+                    }
+                });
+                
+                console.log(`📊 Resumen de recopilación:`);
+                console.log(`   - Total campos encontrados: ${totalCamposMerma}`);
+                console.log(`   - Campos con merma > 0: ${camposConMerma}`);
+                console.log(`   - Array completo de mermas:`, mermasInsumos);
+                
+                if (mermasInsumos.length > 0) {
+                    datosAvance.mermas_insumos = JSON.stringify(mermasInsumos);
+                    console.log(`✅ Mermas agregadas al formulario:`, datosAvance.mermas_insumos);
+                } else {
+                    console.log(`⚠️ No se encontraron campos de merma`);
+                }
+            }
+
+            // ========================================
+            // FUNCIÓN AUXILIAR PARA ENVIAR
+            // ========================================
+            function enviarAvance() {
+                console.log("📤 Datos finales a enviar:", datosAvance);
+
+                $.post(URLS.avance, datosAvance, function(resp) {
+                    console.log("📥 Respuesta del servidor:", resp);
+                    
+                    if(resp.success){
+                        $("#modalRegistrarAvance").modal("hide");
+                        
+                        if (esEtapaSinProd && datosAvance.mermas_insumos) {
+                            const mermasArray = JSON.parse(datosAvance.mermas_insumos);
+                            const mermasConCantidad = mermasArray.filter(m => m.cantidad_merma > 0);
+                            
+                            if (mermasConCantidad.length > 0) {
+                                Swal.fire("✅ Éxito", 
+                                    `Avance registrado con ${mermasConCantidad.length} mermas de insumos`, 
+                                    "success");
+                            } else {
+                                Swal.fire("✅ Éxito", "Proceso de preparación registrado sin mermas", "success");
+                            }
+                        } else {
+                            Swal.fire("✅ Éxito", esEtapaSinProd ? "Proceso registrado" : "Avance guardado", "success");
+                        }
+                        
+                        cargarEtapas(ordenActual.id);
+                    } 
+                    else {
+                        console.error("❌ Error del servidor:", resp.message);
+                        Swal.fire("❌ Error", resp.message, "error");
+                    }
+                }).fail(function(xhr, status, error) {
+                    console.error("❌ Error de comunicación:", error);
+                    console.error("   Status:", status);
+                    console.error("   Response:", xhr.responseText);
+                    Swal.fire("❌ Error", "Error de comunicación con el servidor", "error");
+                });
+            }
+            
+            // ========================================
+            // ENVIAR DIRECTO SI ES ETAPA DE PREPARACIÓN
+            // ========================================
+            if (esEtapaSinProd) {
+                enviarAvance();
+            } else {
+                // Solo envía si pasó las validaciones anteriores
+                enviarAvance();
+            }
+        });
+
+    // PARADA
+    $(document).on("click",".btn-parada",function(){
+        etapaActual = $(this).data("id");
+        $("#modal-parada-etapa-nombre").text($(this).data("nombre"));
+        
+        let h = new Date().toTimeString().substring(0,5);
+        $("#hora-inicio-parada").val(h);
+        $("#modalRegistrarParada").modal("show");
+    });
+
+    $("#btn-confirmar-parada").click(function(){
+        $.post(URLS.parada,{
+            etapa_id: etapaActual,
+            usuario_id: {{ usuario_id }},
+            tipo_parada: $("#tipo-parada").val(),
+            causa_id: $("#causa-parada").val(),
+            hora_inicio: $("#hora-inicio-parada").val(),
+            hora_fin: $("#hora-fin-parada").val(),
+            descripcion: $("#descripcion-parada").val(),
+            observaciones: $("#observaciones-parada").val()
+        }, resp => {
+            if(resp.success){
+                $("#modalRegistrarParada").modal("hide");
+                Swal.fire("OK","Parada registrada","success");
+                cargarEtapas(ordenActual.id);
+            }else Swal.fire("Error",resp.message,"error");
+        });
+    });
+
+    // FINALIZAR
+    $(document).on("click",".btn-finalizar",function(){
+        etapaActual = $(this).data("id");
+        etapaActualNombre = $(this).data("nombre");  // ✅ AGREGAR ESTA LÍNEA
+        $("#modal-fin-etapa-nombre").text($(this).data("nombre"));
+        $("#modalFinalizarEtapa").modal("show");
+    });
+
+    $("#btn-confirmar-fin").click(function(){
+        console.log("🔍 Intentando finalizar etapa:", etapaActualNombre);
+        
+        const esEtapaSinProd = esEtapaSinProduccion(etapaActualNombre);
+        
+        // ✅ SI ES ETAPA DE PRODUCCIÓN → VALIDAR CANTIDADES
+        if (!esEtapaSinProd) {
+            console.log("🏭 Etapa de producción - Validando cantidades antes de finalizar...");
+            
+            // Buscar el ciclo en el array global
+            const cicloActual = ciclosGlobal.find(c => c.ciclo_id === etapaActual);
+            
+            if (!cicloActual) {
+                console.error("❌ No se encontró información del ciclo");
+                Swal.fire("Error", "No se pudo obtener información de la etapa", "error");
+                return;
+            }
+            
+            const cantidadProducida = cicloActual.cantidad_real_producida || 0;
+            const cantidadPlanificada = cicloActual.cantidad_planificada || 0;
+            
+            console.log(`📊 Producción: ${cantidadProducida} / ${cantidadPlanificada}`);
+            
+            // ✅ VALIDACIÓN CRÍTICA
+            if (cantidadProducida === 0) {
+                console.log("❌ VALIDACIÓN FALLIDA: No hay producción registrada");
+                
+                Swal.fire({
+                    icon: 'error',
+                    title: '⚠️ No se puede finalizar',
+                    html: `
+                        <div style="text-align: left;">
+                            <p><strong>La etapa no tiene producción registrada.</strong></p>
+                            <hr>
+                            <p>Cantidad producida: <strong>0 / ${cantidadPlanificada.toLocaleString()} unidades</strong></p>
+                            <hr>
+                            <p><strong>Debe registrar al menos un avance antes de finalizar:</strong></p>
+                            <ol>
+                                <li>Haga clic en el botón <strong>"Avance"</strong></li>
+                                <li>Registre la cantidad producida</li>
+                                <li>Luego podrá finalizar la etapa</li>
+                            </ol>
+                            <hr>
+                            <p><small><strong>Nota:</strong> Si realmente no se produjo nada, registre una <strong>Parada</strong> con la causa correspondiente.</small></p>
+                        </div>
+                    `,
+                    confirmButtonText: 'Entendido',
+                    confirmButtonColor: '#d33',
+                    width: '600px'
+                });
+                
+                $("#modalFinalizarEtapa").modal("hide");
+                return; // ← DETENER ejecución
+            }
+            
+            // ✅ ADVERTENCIA si la producción es muy baja
+            const porcentajeProducido = (cantidadProducida / cantidadPlanificada) * 100;
+            
+            if (porcentajeProducido < 50) {
+                console.log(`⚠️ Producción baja: ${porcentajeProducido.toFixed(1)}%`);
+                
+                Swal.fire({
+                    icon: 'warning',
+                    title: '⚠️ Producción baja',
+                    html: `
+                        <p>La producción registrada es menor al 50%:</p>
+                        <hr>
+                        <p>Producido: <strong>${cantidadProducida.toLocaleString()} / ${cantidadPlanificada.toLocaleString()} unidades</strong></p>
+                        <p>Progreso: <strong>${porcentajeProducido.toFixed(1)}%</strong></p>
+                        <hr>
+                        <p><strong>¿Desea finalizar la etapa de todas formas?</strong></p>
+                    `,
+                    showCancelButton: true,
+                    confirmButtonText: 'Sí, finalizar',
+                    cancelButtonText: 'Cancelar',
+                    confirmButtonColor: '#f39c12',
+                    cancelButtonColor: '#6c757d'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        console.log("✅ Usuario confirmó finalización con producción baja");
+                        finalizarEtapaConfirmado();
+                    } else {
+                        console.log("❌ Usuario canceló finalización");
+                        $("#modalFinalizarEtapa").modal("hide");
+                    }
+                });
+                return; // ← Esperar confirmación
+            }
+            
+            console.log("✅ VALIDACIÓN PASADA - Producción suficiente");
+        }
+        
+        // Si pasa validaciones o es etapa de preparación, finalizar
+        finalizarEtapaConfirmado();
+    });
+
+
+    function finalizarEtapaConfirmado() {
+    console.log("📤 Enviando solicitud de finalización...");
+    
+    $.post(URLS.finalizar, {
+        etapa_id: etapaActual,
+        usuario_id: {{ usuario_id }},
+        observaciones: $("#observaciones-fin").val()
+    }, resp => {
+        if(resp.success){
+            $("#modalFinalizarEtapa").modal("hide");
+            
+            // ✅ VERIFICAR SI LA ORDEN SE COMPLETÓ
+            if (resp.orden_completada) {
+                Swal.fire({
+                    icon: 'success',
+                    title: '🎉 ¡Orden Completada!',
+                    html: `
+                        <p><strong>Todas las etapas han sido finalizadas</strong></p>
+                        <p>La orden de producción <strong>${ordenActual.nro}</strong> ha sido marcada como completada.</p>
+                        <hr>
+                        <p class="text-muted">Progreso final: ${resp.progreso_orden}</p>
+                    `,
+                    confirmButtonText: 'Entendido',
+                    confirmButtonColor: '#28a745',
+                    timer: 8000
+                });
+            } else {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Etapa finalizada',
+                    text: `Progreso de orden: ${resp.progreso_orden}`,
+                    timer: 3000
+                });
+            }
+            
+            cargarEtapas(ordenActual.id);
+        } else {
+            Swal.fire("Error", resp.message, "error");
+        }
+    });
+}
+
+
+    {% if orden_preseleccionada_id %}
+// Auto-seleccionar orden si viene por parámetro URL
+$(document).ready(function() {
+    setTimeout(function() {
+        console.log("🔍 Intentando seleccionar orden ID: {{ orden_preseleccionada_id }}");
+        
+        // Auto-seleccionar la orden
+        $("#orden_seleccionada").val("{{ orden_preseleccionada_id }}");
+        
+        // Disparar el evento change para activar la lógica
+        $("#orden_seleccionada").trigger("change");
+        
+        // Notificación opcional
+        Swal.fire({
+            toast: true,
+            position: 'top-end',
+            showConfirmButton: false,
+            timer: 3000,
+            icon: 'success',
+            title: 'Orden pre-seleccionada',
+            text: 'Orden cargada automáticamente'
+        });
+        
+        console.log("✅ Orden auto-seleccionada");
+    }, 800); // Delay para que el DOM y select2 estén listos
+});
+{% endif %}
+});
+</script>
+
+{% endblock %}
