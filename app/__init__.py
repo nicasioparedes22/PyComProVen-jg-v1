@@ -133,33 +133,45 @@ def add_no_cache_headers(response):
     
 @app.context_processor
 def inject_menu_permisos():
+    # Si NO está logueado → no cargar menú
     if 'id_usuario' not in session:
         return dict(menu_permisos=[])
 
-    user_id = session['id_usuario']
-    PermisosItm = PermisosItemDao()
-    rwa_item = PermisosItm.obtener_menu_usuario(user_id)
+    try:
+        user_id = session['id_usuario']
+        PermisosItm = PermisosItemDao()
+        rwa_item = PermisosItm.obtener_menu_usuario(user_id)
+    except Exception as e:
+        print("ERROR EN inject_menu_permisos (BD caída):", e)
+        return dict(menu_permisos=[])  # Permite cargar login o dashboard sin menú
 
     modulos = defaultdict(list)
-    nombres_modulo = {}
+    datos_modulos = {}
 
-    for id_modulo, nombre_modulo, descripcion_modulo, id_item, nombre_item, url_item in rwa_item:
+    for id_modulo, nombre_modulo, descripcion_modulo, id_item, nombre_item, url_item, icono_modulo in rwa_item:
+
         modulos[id_modulo].append({
             'id_item': id_item,
             'nombre_item': nombre_item,
             'url_item': '/' + url_item.lstrip('/'),
             "icono": "far fa-circle"
         })
-        nombres_modulo[id_modulo] = nombre_modulo
+
+        datos_modulos[id_modulo] = {
+            "nombre_modulo": nombre_modulo,
+            "icono": icono_modulo
+        }
 
     menu = []
     for id_modulo, items in modulos.items():
         menu.append({
-            "nombre_modulo": nombres_modulo[id_modulo],
-            "icono": "fas fa-edit",
+            "nombre_modulo": datos_modulos[id_modulo]["nombre_modulo"],
+            "icono": datos_modulos[id_modulo]["icono"],
             "items": items
         })
+
     return dict(menu_permisos=menu)
+
 
 
 @app.route('/')

@@ -86,7 +86,7 @@ def index_orden_produccion():
         maquinas_json = '[]'
 
     # Listar funcionarios activos - TAMBIÉN CORREGIDO POR SI ACASO
-    funcionarios = funcionario_dao.getFuncionariosActivos()
+    funcionarios = funcionario_dao.getFuncionariosActivosOperarios()
     if funcionarios:
         funcionarios_converted = convert_decimal_to_float(funcionarios)
         funcionarios_json = json.dumps(funcionarios_converted)
@@ -641,7 +641,7 @@ def listar_ordenes():
 def crear_orden():
     try:
         datos = request.get_json(force=True)
-        usuario_id = session.get('usuario_id', 1)
+        usuario_id = session.get('id_usuario', 1)
 
         # ====================================================
         # 🧩 VALIDACIÓN INTEGRAL
@@ -837,7 +837,9 @@ def obtener_detalle_orden(orden_id):
         try:
             orden_dao = OrdenProduccionDao()
             orden_completa = orden_dao.obtener_orden_completa_para_pdf(orden_id)
+            print(f"🔍 Detalles obtenidos para orden ID {orden_id}: {orden_completa}")
             
+             # CONVERTIR DECIMALES ANTES DE RETORNAR JSON
             if orden_completa and orden_completa.get('success'):
                 return jsonify({
                     'success': True,

@@ -1,6 +1,6 @@
 # complementos/fechas.py
 
-from datetime import datetime, date , timezone, timedelta
+from datetime import datetime, date, timezone, timedelta
 
 def to_iso_date(value):
     """
@@ -36,6 +36,7 @@ def from_iso_date(value):
         raise TypeError(f"Se esperaba string YYYY-MM-DD, vino {type(value)}")
     return datetime.strptime(value, '%Y-%m-%d').date()
 
+
 def to_human_date(value):
     """
     Convierte date, datetime o cadena ISO 'YYYY-MM-DD' a formato 'DD/MM/YYYY'
@@ -52,6 +53,7 @@ def to_human_date(value):
     else:
         return str(value)
     return dt.strftime('%d/%m/%Y')
+
 
 def fecha_hora_actual_gmt(offset_horas=0):
     """
@@ -111,7 +113,8 @@ def to_iso_date_comparar(value):
             f"Cadena de fecha '{value}' no coincide con los formatos "
             f"esperados: DD/MM/YYYY o YYYY-MM-DD"
         )
-    
+
+
 def to_human_datetime(value):
     """
     Convierte datetime o cadena ISO a formato 'DD/MM/YYYY HH:MM'
@@ -144,3 +147,32 @@ def to_human_datetime(value):
         return str(value)
     
     return dt.strftime('%d/%m/%Y %H:%M')
+
+
+def format_time_field(time_value):
+    """
+    Convierte campos de hora que pueden ser TIME, TIMESTAMP o timedelta a string HH:MM:SS
+    
+    Args:
+        time_value: Puede ser datetime, time, timedelta o string
+        
+    Returns:
+        String en formato 'HH:MM:SS' o None si time_value es None
+    """
+    if not time_value:
+        return None
+    
+    # Si es TIMESTAMP (datetime)
+    if hasattr(time_value, 'strftime'):
+        return time_value.strftime('%H:%M:%S')
+    
+    # Si es timedelta
+    if hasattr(time_value, 'total_seconds'):
+        total_seconds = int(time_value.total_seconds())
+        hours = total_seconds // 3600
+        minutes = (total_seconds % 3600) // 60
+        seconds = total_seconds % 60
+        return f"{hours:02d}:{minutes:02d}:{seconds:02d}"
+    
+    # Si ya es string
+    return str(time_value)

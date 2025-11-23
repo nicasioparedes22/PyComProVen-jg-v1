@@ -126,7 +126,8 @@ class UsuarioDao:
 
     @staticmethod
     def obtener_por_username(username):
-        query = ''' SELECT us.id_usuario, us.username, us.funcionario_id, concat(p.nombres, ' ',p.apellidos) as nombre, f.sucursal_id 
+        query = ''' SELECT us.id_usuario, us.username, us.funcionario_id, concat(p.nombres, ' ',p.apellidos) as nombre,
+          f.sucursal_id,us.password
         FROM usuarios us join funcionarios f on f.id = us.funcionario_id  join personas p on p.id_persona = f.persona_id 
         WHERE LOWER(username) = LOWER(%s);'''
         conexion = Conexion()
@@ -141,7 +142,8 @@ class UsuarioDao:
                     'username': row[1],
                     'funcionario_id': row[2],
                     'nombre_funcionario': row[3],  # Asumiendo que el nombre del funcionario se obtiene de otra manera   
-                    'sucursal_id': row[4]
+                    'sucursal_id': row[4],
+                    'password': row[5]
                 }
             return None
         except Exception as e:

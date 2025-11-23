@@ -53,6 +53,7 @@ class ProdOperacionesDAO:
                 UPDATE prod_lotes_ciclos_fisicos
                 SET 
                     estado = 'en_proceso',
+                    estado_id = 18,  -- ← AGREGAR ESTA LÍNEA
                     fecha_inicio = NOW()
                 WHERE id = %s
             """, (ciclo_id,))
@@ -64,7 +65,6 @@ class ProdOperacionesDAO:
             cur.execute("""
                 UPDATE prod_orden_produccion_etapas
                 SET 
-                    estado_id = 18,
                     fecha_inicio = %s,           -- ✅ TIMESTAMP completo
                     fecha_inicio_solo = %s,      -- ✅ Solo fecha
                     hora_inicio = %s,            -- ✅ Solo hora
@@ -77,7 +77,13 @@ class ProdOperacionesDAO:
             
             filas_etapa = cur.rowcount
             print(f"🔍 DEBUG: Etapa - filas afectadas: {filas_etapa}")
-            print(f"🕐 DEBUG: fecha_inicio guardada: {fecha_timestamp}")
+            # ✅ NUEVO: Obtener etapa_id para recalcular estado
+            cur.execute("SELECT etapa_id FROM prod_lotes_ciclos_fisicos WHERE id = %s", (ciclo_id,))
+            etapa_id = cur.fetchone()[0]
+            
+            # ✅ NUEVO: Recalcular estado de la etapa basado en TODOS los ciclos
+            self._actualizar_estado_etapa(etapa_id, cur, con)
+
 
             # ✅ 3. ACTUALIZAR ORDEN (SOLO SI ES LA PRIMERA ETAPA)
             cur.execute("""
@@ -118,7 +124,7 @@ class ProdOperacionesDAO:
     #   REGISTRAR AVANCE
     # ================================
     def registrar_avance_etapa(self, ciclo_id, cantidad_producida, cantidad_merma, cantidad_perdida,
-                        cantidad_rechazada, observaciones, usuario_id, mermas_insumos=None):
+                cantidad_rechazada, observaciones, usuario_id, mermas_insumos=None):
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
@@ -132,29 +138,154 @@ class ProdOperacionesDAO:
             print(f"   - cantidad_rechazada: {cantidad_rechazada}")
             print(f"   - observaciones: '{observaciones}'")
             print(f"   - usuario_id: {usuario_id}")
-            print(f"   - mermas_insumos: {mermas_insumos}")
-            print(f"   - tipo de mermas_insumos: {type(mermas_insumos)}")
-            if mermas_insumos:
-                print(f"   - cantidad de mermas: {len(mermas_insumos)}")
             
-            # ✅ 1. Obtener etapa_id desde ciclo
+            # ✅ 1. Obtener información del ciclo CON DESPERDICIOS ACUMULADOS DE LA ETAPA
             cur.execute("""
-                SELECT etapa_id FROM prod_lotes_ciclos_fisicos WHERE id = %s
+                SELECT 
+                    lc.etapa_id,
+                    lc.cantidad_planificada,
+                    eb.orden as orden_etapa,
+                    -- ✅ DISPONIBLE REAL: buenas de etapa anterior
+                    CASE 
+                        WHEN eb.orden = 1 THEN lc.cantidad_planificada
+                        ELSE COALESCE((
+                            SELECT SUM(lc_anterior.cantidad_real_producida)
+                            FROM prod_lotes_ciclos_fisicos lc_anterior
+                            INNER JOIN prod_orden_produccion_etapas e_anterior ON lc_anterior.etapa_id = e_anterior.id
+                            INNER JOIN prod_etapas_base eb_anterior ON eb_anterior.id = e_anterior.etapa_base_id
+                            WHERE e_anterior.orden_produccion_id = e.orden_produccion_id
+                            AND eb_anterior.orden = eb.orden - 1
+                            AND e_anterior.activo = TRUE
+                        ), lc.cantidad_planificada)
+                    END as cantidad_disponible_real,
+                    COALESCE(lc.cantidad_real_producida, 0) as cantidad_buenas_producidas,
+                    COALESCE(e.total_merma, 0) as total_merma_etapa,
+                    COALESCE(e.total_rechazado, 0) as total_rechazado_etapa,
+                    COALESCE(e.total_perdida, 0) as total_perdida_etapa
+                FROM prod_lotes_ciclos_fisicos lc
+                LEFT JOIN prod_orden_produccion_etapas e ON lc.etapa_id = e.id
+                LEFT JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
+                WHERE lc.id = %s
             """, (ciclo_id,))
-            
+
             resultado = cur.fetchone()
             if not resultado:
                 print(f"❌ ERROR: No se encontró ciclo con ID {ciclo_id}")
                 return {'success': False, 'message': f'No se encontró ciclo con ID {ciclo_id}'}
-            
-            etapa_id = resultado[0]
-            print(f"🔗 Ciclo {ciclo_id} → Etapa {etapa_id}")
 
-            # ✅ VERIFICAR SI ES ETAPA DE PREPARACIÓN
+            etapa_id = resultado[0]
+            cantidad_planificada_original = float(resultado[1])
+            orden_etapa = resultado[2]
+            cantidad_disponible_real = float(resultado[3])
+            cantidad_buenas_producidas = float(resultado[4])
+            total_merma_acumulada = float(resultado[5])
+            total_rechazado_acumulado = float(resultado[6])
+            total_perdida_acumulada = float(resultado[7])
+
+            # ✅ CALCULAR TOTAL PROCESADO (buenas + TODOS los desperdicios)
+            total_ya_procesado = (cantidad_buenas_producidas + 
+                                total_merma_acumulada + 
+                                total_rechazado_acumulado + 
+                                total_perdida_acumulada)
+
+            print(f"🔗 Ciclo {ciclo_id} → Etapa {etapa_id} (Orden {orden_etapa})")
+            print(f"📊 Cantidad planificada original: {cantidad_planificada_original}")
+            print(f"✅ Cantidad disponible REAL: {cantidad_disponible_real}")
+            print(f"📈 Desglose ya procesado:")
+            print(f"   - Buenas: {cantidad_buenas_producidas}")
+            print(f"   - Merma: {total_merma_acumulada}")
+            print(f"   - Rechazado: {total_rechazado_acumulado}")
+            print(f"   - Pérdida: {total_perdida_acumulada}")
+            print(f"📦 TOTAL YA PROCESADO: {total_ya_procesado}")
+
+            # ✅ 2. CALCULAR TOTAL A REGISTRAR AHORA (buenas + TODOS los desperdicios)
+            total_a_registrar_ahora = (float(cantidad_producida) + 
+                                    float(cantidad_merma) + 
+                                    float(cantidad_rechazada) + 
+                                    float(cantidad_perdida))
+
+            print(f"➕ A registrar ahora:")
+            print(f"   - Buenas: {cantidad_producida}")
+            print(f"   - Merma: {cantidad_merma}")
+            print(f"   - Rechazado: {cantidad_rechazada}")
+            print(f"   - Pérdida: {cantidad_perdida}")
+            print(f"📦 TOTAL A REGISTRAR: {total_a_registrar_ahora}")
+
+            # 🔥 CRÍTICO: VERIFICAR SI ES ETAPA DE PREPARACIÓN ANTES DE VALIDAR
             es_preparacion = self.verificar_tipo_etapa(ciclo_id)
             print(f"🧪 ¿Es etapa de preparación? {es_preparacion}")
+
+            # ✅ 3. VALIDACIÓN CONTRA DISPONIBLE REAL
+            # 🔥 IMPORTANTE: Para etapas de preparación, permitir registro aunque total = 0
+            if not es_preparacion and total_a_registrar_ahora == 0:
+                mensaje_error = (
+                    f"❌ NO SE PUEDE REGISTRAR AVANCE VACÍO\n\n"
+                    f"Debe registrar al menos una cantidad en algún campo."
+                )
+                print(f"\n{mensaje_error}")
+                return {'success': False, 'message': mensaje_error, 'validacion': True}
+
+            # ✅ Para etapas de preparación con total = 0, es VÁLIDO (preparación perfecta, sin mermas)
+            if es_preparacion and total_a_registrar_ahora == 0:
+                print(f"\n🧪 Etapa de preparación SIN mermas - Registro válido (preparación perfecta)")
+
+            cantidad_total_propuesta = total_ya_procesado + total_a_registrar_ahora
+            cantidad_disponible = cantidad_disponible_real - total_ya_procesado
+
+            print(f"\n🧮 VALIDACIÓN DE CAPACIDAD:")
+            print(f"   - Total ya procesado: {total_ya_procesado}")
+            print(f"   - Total a registrar: {total_a_registrar_ahora}")
+            print(f"   - Total propuesto: {cantidad_total_propuesta}")
+            print(f"   - Disponible REAL: {cantidad_disponible_real}")
+            print(f"   - Aún disponible: {cantidad_disponible}")
+
+            if cantidad_total_propuesta > cantidad_disponible_real:
+                exceso = cantidad_total_propuesta - cantidad_disponible_real
+                
+                mensaje_error = (
+                    f"❌ EXCESO DE MATERIA PRIMA PROCESADA\n\n"
+                    f"No se puede procesar más de lo disponible.\n\n"
+                    f"📊 PLANIFICADO ORIGINAL: {int(cantidad_planificada_original):,} unidades\n"
+                    f"✅ DISPONIBLE REAL: {int(cantidad_disponible_real):,} unidades\n"
+                    f"   (Basado en output de etapa {orden_etapa - 1 if orden_etapa > 1 else 'inicial'})\n\n"
+                    f"📈 YA PROCESADO (TOTAL):\n"
+                    f"   • Buenas: {int(cantidad_buenas_producidas):,}\n"
+                    f"   • Merma: {int(total_merma_acumulada):,}\n"
+                    f"   • Rechazado: {int(total_rechazado_acumulado):,}\n"
+                    f"   • Pérdida: {int(total_perdida_acumulada):,}\n"
+                    f"   • SUBTOTAL: {int(total_ya_procesado):,}\n\n"
+                    f"➕ INTENTANDO REGISTRAR:\n"
+                    f"   • Buenas: {int(cantidad_producida):,}\n"
+                    f"   • Merma: {int(cantidad_merma):,}\n"
+                    f"   • Rechazado: {int(cantidad_rechazada):,}\n"
+                    f"   • Pérdida: {int(cantidad_perdida):,}\n"
+                    f"   • SUBTOTAL: {int(total_a_registrar_ahora):,}\n\n"
+                    f"━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n"
+                    f"📊 TOTAL PROPUESTO: {int(cantidad_total_propuesta):,} unidades\n"
+                    f"🔴 EXCESO: {int(exceso):,} unidades\n"
+                    f"✅ DISPONIBLE: {int(cantidad_disponible):,} unidades"
+                )
+                
+                print(f"\n{mensaje_error}")
+                print(f"===== FIN DEBUG CON VALIDACIÓN FALLIDA =====\n")
+                
+                return {
+                    'success': False,
+                    'message': mensaje_error,
+                    'validacion': True,
+                    'detalle': {
+                        'planificado_original': cantidad_planificada_original,
+                        'disponible_real': cantidad_disponible_real,
+                        'ya_procesado': total_ya_procesado,
+                        'intentando_registrar': total_a_registrar_ahora,
+                        'disponible': cantidad_disponible,
+                        'exceso': exceso
+                    }
+                }
+
+            print(f"✅ Validación OK: {cantidad_total_propuesta} <= {cantidad_disponible_real}")
             
-            # ✅ 2. PROCESAR MERMAS POR INSUMO (solo en etapas 1-2)
+            # ✅ 4. PROCESAR MERMAS POR INSUMO (solo en etapas de preparación)
             if es_preparacion and mermas_insumos:
                 print(f"\n📦 PROCESANDO MERMAS POR INSUMO...")
                 print(f"   Cantidad de mermas recibidas: {len(mermas_insumos)}")
@@ -168,75 +299,61 @@ class ProdOperacionesDAO:
                     
                     consumo_id = merma.get('consumo_id')
                     cantidad_merma_item = float(merma.get('cantidad_merma', 0))
-                    cantidad_planificada = float(merma.get('cantidad_planificada', 1))
+                    cantidad_planificada_merma = float(merma.get('cantidad_planificada', 1))
                     insumo_code = merma.get('insumo_code')
                     
-                    print(f"      - valores convertidos:")
-                    print(f"        * consumo_id: {consumo_id} (tipo: {type(consumo_id)})")
-                    print(f"        * cantidad_merma_item: {cantidad_merma_item} (tipo: {type(cantidad_merma_item)})")
-                    print(f"        * cantidad_planificada: {cantidad_planificada} (tipo: {type(cantidad_planificada)})")
-                    
                     if cantidad_merma_item > 0:
-                        # Calcular porcentaje
-                        porcentaje_merma = (cantidad_merma_item / cantidad_planificada) * 100 if cantidad_planificada > 0 else 0
-                        print(f"      - porcentaje_merma calculado: {porcentaje_merma:.2f}%")
+                        # ✅ PASO 1: Obtener merma actual de la BD
+                        cur.execute("""
+                            SELECT cantidad_merma, cantidad_planificada 
+                            FROM prod_consumos_detalle_mp 
+                            WHERE id = %s
+                        """, (consumo_id,))
                         
-                        try:
-                            print(f"      - Ejecutando UPDATE en prod_consumos_detalle_mp...")
-                            print(f"        Actualizando consumo_id {consumo_id} con merma {cantidad_merma_item}")
-                            
-                            # ✅ SQL CORREGIDO - SIMPLE Y SEGURO (3 parámetros = 3 placeholders)
-                            cur.execute("""
+                        resultado_insumo = cur.fetchone()
+                        merma_anterior = float(resultado_insumo[0]) if resultado_insumo and resultado_insumo[0] else 0
+                        cantidad_planificada_bd = float(resultado_insumo[1]) if resultado_insumo else cantidad_planificada_merma
+                        
+                        # ✅ PASO 2: Calcular nueva merma total
+                        nueva_merma_total = merma_anterior + cantidad_merma_item
+                        
+                        # ✅ PASO 3: Porcentaje basado en MERMA TOTAL ACUMULADA
+                        porcentaje_merma_total = (nueva_merma_total / cantidad_planificada_bd) * 100 if cantidad_planificada_bd > 0 else 0
+                        
+                        print(f"      - merma_anterior: {merma_anterior}")
+                        print(f"      - cantidad_merma_nueva: {cantidad_merma_item}")
+                        print(f"      - nueva_merma_total: {nueva_merma_total}")
+                        print(f"      - cantidad_planificada: {cantidad_planificada_bd}")
+                        print(f"      - porcentaje_merma_total: {porcentaje_merma_total:.2f}%")
+                        
+                     
+                        cur.execute("""
                                 UPDATE prod_consumos_detalle_mp
                                 SET 
-                                    cantidad_merma = %s,
-                                    porcentaje_merma = %s,
+                                    cantidad_merma = cantidad_merma + %s,
+                                    porcentaje_merma = %s,                    -- ← Porcentaje TOTAL corregido
                                     fecha_merma_registro = NOW()
                                 WHERE id = %s
                             """, (
-                                cantidad_merma_item,
-                                round(porcentaje_merma, 2),
-                                consumo_id
-                            ))
+                        cantidad_merma_item,
+                        round(porcentaje_merma_total, 9),   
+                        consumo_id
+                        ))
                             
-                            filas_afectadas = cur.rowcount
-                            print(f"      - ✅ UPDATE exitoso. Filas afectadas: {filas_afectadas}")
+                        filas_afectadas = cur.rowcount
+                        print(f"      - ✅ UPDATE exitoso. Filas afectadas: {filas_afectadas}")
                             
-                            if filas_afectadas == 0:
-                                print(f"      - ⚠️ ADVERTENCIA: No se afectaron filas. ¿consumo_id {consumo_id} existe?")
-                            else:
-                                print(f"      - ✅ Merma {insumo_code}: {cantidad_merma_item} ({porcentaje_merma:.1f}%)")
-                                
-                                # ✅ OPCIONAL: Actualizar observaciones en consulta separada
-                                mensaje_merma = f"Merma: {cantidad_merma_item} ({porcentaje_merma:.1f}%)"
-                                try:
-                                    cur.execute("""
-                                        UPDATE prod_consumos_detalle_mp
-                                        SET observaciones = CONCAT(COALESCE(observaciones, ''), ' | ', %s)
-                                        WHERE id = %s
-                                    """, (mensaje_merma, consumo_id))
-                                    print(f"      - ✅ Observaciones actualizadas: {mensaje_merma}")
-                                except Exception as e_obs:
-                                    print(f"      - ⚠️ Error en observaciones (no crítico): {str(e_obs)}")
+                        if filas_afectadas > 0:
+                            print(f"      - ✅ Merma {insumo_code}: +{cantidad_merma_item} (Total: {nueva_merma_total}, {porcentaje_merma_total:.1f}%)")
+                        else:
+                            print(f"      - ⚠️ ADVERTENCIA: No se afectaron filas. ¿consumo_id {consumo_id} existe?")
                             
-                        except Exception as e_merma:
-                            print(f"      - ❌ ERROR al actualizar merma: {str(e_merma)}")
-                            import traceback
-                            traceback.print_exc()
-                            raise e_merma
-                            
-                    else:
-                        print(f"      - ⏭️ Saltando insumo {insumo_code} (merma = 0)")
-                        
                 print(f"\n✅ Procesamiento de mermas completado")
-                
-            elif es_preparacion and not mermas_insumos:
-                print(f"🧪 Es etapa de preparación pero NO hay mermas_insumos para procesar")
-                
+        
             else:
                 print(f"🏭 No es etapa de preparación - saltando procesamiento de mermas por insumo")
-
-            # ✅ 3. RESTO DEL CÓDIGO ORIGINAL (INSERT en prod_registros_etapa, etc.)
+            
+            # ✅ 5. INSERT en prod_registros_etapa
             print(f"\n📝 Insertando registro en prod_registros_etapa...")
             cur.execute("""
                 INSERT INTO prod_registros_etapa (
@@ -253,7 +370,7 @@ class ProdOperacionesDAO:
             ))
             print(f"✅ INSERT en prod_registros_etapa exitoso")
             
-            # ✅ 4. Actualizar totales en etapa
+            # ✅ 6. Actualizar totales en etapa
             print(f"\n📈 Actualizando totales en prod_orden_produccion_etapas...")
             cur.execute("""
                 UPDATE prod_orden_produccion_etapas
@@ -268,7 +385,7 @@ class ProdOperacionesDAO:
             filas_etapa = cur.rowcount
             print(f"✅ UPDATE prod_orden_produccion_etapas: {filas_etapa} fila(s)")
             
-            # ✅ 5. Actualizar ciclo físico
+            # ✅ 7. Actualizar ciclo físico
             print(f"\n🔄 Actualizando prod_lotes_ciclos_fisicos...")
             cur.execute("""
                 UPDATE prod_lotes_ciclos_fisicos
@@ -278,24 +395,30 @@ class ProdOperacionesDAO:
             
             filas_ciclo = cur.rowcount
             print(f"✅ UPDATE prod_lotes_ciclos_fisicos: {filas_ciclo} fila(s)")
-
-            # ✅ 6. COMMIT - Todo exitoso
-            con.commit()
-            print(f"\n💾 COMMIT EXITOSO")
             
-            # ✅ 7. Mensaje final con conteo de mermas procesadas
+            # ✅ 8. PREPARAR MENSAJE ANTES DEL COMMIT
             mensaje_resultado = 'Avance registrado correctamente'
             mermas_procesadas = 0
-            
+
             if es_preparacion and mermas_insumos:
                 mermas_con_cantidad = [m for m in mermas_insumos if float(m.get('cantidad_merma', 0)) > 0]
                 mermas_procesadas = len(mermas_con_cantidad)
                 if mermas_procesadas > 0:
                     mensaje_resultado += f' con {mermas_procesadas} mermas de insumos registradas'
             
+           # ✅ 8.5. RECALCULAR ESTADO DE LA ETAPA
+            print(f"\n🔄 Recalculando estado de la etapa...")
+            resultado_estado = self._actualizar_estado_etapa(etapa_id,cur, con)
+            if resultado_estado['success']:
+                print(f"✅ Estado recalculado: {resultado_estado['nuevo_estado_desc']}")
+            
+            # ✅ 9. COMMIT - Todo exitoso
+            con.commit()
+            print(f"\n💾 COMMIT EXITOSO")
             print(f"🎉 RESULTADO FINAL: {mensaje_resultado}")
             print(f"===== FIN DEBUG REGISTRAR AVANCE =====\n")
-            
+
+            # ✅ 10. RETURN FINAL
             return {
                 'success': True, 
                 'message': mensaje_resultado,
@@ -303,6 +426,13 @@ class ProdOperacionesDAO:
                 'etapa_id': etapa_id,
                 'cantidad_producida': cantidad_producida,
                 'mermas_procesadas': mermas_procesadas,
+                'validacion': {
+                    'planificado': cantidad_planificada_original,
+                    'disponible_real': cantidad_disponible_real,
+                    'ya_procesado': total_ya_procesado,
+                    'nuevo_total': cantidad_total_propuesta,
+                    'disponible': cantidad_disponible
+                },
                 'debug_info': {
                     'es_preparacion': es_preparacion,
                     'mermas_recibidas': len(mermas_insumos) if mermas_insumos else 0,
@@ -311,7 +441,7 @@ class ProdOperacionesDAO:
                     'filas_ciclo_actualizadas': filas_ciclo
                 }
             }
-
+        
         except Exception as e:
             con.rollback()
             print(f"\n❌ ERROR CRÍTICO en registrar_avance_etapa: {str(e)}")
@@ -478,19 +608,17 @@ class ProdOperacionesDAO:
             fecha_fin_solo = ahora.date()
             hora_fin = ahora.strftime("%H:%M:%S")
 
-            # ✅ 4. Actualizar la etapa
-            cur.execute("""
+            # ✅ 4. Actualizar la etapa (sin recalcular estado aún)
+            cur.execute('''
                 UPDATE prod_orden_produccion_etapas
                 SET 
-                    estado_id = 17,
                     fecha_fin = %s,
                     fecha_fin_solo = %s,
                     hora_fin = %s,
                     observaciones = CONCAT(COALESCE(observaciones, ''), '\nFin: ', %s),
                     usuario_modificador_id = %s
                 WHERE id = %s
-            """, (fecha_fin_timestamp, fecha_fin_solo, hora_fin, observaciones_fin, usuario_id, etapa_id))
-
+            ''', (fecha_fin_timestamp, fecha_fin_solo, hora_fin, observaciones_fin, usuario_id, etapa_id))
 
             # ✅ 4.5 ACTUALIZAR HORAS TRABAJADAS DE OPERARIOS
             print(f"⏱️ Actualizando horas trabajadas para operarios de etapa {etapa_id}...")
@@ -511,34 +639,52 @@ class ProdOperacionesDAO:
             filas_operarios = cur.rowcount
             print(f"✅ Horas trabajadas actualizadas: {filas_operarios} operario(s)")
 
-
-            # ✅ 5. Actualizar el ciclo físico
+            # 🔥 5. PRIMERO: Actualizar el ciclo físico (ANTES de recalcular estado)
+            print(f"🔄 Actualizando estado del ciclo físico {ciclo_id}...")
+            
             if es_preparacion and cantidad_actual == 0:
+                print(f"🧪 Es etapa de preparación - actualizando cantidad_real_producida")
                 cur.execute("""
                     UPDATE prod_lotes_ciclos_fisicos
                     SET 
                         estado = 'completado',
+                        estado_id = 17,
                         fecha_fin = %s,
                         cantidad_real_producida = cantidad_planificada
                     WHERE id = %s
                 """, (ahora, ciclo_id))
             else:
+                print(f"🏭 Es etapa de producción normal")
                 cur.execute("""
                     UPDATE prod_lotes_ciclos_fisicos
                     SET 
                         estado = 'completado',
+                        estado_id = 17,
                         fecha_fin = %s
                     WHERE id = %s
                 """, (ahora, ciclo_id))
 
-            # ✅ 6. VERIFICAR SI TODOS LOS CICLOS ESTÁN COMPLETADOS
+            filas_ciclo = cur.rowcount
+            print(f"✅ Ciclo físico actualizado: {filas_ciclo} fila(s)")
+            
+            if filas_ciclo == 0:
+                print(f"❌ CRÍTICO: No se pudo actualizar el ciclo {ciclo_id}")
+                return {'success': False, 'message': f'El ciclo {ciclo_id} no se pudo actualizar'}
+
+            # 🔥 6. SEGUNDO: Recalcular estado de la etapa (DESPUÉS del UPDATE del ciclo)
+            print(f"🔄 Recalculando estado de la etapa {etapa_id}...")
+            resultado_estado = self._actualizar_estado_etapa(etapa_id, cur, con)
+            if resultado_estado['success']:
+                print(f"✅ Estado etapa recalculado: {resultado_estado['nuevo_estado_desc']}")
+
+            # ✅ 7. VERIFICAR SI TODOS LOS CICLOS ESTÁN COMPLETADOS
             cur.execute("""
-                SELECT 
-                    COUNT(*) as total_ciclos,
-                    COUNT(CASE WHEN estado = 'completado' THEN 1 END) as ciclos_completados
-                FROM prod_lotes_ciclos_fisicos
-                WHERE orden_produccion_id = %s
-            """, (orden_produccion_id,))
+                    SELECT 
+                        COUNT(*) as total_ciclos,
+                        COUNT(CASE WHEN estado_id = 17 THEN 1 END) as ciclos_completados
+                    FROM prod_lotes_ciclos_fisicos
+                    WHERE orden_produccion_id = %s
+                """, (orden_produccion_id,))
             
             conteo = cur.fetchone()
             total_ciclos = conteo[0]
@@ -546,7 +692,7 @@ class ProdOperacionesDAO:
             
             print(f"📊 Progreso de Orden {orden_produccion_id}: {ciclos_completados}/{total_ciclos} ciclos completados")
 
-            # ✅ 7. SI TODOS LOS CICLOS ESTÁN COMPLETADOS → COMPLETAR ORDEN
+            # ✅ 8. SI TODOS LOS CICLOS ESTÁN COMPLETADOS → COMPLETAR ORDEN
             orden_completada = False
             if total_ciclos > 0 and ciclos_completados == total_ciclos:
                 print(f"🎉 TODOS LOS CICLOS COMPLETADOS - Finalizando Orden {orden_produccion_id}")
@@ -554,8 +700,10 @@ class ProdOperacionesDAO:
                 cur.execute("""
                     UPDATE orden_produccion_cabecera
                     SET 
-                        estado_id = 17,  -- Completado
+                        estado_id = 17,
                         fecha_fin = %s,
+                        fecha_fin_solo = %s,
+                        hora_fin = %s,
                         usuario_modificador_id = %s,
                         observaciones = CONCAT(
                             COALESCE(observaciones, ''), 
@@ -564,26 +712,18 @@ class ProdOperacionesDAO:
                             ' - Todos los ciclos finalizados'
                         )
                     WHERE id = %s
-                """, (ahora, usuario_id, ahora, orden_produccion_id))
+                """, (fecha_fin_timestamp, fecha_fin_solo, hora_fin, usuario_id, ahora, orden_produccion_id))
                 
                 filas_orden = cur.rowcount
                 print(f"✅ Orden de producción actualizada - filas afectadas: {filas_orden}")
                 
                 if filas_orden > 0:
                     orden_completada = True
-                
-                # ✅ OPCIONAL: También actualizar todas las etapas a completado hay probar
-                #cur.execute("""
-                #    UPDATE prod_orden_produccion_etapas
-                #    SET estado_id = 3
-                #    WHERE orden_produccion_id = %s
-                #    AND estado_id != 3
-                #""", (orden_produccion_id,))
-                
-                print(f"✅ Todas las etapas marcadas como completadas")
 
+            # ✅ 9. COMMIT
             con.commit()
-            print(f"✅ DEBUG: Ciclo {ciclo_id} finalizado exitosamente")
+            print(f"💾 COMMIT ejecutado exitosamente")
+            print(f"✅ Ciclo {ciclo_id} finalizado correctamente")
             
             mensaje = 'Orden de producción completada' if orden_completada else 'Etapa finalizada correctamente'
             
@@ -636,29 +776,132 @@ class ProdOperacionesDAO:
     #   RESUMEN DE ORDEN
     # ================================
     def obtener_resumen_orden(self, orden_id):
+        """
+        Obtiene el resumen de una orden de producción
+        ✅ CORREGIDO: Mostrar solo unidades finales de última etapa
+        """
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
         try:
-
+            # ✅ 1. OBTENER CANTIDAD PLANIFICADA DE LA ORDEN
+            cur.execute("""
+                SELECT cantidad_planificada
+                FROM orden_produccion_cabecera
+                WHERE id = %s
+            """, (orden_id,))
+            
+            resultado_orden = cur.fetchone()
+            cantidad_planificada = float(resultado_orden[0]) if resultado_orden else 0
+            
+            print(f"📊 Resumen Orden {orden_id}:")
+            print(f"   - Cantidad planificada: {cantidad_planificada}")
+            
+            # ✅ 2. OBTENER UNIDADES BUENAS DE LA ÚLTIMA ETAPA COMPLETADA
             cur.execute("""
                 SELECT 
-                    SUM(total_producido) AS producido,
-                    SUM(total_merma) AS merma,
-                    SUM(total_rechazado) AS rechazado,
-                    SUM(total_perdida) AS perdida
+                    e.total_producido,
+                    eb.orden as etapa_orden,
+                    eb.nombre as etapa_nombre
+                FROM prod_orden_produccion_etapas e
+                INNER JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
+                WHERE e.orden_produccion_id = %s
+                AND e.activo = TRUE
+                AND e.estado_id = 17  -- Solo etapas completadas
+                ORDER BY eb.orden DESC
+                LIMIT 1
+            """, (orden_id,))
+            
+            resultado_ultima = cur.fetchone()
+            
+            if resultado_ultima:
+                unidades_finales = float(resultado_ultima[0]) if resultado_ultima[0] else 0
+                etapa_orden = resultado_ultima[1]
+                etapa_nombre = resultado_ultima[2]
+                print(f"   - Última etapa completada: {etapa_nombre} (Etapa {etapa_orden})")
+                print(f"   - Unidades finales: {unidades_finales}")
+            else:
+                # Si no hay etapas completadas, usar la primera etapa en proceso
+                print(f"   - No hay etapas completadas, buscando etapa en proceso...")
+                cur.execute("""
+                    SELECT 
+                        e.total_producido,
+                        eb.orden as etapa_orden,
+                        eb.nombre as etapa_nombre
+                    FROM prod_orden_produccion_etapas e
+                    INNER JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
+                    WHERE e.orden_produccion_id = %s
+                    AND e.activo = TRUE
+                    AND e.estado_id = 18  -- Etapas en proceso
+                    ORDER BY eb.orden DESC
+                    LIMIT 1
+                """, (orden_id,))
+                
+                resultado_proceso = cur.fetchone()
+                if resultado_proceso:
+                    unidades_finales = float(resultado_proceso[0]) if resultado_proceso[0] else 0
+                    etapa_orden = resultado_proceso[1]
+                    etapa_nombre = resultado_proceso[2]
+                    print(f"   - Última etapa en proceso: {etapa_nombre} (Etapa {etapa_orden})")
+                    print(f"   - Unidades producidas: {unidades_finales}")
+                else:
+                    unidades_finales = 0
+                    print(f"   - No hay producción aún")
+            
+            # ✅ 3. SUMAR DESPERDICIOS DE TODAS LAS ETAPAS
+            cur.execute("""
+                SELECT 
+                    SUM(COALESCE(total_merma, 0)) as merma_total,
+                    SUM(COALESCE(total_rechazado, 0)) as rechazado_total,
+                    SUM(COALESCE(total_perdida, 0)) as perdida_total
                 FROM prod_orden_produccion_etapas
                 WHERE orden_produccion_id = %s
+                AND activo = TRUE
             """, (orden_id,))
-
-            columnas = [col[0] for col in cur.description]
-            fila = cur.fetchone()
-
-            return dict(zip(columnas, fila))
+            
+            resultado_desperdicios = cur.fetchone()
+            merma_total = float(resultado_desperdicios[0]) if resultado_desperdicios[0] else 0
+            rechazado_total = float(resultado_desperdicios[1]) if resultado_desperdicios[1] else 0
+            perdida_total = float(resultado_desperdicios[2]) if resultado_desperdicios[2] else 0
+            
+            print(f"   - Merma total: {merma_total}")
+            print(f"   - Rechazado total: {rechazado_total}")
+            print(f"   - Pérdida total: {perdida_total}")
+            
+            # ✅ 4. CALCULAR TOTAL PROCESADO Y EFICIENCIA
+            total_desperdicios = merma_total + rechazado_total + perdida_total
+            total_procesado = unidades_finales + total_desperdicios
+            
+            # ✅ EFICIENCIA: (Unidades finales / Planificado) * 100
+            eficiencia = (unidades_finales / cantidad_planificada * 100) if cantidad_planificada > 0 else 0
+            
+            print(f"   - Total desperdicios: {total_desperdicios}")
+            print(f"   - Total procesado: {total_procesado}")
+            print(f"   - Eficiencia: {eficiencia:.1f}%")
+            
+            return {
+                'planificado': cantidad_planificada,
+                'producido': unidades_finales,  # ✅ Solo unidades finales
+                'merma': merma_total,
+                'rechazado': rechazado_total,
+                'perdida': perdida_total,
+                'total_procesado': total_procesado,
+                'eficiencia': eficiencia
+            }
 
         except Exception as e:
             print(f"❌ Error obtener_resumen_orden: {str(e)}")
-            return None
+            import traceback
+            traceback.print_exc()
+            return {
+                'planificado': 0,
+                'producido': 0,
+                'merma': 0,
+                'rechazado': 0,
+                'perdida': 0,
+                'total_procesado': 0,
+                'eficiencia': 0
+            }
         finally:
             cur.close()
             con.close()
@@ -666,44 +909,83 @@ class ProdOperacionesDAO:
     # ================================
     #   OBTENER ETAPAS (CORRECTO)
     # ================================
+   
     def obtener_etapas_orden(self, orden_id):
+        """
+        Obtiene los ciclos físicos de una orden con cálculos correctos
+        ✅ CORREGIDO: Sin desperdicios por ciclo para evitar confusión
+        """
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
         try:
-
             cur.execute("""
                 SELECT 
-                    e.id,
-                    e.estado_id,
-                    e.total_producido,
-                    e.total_merma,
-                    e.total_rechazado,
-                    e.total_perdida,
-                    b.nombre AS nombre,
-                    b.descripcion,
-                    b.orden AS numero_etapa,
-                    m.nombre AS maquina_nombre
-                FROM prod_orden_produccion_etapas e
-                INNER JOIN prod_etapas_base b ON b.id = e.etapa_base_id
-                LEFT JOIN prod_maquinas m ON m.id = e.maquina_id
+                    lc.id as ciclo_id,
+                    lc.etapa_id,
+                    eb.orden as orden,
+                    eb.nombre as nombre,
+                    lc.ciclo_numero,
+                    lc.cantidad_planificada,
+                    
+                    -- 🔥 CORREGIDO: MAPEO CICLO A CICLO (1→1, 2→2, etc.)
+                    CASE 
+                        WHEN eb.orden = 1 THEN lc.cantidad_planificada
+                        ELSE COALESCE((
+                            SELECT lc_anterior.cantidad_real_producida
+                            FROM prod_lotes_ciclos_fisicos lc_anterior
+                            INNER JOIN prod_orden_produccion_etapas e_anterior ON lc_anterior.etapa_id = e_anterior.id
+                            INNER JOIN prod_etapas_base eb_anterior ON eb_anterior.id = e_anterior.etapa_base_id
+                            WHERE e_anterior.orden_produccion_id = e.orden_produccion_id
+                            AND eb_anterior.orden = eb.orden - 1
+                            AND lc_anterior.ciclo_numero = lc.ciclo_numero  -- ✅ MAPEO 1:1
+                            AND e_anterior.activo = TRUE
+                            LIMIT 1
+                        ), lc.cantidad_planificada)
+                    END as cantidad_disponible_real,
+                    
+                    COALESCE(lc.cantidad_real_producida, 0) as cantidad_real_producida,
+                    lc.capacidad_fisica,
+                    lc.tiempo_estimado_min,
+                    lc.estado_id,
+                    CASE 
+                        WHEN lc.estado_id = 5 THEN 'pendiente'
+                        WHEN lc.estado_id = 18 THEN 'en_proceso'
+                        WHEN lc.estado_id = 17 THEN 'completado'
+                        ELSE 'pausado'
+                    END as ciclo_estado,
+                    CONCAT(eb.nombre, ' - Ciclo ', lc.ciclo_numero) as titulo_ciclo,
+                    m.nombre as maquina_nombre,
+                    
+                    -- 🔥 CORREGIDO: NO MOSTRAR DESPERDICIOS POR CICLO (evita confusión)
+                    -- Solo mostrar cuando sean específicos del ciclo o a nivel de etapa completa
+                    0 as total_merma,      -- ✅ Siempre 0 para evitar confusión
+                    0 as total_rechazado,  -- ✅ Siempre 0 para evitar confusión  
+                    0 as total_perdida     -- ✅ Siempre 0 para evitar confusión
+                    
+                FROM prod_lotes_ciclos_fisicos lc
+                INNER JOIN prod_orden_produccion_etapas e ON lc.etapa_id = e.id
+                INNER JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
+                LEFT JOIN prod_maquinas m ON e.maquina_id = m.id
                 WHERE e.orden_produccion_id = %s
                 AND e.activo = TRUE
-                ORDER BY b.orden ASC
+                ORDER BY eb.orden, lc.ciclo_numero
             """, (orden_id,))
 
             columnas = [col[0] for col in cur.description]
             filas = cur.fetchall()
+            
             return [dict(zip(columnas, fila)) for fila in filas]
 
         except Exception as e:
             print(f"❌ Error obtener_etapas_orden: {str(e)}")
+            import traceback
+            traceback.print_exc()
             return []
         finally:
             cur.close()
             con.close()
-
-    
+            
     def obtener_ciclos_orden(self, orden_id):
         """
         Obtiene los ciclos físicos de una orden con información completa
@@ -731,28 +1013,21 @@ class ProdOperacionesDAO:
                     c.fecha_fin,
                     c.tiempo_estimado_min,
                     c.observaciones as ciclo_observaciones,
-                    
-                    -- Información de la etapa
                     e.estado_id as etapa_estado_id,
                     e.total_producido as etapa_total_producido,
                     e.total_merma as etapa_total_merma,
                     e.total_perdida as etapa_total_perdida,
                     e.total_rechazado as etapa_total_rechazado,
                     e.observaciones as etapa_observaciones,
-                    e.fecha_inicio as etapa_fecha_inicio,  -- ✅ AGREGAR FECHA DE INICIO REAL
-                    e.hora_inicio as etapa_hora_inicio,    -- ✅ AGREGAR HORA DE INICIO REAL
-                    
-                    -- Información de etapa base
+                    e.fecha_inicio as etapa_fecha_inicio,  
+                    e.hora_inicio as etapa_hora_inicio,    
                     eb.nombre as etapa_nombre,
                     eb.descripcion as etapa_descripcion,
                     eb.codigo as etapa_codigo,
                     eb.orden as etapa_orden,
-                    
-                    -- Información de máquina (puede ser NULL para procesos manuales)
                     m.nombre as maquina_nombre,
                     m.codigo as maquina_codigo,
                     m.tipo as maquina_tipo
-                    
                 FROM prod_lotes_ciclos_fisicos c
                 INNER JOIN prod_orden_produccion_etapas e ON c.etapa_id = e.id
                 INNER JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
@@ -831,9 +1106,7 @@ class ProdOperacionesDAO:
                 }
                 
                 ciclos.append(ciclo)
-            
-            print(f"✅ Se encontraron {len(ciclos)} ciclos físicos para la orden {orden_id}")
-            
+                        
             return ciclos
             
         except Exception as e:
@@ -1146,3 +1419,61 @@ class ProdOperacionesDAO:
         finally:
             cur.close()
             con.close()
+
+    def _actualizar_estado_etapa(self, etapa_id, cur, con):
+        """
+        Recalcula el estado de una etapa basado en TODOS sus ciclos
+        ✅ CORREGIDO: Considera tanto ciclos completados como en proceso
+        """
+        try:
+            cur.execute("""
+                SELECT 
+                    COUNT(*) as total_ciclos,
+                    COUNT(CASE WHEN estado_id = 17 THEN 1 END) as ciclos_completados,
+                    COUNT(CASE WHEN estado_id = 18 THEN 1 END) as ciclos_en_proceso
+                FROM prod_lotes_ciclos_fisicos 
+                WHERE etapa_id = %s
+            """, (etapa_id,))
+
+            conteo = cur.fetchone()
+            total_ciclos = conteo[0]
+            ciclos_completados = conteo[1]
+            ciclos_en_proceso = conteo[2]
+
+            # ✅ LÓGICA CORREGIDA: Considerar tanto completados como en proceso
+            if total_ciclos == ciclos_completados and total_ciclos > 0:
+                # TODOS los ciclos están completados
+                nuevo_estado_id = 17  # Completado
+                nuevo_estado_desc = "Completado"
+            elif ciclos_completados > 0 or ciclos_en_proceso > 0:
+                # ALGUNOS ciclos están completados O en proceso
+                nuevo_estado_id = 18  # En Proceso
+                nuevo_estado_desc = "En Proceso"
+            else:
+                # TODOS los ciclos están pendientes
+                nuevo_estado_id = 5   # Pendiente
+                nuevo_estado_desc = "Pendiente"
+
+            print(f"🔄 Recalculando estado etapa {etapa_id}:")
+            print(f"   - Total ciclos: {total_ciclos}")
+            print(f"   - Completados: {ciclos_completados}")
+            print(f"   - En proceso: {ciclos_en_proceso}")  # ← NUEVO
+            print(f"   - Nuevo estado: {nuevo_estado_desc} (ID: {nuevo_estado_id})")
+
+            cur.execute("""
+                UPDATE prod_orden_produccion_etapas 
+                SET estado_id = %s 
+                WHERE id = %s
+            """, (nuevo_estado_id, etapa_id))
+
+            # ✅ NO HACER COMMIT AQUÍ - se hace en el método principal
+            
+            return {
+                'success': True, 
+                'estado_id': nuevo_estado_id,
+                'nuevo_estado_desc': nuevo_estado_desc
+            }
+
+        except Exception as e:
+            print(f"❌ Error _actualizar_estado_etapa: {str(e)}")
+            return {'success': False, 'message': str(e)}

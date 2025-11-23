@@ -33,29 +33,31 @@ def index_pedidos_interno():
         listar_funcio = funcDao.getFuncionarios()
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in [ 'pendiente','utilizado','aprobado','anular']]
-        print(lista_estados)
         lista_items = itemDao.getItems()
+
         if lista_items:
             for item in lista_items:
-                diccionario_item.append({
-                    'codigo_item': item[0],
-                    'descripcion': item[1],
-                    'costo': item[2],
-                    'codigo_de_barras': item[3],
-                    'stock_minimo': item[4],
-                    'stock_maximo': item[5],
-                    'fecha_vecimiento': item[6],
-                    'tipo_insumo': item[7],
-                    'unidad_medida': item[8],
-                    'impuesto_descripcion': item[9],
-                    'impuesto_porcentaje': item[10],
-                    'categoria': item[11],
-                    'marca': item[12],
-                    'estado': item[13],
-                    'observaciones': item[14],
-                    'fecha_alta': item[15],
-                    'uni_abre': item[16]
-                    })
+                # solo los items que son diferente a tipo de insumo 'Producto a Producir'
+                if item[7] != 'Producto a Producir':
+                    diccionario_item.append({
+                        'codigo_item': item[0],
+                        'descripcion': item[1],
+                        'costo': item[2],
+                        'codigo_de_barras': item[3],
+                        'stock_minimo': item[4],
+                        'stock_maximo': item[5],
+                        'fecha_vecimiento': item[6],
+                        'tipo_insumo': item[7],
+                        'unidad_medida': item[8],
+                        'impuesto_descripcion': item[9],
+                        'impuesto_porcentaje': item[10],
+                        'categoria': item[11],
+                        'marca': item[12],
+                        'estado': item[13],
+                        'observaciones': item[14],
+                        'fecha_alta': item[15],
+                        'uni_abre': item[16]
+                        })
         insumos_js = [to_option(i) for i in diccionario_item]   # «diccionario_item» es tu lista
 
         if lista_items:

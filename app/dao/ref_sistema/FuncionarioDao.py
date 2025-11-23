@@ -309,3 +309,52 @@ class FuncionarioDao:
         finally:
             if cur: cur.close()
             if con: con.close()
+
+    def getFuncionariosActivosOperarios(self):
+            """
+            Retorna todos los funcionarios activos con sus cargos para asignación en producción.
+            """    
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            try:
+                cur.execute("""
+                    SELECT 
+                        f.id,
+                        p.nombres,
+                        p.apellidos,
+                        c.nombre as cargo_nombre,
+                        d.nombre as departamento_nombre,
+                        f.estado
+                    FROM funcionarios f
+                    INNER JOIN personas p ON f.persona_id = p.id_persona
+                    LEFT JOIN cargos c ON f.cargo_id = c.id_cargo
+                    LEFT JOIN departamentos d ON c.departamento_id = d.id_departamento
+                    WHERE f.estado = 'activo' and c.id_cargo =  11
+                    ORDER BY p.nombres, p.apellidos;
+                """)
+                rows = cur.fetchall()
+                
+                resultado = []
+                for r in rows:
+                    resultado.append({
+                        'id': r[0],
+                        'nombres': r[1] if r[1] else '',
+                        'apellidos': r[2] if r[2] else '',
+                        'nombre_completo': f"{r[1] or ''} {r[2] or ''}".strip(),
+                        'cargo': r[3] if r[3] else 'Sin cargo',
+                        'departamento': r[4] if r[4] else 'Sin departamento',
+                        'estado': r[5]
+                    })
+                
+                print(f"✅ Funcionarios activos cargados: {len(resultado)}")
+                return resultado
+                
+            except Exception as e:
+                print(f"❌ Error en getFuncionariosActivos: {str(e)}")
+                import traceback
+                traceback.print_exc()
+                return []
+            finally:
+                if cur: cur.close()
+                if con: con.close()

@@ -1,7 +1,7 @@
 from app.conexion.Conexion import Conexion
 from datetime import datetime
 import math  # ✅ AGREGAR ESTA LÍNEA
-from app.rutas.referencial.sistema.complementos.fechas import to_iso_date, from_iso_date, to_human_date,to_human_datetime
+from app.rutas.referencial.sistema.complementos.fechas import to_iso_date, from_iso_date, to_human_date,to_human_datetime,format_time_field
 from app.rutas.referencial.sistema.complementos.complementos import redondear_guaranies, redondear_dos_decimales
 class OrdenProduccionDao:
     """
@@ -1589,51 +1589,100 @@ class OrdenProduccionDao:
                     print("🔌 Conexión cerrada")
 
 
+
+
     def obtener_etapas_orden(self, orden_id):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
         try:
-            sql = """
-            SELECT 
-                e.id,
-                e.orden_produccion_id,
-                e.etapa_base_id,
-                eb.nombre AS nombre,
-                eb.descripcion,
-                eb.orden AS nro_etapa,
-                m.nombre AS maquina_nombre,
-                e.estado_id,
-                e.total_producido,
-                e.total_merma,
-                e.total_perdida,
-                e.total_rechazado,
-                e.fecha_inicio,
-                e.fecha_fin,
-                e.observaciones
-            FROM prod_orden_produccion_etapas e
-            LEFT JOIN prod_etapas_base eb ON eb.id = e.etapa_base_id
-            LEFT JOIN prod_maquinas m ON m.id = e.maquina_id
-            WHERE e.orden_produccion_id = %s
-            AND e.activo = TRUE
-            ORDER BY eb.orden ASC;
-            """
+            # ✅ CONSULTA CORREGIDA - SUMA DE CICLOS DE ETAPA ANTERIOR
+            cur.execute("""
+                SELECT 
+                    lc.id as ciclo_id,
+                    lc.etapa_id,
+                    eb.orden as orden,
+                    eb.nombre as nombre,
+                    lc.ciclo_numero,
+                    lc.cantidad_planificada,
+                    
+                    -- ✅ CALCULAR DISPONIBLE REAL BASADO EN SUMA DE CICLOS DE ETAPA ANTERIOR
+                    CASE 
+                        WHEN eb.orden = 1 THEN lc.cantidad_planificada
+                        ELSE COALESCE((
+                            SELECT SUM(lc_anterior.cantidad_real_producida)
+                            FROM prod_lotes_ciclos_fisicos lc_anterior
+                            INNER JOIN prod_orden_produccion_etapas e_anterior ON lc_anterior.etapa_id = e_anterior.id
+                            INNER JOIN prod_etapas_base eb_anterior ON eb_anterior.id = e_anterior.etapa_base_id
+                            WHERE e_anterior.orden_produccion_id = e.orden_produccion_id
+                            AND eb_anterior.orden = eb.orden - 1
+                            AND e_anterior.activo = TRUE
+                        ), lc.cantidad_planificada)
+                    END as cantidad_disponible_real,
+                    
+                    COALESCE(lc.cantidad_real_producida, 0) as cantidad_real_producida,
+                    lc.capacidad_fisica,
+                    eb.tiempo_estimado_min,
+                    lc.estado_id,
+                    CASE 
+                        WHEN lc.estado_id = 5 THEN 'pendiente'
+                        WHEN lc.estado_id = 18 THEN 'en_proceso'
+                        WHEN lc.estado_id = 17 THEN 'completado'
+                        ELSE 'pausado'
+                    END as ciclo_estado,
+                    CONCAT(eb.nombre, ' - Ciclo ', lc.ciclo_numero) as titulo_ciclo,
+                    m.nombre as maquina_nombre,
+                    
+                    -- ✅ DESPERDICIOS DEL CICLO ESPECÍFICO (NO DE LA ETAPA)
+                    COALESCE((
+                        SELECT SUM(re.cantidad_merma)
+                        FROM prod_registros_etapa re
+                        WHERE re.ciclo_fisico_id = lc.id
+                        AND re.activo = TRUE
+                    ), 0) as total_merma,
+                    
+                    COALESCE((
+                        SELECT SUM(re.cantidad_rechazada)
+                        FROM prod_registros_etapa re
+                        WHERE re.ciclo_fisico_id = lc.id
+                        AND re.activo = TRUE
+                    ), 0) as total_rechazado,
+                    
+                    COALESCE((
+                        SELECT SUM(re.cantidad_perdida)
+                        FROM prod_registros_etapa re
+                        WHERE re.ciclo_fisico_id = lc.id
+                        AND re.activo = TRUE
+                    ), 0) as total_perdida
+                    
+                FROM prod_lotes_ciclos_fisicos lc
+                INNER JOIN prod_orden_produccion_etapas e ON lc.etapa_id = e.id
+                INNER JOIN prod_etapas_base eb ON e.etapa_base_id = eb.id
+                LEFT JOIN prod_maquinas m ON e.maquina_id = m.id
+                WHERE e.orden_produccion_id = %s
+                AND e.activo = TRUE
+                ORDER BY eb.orden, lc.ciclo_numero
+            """, (orden_id,))
 
-            self.cur.execute(sql, (orden_id,))
-            etapas = self.cur.fetchall()
-
-            return {
-                "success": True,
-                "etapas": etapas
-            }
+            columnas = [col[0] for col in cur.description]
+            filas = cur.fetchall()
+            
+            return [dict(zip(columnas, fila)) for fila in filas]
 
         except Exception as e:
-            return {
-                "success": False,
-                "message": f"Error al obtener etapas: {str(e)}"
-            }
+            print(f"❌ Error obtener_etapas_orden: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return []
+        finally:
+            cur.close()
+            con.close()
+
 
     def generar_ciclos_fisicos_automaticos(self, orden_id):
         """
         Genera ciclos físicos automáticamente basado en capacidades reales de máquinas
-        Se ejecuta después de crear una orden
+        ✅ CORREGIDO: Procesos manuales también respetan capacidad configurada
         """
         conexion = None
         try:
@@ -1682,17 +1731,17 @@ class OrdenProduccionDao:
                     print(f"   Variables extraídas: lote_id={lote_id}, cantidad={cantidad_total}, maquina_id={maquina_id}")
                     print(f"   Etapa: {etapa_nombre}, Capacidad: {capacidad_fisica}, Tiempo: {tiempo_estimado}")
                     
-                    # Calcular número de ciclos físicos necesarios
-                    if maquina_id is None:  # Proceso manual
-                        num_ciclos = 1
-                        capacidad_por_ciclo = cantidad_total
-                        print(f"   🔧 {etapa_nombre}: MANUAL - 1 ciclo de {cantidad_total} unidades")
-                    else:
-                        # Máquina automática - usar capacidad física real
-                        num_ciclos = max(1, math.ceil(cantidad_total / capacidad_fisica))
-                        capacidad_por_ciclo = capacidad_fisica
-                        print(f"   🤖 {etapa_nombre}: {num_ciclos} ciclos de {capacidad_fisica} cada uno")
+                    # ✅ CORRECCIÓN PRINCIPAL - LÓGICA UNIFICADA
+                    # Tanto manuales como automáticas usan la misma lógica
+                    num_ciclos = max(1, math.ceil(cantidad_total / capacidad_fisica))
+                    capacidad_por_ciclo = capacidad_fisica
                     
+                    if maquina_id is None:
+                        print(f"   🔧 {etapa_nombre}: MANUAL - {num_ciclos} ciclos de {capacidad_fisica} cada uno")
+                    else:
+                        print(f"   🤖 {etapa_nombre}: AUTOMÁTICO - {num_ciclos} ciclos de {capacidad_fisica} cada uno")
+                    
+                    print(f"   📊 Cálculo: {cantidad_total} ÷ {capacidad_fisica} = {num_ciclos} ciclos")
                     print(f"   Generando {num_ciclos} ciclos...")
                     
                     # Generar ciclos individuales
@@ -1758,7 +1807,9 @@ class OrdenProduccionDao:
         finally:
             if conexion:
                 con.close()
-                
+                    
+
+
     def obtener_orden_completa_para_pdf(self, orden_id):
         """
         Obtiene todos los datos necesarios para generar el PDF de la orden de producción
@@ -1795,7 +1846,7 @@ class OrdenProduccionDao:
             if not cabecera_raw:
                 return {'success': False, 'message': 'Orden no encontrada'}
             
-            # ✅ CONVERSIONES COMPLETAS - TODOS LOS TIPOS PROBLEMÁTICOS
+            # ✅ CONVERSIONES COMPLETAS CON format_time_field
             cabecera = {
                 'id': cabecera_raw[0], 
                 'nro_orden': cabecera_raw[1],
@@ -1803,13 +1854,22 @@ class OrdenProduccionDao:
                 'cantidad_producida': float(cabecera_raw[3]) if cabecera_raw[3] else 0,
                 'unidad_medida': cabecera_raw[4] or 'Unidades', 
                 'fecha_inicio': cabecera_raw[5].isoformat() if cabecera_raw[5] else None,
-                'hora_inicio': str(cabecera_raw[6]) if cabecera_raw[6] else None, 
-                'fecha_fin': cabecera_raw[7].isoformat() if cabecera_raw[7] else None, 
-                'hora_fin': str(cabecera_raw[8]) if cabecera_raw[8] else None,
-                'fecha_inicio_solo': cabecera_raw[9].isoformat() if cabecera_raw[9] else None, 
-                'fecha_fin_solo': cabecera_raw[10].isoformat() if cabecera_raw[10] else None,
+                
+                # ✅ USAR format_time_field para hora_inicio
+                'hora_inicio': format_time_field(cabecera_raw[6]),
+                
+                # ✅ FECHA FIN: Convertir TIMESTAMP a formato legible
+                'fecha_fin': cabecera_raw[7].strftime('%d/%m/%Y %H:%M') if cabecera_raw[7] else None,
+                
+                # ✅ USAR format_time_field para hora_fin
+                'hora_fin': format_time_field(cabecera_raw[8]),
+                
+                # ✅ FECHAS SOLO: Convertir DATE a formato ISO
+                'fecha_inicio_solo': cabecera_raw[9].strftime('%Y-%m-%d') if cabecera_raw[9] else None,
+                'fecha_fin_solo': cabecera_raw[10].strftime('%Y-%m-%d') if cabecera_raw[10] else None,
+                
                 'observaciones': cabecera_raw[11], 
-                'fecha_creacion': cabecera_raw[12].isoformat() if cabecera_raw[12] else None,
+                'fecha_creacion': to_human_datetime(cabecera_raw[12]) if cabecera_raw[12] else None,
                 'usuario_alta': cabecera_raw[13], 
                 'estado_id': cabecera_raw[14],
                 'programa_nombre': cabecera_raw[15], 
@@ -1830,7 +1890,11 @@ class OrdenProduccionDao:
                     e.descripcion as estado_nombre,
                     COALESCE(m.nombre, 'PROCESO MANUAL') as maquina_nombre,
                     ope.total_producido,
-                     COALESCE(m.tiempo_por_lote_min, 60) as tiempo_estimado_min  
+                    COALESCE(m.tiempo_por_lote_min, 60) as tiempo_estimado_min,
+                    -- ✅ NUEVOS CAMPOS DE DESPERDICIOS
+                    COALESCE(ope.total_merma, 0) as total_merma,
+                    COALESCE(ope.total_rechazado, 0) as total_rechazado,
+                    COALESCE(ope.total_perdida, 0) as total_perdida
                 FROM prod_orden_produccion_etapas ope
                 LEFT JOIN prod_etapas_base eb ON eb.id = ope.etapa_base_id
                 LEFT JOIN estados e ON e.id = ope.estado_id
@@ -1850,9 +1914,12 @@ class OrdenProduccionDao:
                     'estado_nombre': row[5], 
                     'maquina_nombre': row[6],
                     'es_manual': row[6] == 'PROCESO MANUAL',
-                    'total_producido': self.convert_decimal_to_float(row[7]),  # ✅ CORRECTO
+                    'total_producido': self.convert_decimal_to_float(row[7]),
                     'tiempo_estimado': f"{self.convert_decimal_to_float(row[8])} min" if row[8] else 'N/A',
                     'tiempo_estimado_min': self.convert_decimal_to_float(row[8]) if row[8] else None,
+                    'total_merma': self.convert_decimal_to_float(row[9]),
+                    'total_rechazado': self.convert_decimal_to_float(row[10]),
+                    'total_perdida': self.convert_decimal_to_float(row[11]),
                     'num_operarios': 0,
                 })
             
@@ -1875,12 +1942,12 @@ class OrdenProduccionDao:
                     'id': row[0], 
                     'etapa_id': row[1], 
                     'ciclo_numero': row[2], 
-                    'capacidad_fisica': float(row[3]) if row[3] else 0,  # ✅ DECIMAL TO FLOAT
-                    'cantidad_planificada': float(row[4]) if row[4] else 0,  # ✅ DECIMAL TO FLOAT
-                    'cantidad_real_producida': float(row[5]) if row[5] else 0,  # ✅ DECIMAL TO FLOAT
+                    'capacidad_fisica': float(row[3]) if row[3] else 0,
+                    'cantidad_planificada': float(row[4]) if row[4] else 0,
+                    'cantidad_real_producida': float(row[5]) if row[5] else 0,
                     'estado': row[6], 
-                    'fecha_inicio': to_human_datetime(row[7]),  # ✅ DATETIME TO ISO
-                    'fecha_fin': to_human_datetime(row[8]),  # ✅ DATETIME TO ISO
+                    'fecha_inicio': to_human_datetime(row[7]),
+                    'fecha_fin': to_human_datetime(row[8]),
                     'observaciones': row[9], 
                     'etapa_nombre': row[10]
                 })
@@ -1895,7 +1962,7 @@ class OrdenProduccionDao:
                 peo.fecha_asignacion,
                 COALESCE(peo.horas_trabajadas, 0) as horas_trabajadas
             FROM prod_etapa_operarios peo
-            INNER JOIN prod_orden_produccion_etapas ope ON peo.etapa_id = ope.id  -- ✅ AQUÍ ESTÁ LA CLAVE
+            INNER JOIN prod_orden_produccion_etapas ope ON peo.etapa_id = ope.id
             INNER JOIN prod_etapas_base eb ON eb.id = ope.etapa_base_id
             LEFT JOIN funcionarios f ON f.id = peo.funcionario_id
             LEFT JOIN personas p ON p.id_persona = f.persona_id
@@ -1912,8 +1979,8 @@ class OrdenProduccionDao:
                     'cargo': row[1], 
                     'etapa_nombre': row[2],
                     'rol_en_etapa': row[3], 
-                    'fecha_asignacion':  to_human_datetime(row[4]),  # ✅ DATETIME TO ISO
-                    'horas_trabajadas': float(row[5]) if row[5] else 0  # ✅ DECIMAL TO FLOAT
+                    'fecha_asignacion':  to_human_datetime(row[4]),
+                    'horas_trabajadas': float(row[5]) if row[5] else 0
                 })
             
             # ==================== 5. CONSUMOS MP ====================
@@ -1938,29 +2005,25 @@ class OrdenProduccionDao:
                     'items_codigo': row[0], 
                     'descripcion_item': row[1], 
                     'unidad_medida': row[2],
-                    'cantidad_planificada': float(row[3]) if row[3] else 0,  # ✅ DECIMAL TO FLOAT
-                    'cantidad_consumida': float(row[4]) if row[4] else 0,  # ✅ DECIMAL TO FLOAT
+                    'cantidad_planificada': float(row[3]) if row[3] else 0,
+                    'cantidad_consumida': float(row[4]) if row[4] else 0,
                     'lote_consumido': row[5], 
-                    'precio_compra': redondear_guaranies(row[6]) or  0  # ✅ DECIMAL TO FLOAT
+                    'precio_compra': redondear_guaranies(row[6]) or  0
                 })
             
             # ==================== 6. ESTADÍSTICAS ====================
-            # Calcular cantidad total producida desde etapas
             etapas_con_produccion = [e for e in etapas if e['total_producido'] > 0]
             if etapas_con_produccion:
-                # Tomar la última etapa que tiene producción (la más avanzada en el proceso)
                 cantidad_total_producida = etapas_con_produccion[-1]['total_producido']
             else:
                 cantidad_total_producida = 0
 
             cabecera['cantidad_producida'] = cantidad_total_producida
             
-            # Actualizar número de operarios por etapa
             for etapa in etapas:
                 etapa['num_operarios'] = len([op for op in operarios if op['etapa_nombre'] == etapa['nombre']])
             
             total_etapas = len(etapas)
-            # ✅ Verificar múltiples estados de completado (16, 17, o 3)
             etapas_completadas = len([e for e in etapas if e['estado_id'] in (17,)])
             porcentaje_completado = round((etapas_completadas / total_etapas * 100), 1) if total_etapas > 0 else 0
             total_operarios = len(set([op['funcionario_nombre'] for op in operarios if op['funcionario_nombre'] != 'N/A']))
@@ -2003,6 +2066,8 @@ class OrdenProduccionDao:
         finally:
             if conexion:
                 con.close()
+
+
 
     def obtener_estadisticas_ordenes(self):
         """

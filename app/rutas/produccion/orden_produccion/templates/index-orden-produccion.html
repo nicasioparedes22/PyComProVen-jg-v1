@@ -107,7 +107,7 @@
                     <div class="col-md-3">
                       <div class="form-group">
                         <label>Cantidad Planificada <span class="text-danger">*</span></label>
-                        <input type="number" id="cantidad_planificada" class="form-control" min="1" step="0.01" required readonly>
+                        <input type="text" id="cantidad_planificada" class="form-control" required readonly>
                         <small class="form-text text-muted">Del pedido de materia prima</small>
                       </div>
                      <input type="hidden" id="id_formula" >
@@ -684,7 +684,8 @@
         // ✅ GUARDAR CAMPOS SEPARADOS Y COMBINADOS
         datosOrden.programa_id = programa;
         datosOrden.producto_id = producto;
-        datosOrden.cantidad_planificada = parseFloat(cantidad);
+        datosOrden.cantidad_planificada = quitarFormato(cantidad);
+
         
         // ✅ CAMPOS SEPARADOS
         datosOrden.fecha_inicio = fecha;                    // "2025-11-11"
@@ -781,12 +782,13 @@
                 console.log('✅ Necesidades recibidas:', data.necesidades);
                 datosOrden.necesidades = data.necesidades;
                 if (data.cantidad_producir) {
-                    $('#cantidad_planificada').val(data.cantidad_producir);
+                    // ✅ FORMATEAR CANTIDAD CON PUNTO COMO SEPARADOR DE MILES
+                    const cantidad = parseFloat(data.cantidad_producir);
+                        const cantidadFormateada = formatearNumero(cantidad);  // ← Usar la función existente
+                        $('#cantidad_planificada').val(cantidadFormateada);
+                    
                     $('#id_formula').val(data.formula_id);
-                     $('#id_pedido_mp').val(data.id_pedido_mp);
-                    
-                    
-
+                    $('#id_pedido_mp').val(data.id_pedido_mp);
                 }
                 mostrarNecesidades(data.necesidades);
             } else {
@@ -795,36 +797,47 @@
         });
     });
 
+    function formatearNumero(numero) {
+    return numero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
     function mostrarNecesidades(necesidades) {
-        let html = `
-            <h6 class="text-success mb-3"><i class="fas fa-boxes"></i> Necesidades de Materia Prima</h6>
-            <div class="table-responsive">
-                <table class="table table-sm table-bordered">
-                    <thead class="thead-light">
-                        <tr>
-                            <th>Código</th>
-                            <th>Descripción</th>
-                            <th class="text-right">Cantidad</th>
-                            <th class="text-center">Unidad</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-        `;
+    let html = `
+        <h6 class="text-success mb-3"><i class="fas fa-boxes"></i> Necesidades de Materia Prima</h6>
+        <div class="table-responsive">
+            <table class="table table-sm table-bordered">
+                <thead class="thead-light">
+                    <tr>
+                        <th>Código</th>
+                        <th>Descripción</th>
+                        <th class="text-right">Cantidad</th>
+                        <th class="text-center">Unidad</th>
+                    </tr>
+                </thead>
+                <tbody>
+    `;
 
-        necesidades.forEach(item => {
-            html += `
-                <tr>
-                    <td><code>${item.codigo_item}</code></td>
-                    <td>${item.descripcion}</td>
-                    <td class="text-right">${parseFloat(item.cantidad_solicitar).toFixed(2)}</td>
-                    <td class="text-center"><span class="badge badge-info">${item.unidad_medida}</span></td>
-                </tr>
-            `;
+    necesidades.forEach(item => {
+        // ✅ FORMATO PARAGUAYO: punto (miles) y coma (decimales)
+        const cantidad = parseFloat(item.cantidad_solicitar);
+        const cantidadFormateada = cantidad.toLocaleString('es-PY', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
         });
+        
+        html += `
+            <tr>
+                <td><code>${item.codigo_item}</code></td>
+                <td>${item.descripcion}</td>
+                <td class="text-right">${cantidadFormateada}</td>
+                <td class="text-center"><span class="badge badge-info">${item.unidad_medida}</span></td>
+            </tr>
+        `;
+    });
 
-        html += `</tbody></table></div>`;
-        $('#necesidadesContainer').html(html);
-    }
+    html += `</tbody></table></div>`;
+    $('#necesidadesContainer').html(html);
+}
 
     // ============================================
     // PASO 2: CONFIGURAR ETAPAS
@@ -1587,4 +1600,5 @@
 });
 
 </script>
+
 {% endblock %}

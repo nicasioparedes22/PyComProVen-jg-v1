@@ -122,7 +122,8 @@ class PermisosItemDao:
                 m.descripcion AS descripcion_modulo,
                 i.id_item,
                 i.nombre AS nombre_item,
-                i.url AS url_item
+                i.url AS url_item,
+                m.icono
             FROM usuarios u
             JOIN usuario_roles ur ON ur.id_usuario = u.id_usuario
             JOIN permisos_item pi ON pi.id_rol = ur.id_rol

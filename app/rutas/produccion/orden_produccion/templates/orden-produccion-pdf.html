@@ -23,6 +23,18 @@ body {
     border-radius: 8px;
 }
 
+
+
+/* O si usas Bootstrap */
+
+
+table td:nth-child(4), 
+table th:nth-child(4) {
+    min-width: 80px !important;
+    width: 100px !important;
+}
+
+
 /* --- TITULOS DE SECCION --- */
 .section-title {
     background: #e9f2ff;
@@ -182,35 +194,51 @@ tr {
     <div class="section-title">🔧 Etapas de Producción</div>
     <table>
         <thead>
-            <tr>
-                <th>Etapa</th>
-                <th>Nombre</th>
-                <th>Máquina/Proceso</th>
-                <th>Estado</th>
-                <th class="text-right">Producido</th>
-                <th class="text-center">Operarios</th>
-                <th>Tiempo Estimado</th>
-            </tr>
+             <th>Etapa</th>
+            <th>Nombre</th>
+            <th>Máquina/Proceso</th>
+            <th>Estado</th>
+            <th class="text-right">Producido</th>
+            <th class="text-right">Merma</th>
+            <th class="text-right">Rechazado</th>
+            <th class="text-right">Pérdida</th>
+            <th class="text-right">Total Proc.</th>
+            <th class="text-center">Operarios</th>
+            <th>Tiempo Est.</th>
+        </tr>
         </thead>
         <tbody>
             {% for etapa in orden.etapas %}
-            <tr>
-                <td class="text-center"><b>{{ etapa.numero or loop.index }}</b></td>
-                <td>{{ etapa.nombre }}</td>
-                <td>{{ etapa.maquina_nombre or 'PROCESO MANUAL' }}</td>
-                <td class="text-center">
-                    {% set estado_css = 'pendiente' if etapa.estado_id == 5 else ('proceso' if etapa.estado_id == 2 else ('completado' if etapa.estado_id == 16 else 'anulado')) %}
-                    <span class="badge badge-{{ estado_css }}">{{ etapa.estado_nombre }}</span>
-                </td>
-                <td class="text-right">
-                    {{ "{:,.0f}".format(etapa.total_producido or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                </td>
-                <td class="text-center">{{ etapa.num_operarios or 1 }}</td>
-                <td class="text-center">{{ etapa.tiempo_estimado or 'N/A' }}</td>
-            </tr>
-            {% else %}
-            <tr><td colspan="7" class="text-center">No hay etapas registradas</td></tr>
-            {% endfor %}
+                <tr>
+                    <td class="text-center"><b>{{ etapa.numero or loop.index }}</b></td>
+                    <td>{{ etapa.nombre }}</td>
+                    <td>{{ etapa.maquina_nombre or 'PROCESO MANUAL' }}</td>
+                    <td class="text-center">
+                        {% set estado_css = 'pendiente' if etapa.estado_id == 5 else ('proceso' if etapa.estado_id == 18 else ('completado' if etapa.estado_id == 17 else 'anulado')) %}
+                        <span class="badge badge-{{ estado_css }}">{{ etapa.estado_nombre }}</span>
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(etapa.total_producido or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <!-- ✅ NUEVAS COLUMNAS -->
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(etapa.total_merma or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(etapa.total_rechazado or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right">
+                        {{ "{:,.0f}".format(etapa.total_perdida or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-right" style="background: #f0f0f0; font-weight: bold;">
+                        {{ "{:,.0f}".format((etapa.total_producido or 0) + (etapa.total_merma or 0) + (etapa.total_rechazado or 0) + (etapa.total_perdida or 0)).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
+                    <td class="text-center">{{ etapa.num_operarios or 1 }}</td>
+                    <td class="text-center">{{ etapa.tiempo_estimado or 'N/A' }}</td>
+                </tr>
+                {% else %}
+                <tr><td colspan="11" class="text-center">No hay etapas registradas</td></tr>
+                {% endfor %}
         </tbody>
     </table>
 
@@ -356,27 +384,72 @@ tr {
     <!-- ========================== -->
     <!-- RESUMEN ESTADISTICO -->
     <!-- ========================== -->
-    <div class="section-title">📊 Resumen Estadístico</div>
-    <table class="info">
-        <tr>
-            <td><b>Total Etapas:</b> {{ orden.estadisticas.total_etapas or 0 }}</td>
-            <td><b>Etapas Completadas:</b> {{ orden.estadisticas.etapas_completadas or 0 }}</td>
-            <td><b>Progreso:</b> {{ orden.estadisticas.porcentaje_completado or 0 }}%</td>
-        </tr>
-        <tr>
-            <td><b>Total Operarios:</b> {{ orden.estadisticas.total_operarios or 0 }}</td>
-            <td><b>Horas Trabajadas:</b> {{ orden.estadisticas.total_horas_trabajadas or 0 }}</td>
-            <td><b>Eficiencia:</b> {{ orden.estadisticas.eficiencia or 0 }}%</td>
-        </tr>
-    </table>
+   <div class="section-title">📊 Resumen de Producción</div>
 
-    <!-- ========================== -->
-    <div class="footer">
-        Generado por: <b>{{ orden.cabecera.usuario_creador or 'Sistema' }}</b>
-        — {{ fecha_generacion }}
+   <!-- ========================== -->
+<!-- RESUMEN ESTADISTICO -->
+<!-- ========================== -->
+    <div class="section-title">📊 Resumen de Producción</div>
+
+            <table class="info">
+            {# ✅ ÚLTIMA ETAPA: Para unidades buenas finales #}
+            {% set ultima_etapa = orden.etapas | sort(attribute='numero') | last %}
+            {% set total_producido = ultima_etapa.total_producido if ultima_etapa else 0 %}
+            
+            {# ✅ SUMA DE TODAS LAS ETAPAS: Para desperdicios acumulados #}
+            {% set total_merma = orden.etapas | map(attribute='total_merma') | sum %}
+            {% set total_rechazado = orden.etapas | map(attribute='total_rechazado') | sum %}
+            {% set total_perdida = orden.etapas | map(attribute='total_perdida') | sum %}
+            
+            {# ✅ Total procesado = Unidades buenas + Todos los desperdicios #}
+            {% set total_procesado = total_producido + total_merma + total_rechazado + total_perdida %}
+            
+            {# ✅ Eficiencia: Unidades buenas vs Planificado #}
+            {% set eficiencia = (total_producido / orden.cabecera.cantidad_planificada * 100) if orden.cabecera.cantidad_planificada > 0 else 0 %}
+            
+            <tr>
+                <td><b>Cantidad Planificada:</b></td>
+                <td>{{ "{:,.0f}".format(orden.cabecera.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }} {{ orden.cabecera.unidad_medida }}</td>
+                <td><b>Unidades Buenas:</b></td>
+                <td class="text-right" style="color: #28a745; font-weight: bold;">
+                    {{ "{:,.0f}".format(total_producido).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr>
+                <td><b>Merma Total:</b></td>
+                <td class="text-right" style="color: #ffc107;">
+                    {{ "{:,.0f}".format(total_merma).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+                <td><b>Rechazado Total:</b></td>
+                <td class="text-right" style="color: #ff9800;">
+                    {{ "{:,.0f}".format(total_rechazado).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr>
+                <td><b>Pérdida Total:</b></td>
+                <td class="text-right" style="color: #dc3545;">
+                    {{ "{:,.0f}".format(total_perdida).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+                <td><b>Total Procesado:</b></td>
+                <td class="text-right" style="font-weight: bold;">
+                    {{ "{:,.0f}".format(total_procesado).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr style="background: #e9f2ff; font-weight: bold;">
+                <td colspan="3"><b>Eficiencia (Buenas/Planificado):</b></td>
+                <td class="text-right">
+                    <b>{{ "{:.2f}".format(eficiencia) }}%</b>
+                </td>
+            </tr>
+        </table>
+
+        <!-- ========================== -->
+        <div class="footer">
+            Generado por: <b>{{ orden.cabecera.usuario_creador or 'Sistema' }}</b>
+            — {{ fecha_generacion }}
+        </div>
+
     </div>
-
-</div>
 
 </body>
 </html>

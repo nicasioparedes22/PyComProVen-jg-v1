@@ -73,12 +73,13 @@
                 <div class="col-md-3">
                   <div class="form-group">
                     <label>Estado</label>
+                    <!-- ✅ CORREGIDO según tu tabla de estados -->
                     <select class="form-control" id="filtro-estado">
                       <option value="">Todos los estados</option>
                       <option value="5">Pendiente</option>
-                      <option value="18">En Proceso</option>
-                      <option value="16">Completado</option>
-                      <option value="7">Anulado</option>
+                      <option value="18">En Ejecución</option>
+                      <option value="17">Completado</option>
+                      <option value="14">Anulado</option>
                     </select>
                   </div>
                 </div>
@@ -173,16 +174,17 @@
                     <td>
                       {% if orden.estado_id == 5 %}
                         <span class="badge badge-warning">Pendiente</span>
-                      {% elif orden.estado_id == 2 %}
+                      {% elif orden.estado_id == 18 %}
                         <span class="badge badge-primary">En Proceso</span>
-                      {% elif orden.estado_id == 16 %}
+                      {% elif orden.estado_id == 17 %}
                         <span class="badge badge-success">Completado</span>
-                      {% elif orden.estado_id == 7 %}
+                      {% elif orden.estado_id == 14 %}
                         <span class="badge badge-danger">Anulado</span>
                       {% else %}
                         <span class="badge badge-secondary">{{ orden.estado_nombre }}</span>
                       {% endif %}
                     </td>
+                    
                     <td>
                       {% set etapas_completadas = orden.etapas_completadas or 0 %}
                       {% set total_etapas = orden.total_etapas or 1 %}
@@ -424,16 +426,15 @@ $(document).ready(function() {
     });
   }
 
-  function getEstadoTexto(estadoId) {
-    const estados = {
-      '5': 'warning',
-      '2': 'primary', 
-      '16': 'success',
-      '7': 'danger'
-    };
-    return estados[estadoId] || '';
-  }
-
+    function getEstadoTexto(estadoId) {
+        const estados = {
+          '5': 'warning',   // Pendiente
+          '18': 'primary',  // En Ejecución ✅
+          '17': 'success',  // Completado ✅
+          '14': 'danger'    // Anulado ✅
+        };
+        return estados[estadoId] || '';
+    }
   // ==================== EVENTOS ==================== 
   function configurarEventos() {
     // Ver orden
@@ -482,6 +483,7 @@ $(document).ready(function() {
         Swal.close();
         
         if (response.success && response.orden) {
+          console.log(response.orden);
           mostrarModalDetalles(response.orden);
         } else {
           Swal.fire('Error', 'No se pudieron obtener los detalles', 'error');
@@ -495,6 +497,7 @@ $(document).ready(function() {
     });
   }
 
+ 
   function mostrarModalDetalles(orden) {
     const cabecera = orden.cabecera;
     const etapas = orden.etapas || [];
@@ -512,7 +515,7 @@ $(document).ready(function() {
           <td>${etapa.nombre}</td>
           <td>${etapa.maquina_nombre}</td>
           <td><span class="badge badge-${estadoBadge}">${etapa.estado_nombre}</span></td>
-          <td>${etapa.total_producido || 0}</td>
+          <td>${Math.round(etapa.total_producido || 0).toLocaleString('es-PY')}</td>
           <td>${etapa.num_operarios || 0}</td>
         </tr>
       `;
@@ -530,8 +533,8 @@ $(document).ready(function() {
           <td>${consumo.descripcion_item}</td>
           <td>${(consumo.cantidad_consumida || 0).toFixed(4)}</td>
           <td>${consumo.unidad_medida}</td>
-          <td>₲ ${(consumo.precio_compra || 0).toLocaleString()}</td>
-          <td>₲ ${costo.toLocaleString()}</td>
+          <td>₲ ${Math.round(consumo.precio_compra || 0).toLocaleString('es-PY')}</td>
+          <td>₲ ${Math.round(costo).toLocaleString('es-PY')}</td>
         </tr>
       `;
     });
@@ -544,7 +547,7 @@ $(document).ready(function() {
             <tr><td><strong>N° Orden:</strong></td><td>${cabecera.nro_orden}</td></tr>
             <tr><td><strong>Producto:</strong></td><td>${cabecera.producto_descripcion}</td></tr>
             <tr><td><strong>Programa:</strong></td><td>${cabecera.programa_nombre || 'N/A'}</td></tr>
-            <tr><td><strong>Cantidad:</strong></td><td>${(cabecera.cantidad_planificada || 0).toLocaleString()} ${cabecera.unidad_medida}</td></tr>
+            <tr><td><strong>Cantidad:</strong></td><td>${Math.round(cabecera.cantidad_planificada || 0).toLocaleString('es-PY')} ${cabecera.unidad_medida}</td></tr>
             <tr><td><strong>Estado:</strong></td><td><span class="badge badge-warning">${cabecera.estado_nombre}</span></td></tr>
             <tr><td><strong>Usuario:</strong></td><td>${cabecera.usuario_creador}</td></tr>
           </table>
@@ -603,7 +606,7 @@ $(document).ready(function() {
             </tbody>
           </table>
           <div class="text-right">
-            <h6 class="text-danger"><strong>COSTO TOTAL MP: ₲ ${costoTotal.toLocaleString()}</strong></h6>
+            <h6 class="text-danger"><strong>COSTO TOTAL MP: ₲ ${Math.round(costoTotal).toLocaleString('es-PY')}</strong></h6>
           </div>
         </div>
       ` : ''}
@@ -624,6 +627,7 @@ $(document).ready(function() {
       window.open(pdfUrl, '_blank', 'noopener,noreferrer');
     });
   }
+
 
   function generarPDFOrden(ordenId, nroOrden) {
     Swal.fire({

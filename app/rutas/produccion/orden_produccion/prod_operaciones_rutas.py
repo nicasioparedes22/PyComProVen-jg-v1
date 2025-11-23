@@ -96,7 +96,7 @@ def obtener_etapas_orden():
         logger.info(f"🔍 Obteniendo ciclos físicos para orden ID: {orden_id}")
         
         operaciones_dao = ProdOperacionesDAO()
-        ciclos = operaciones_dao.obtener_ciclos_orden(orden_id)
+        ciclos = operaciones_dao.obtener_etapas_orden(orden_id)
 
         if not ciclos:
             logger.warning(f"⚠️ No se encontraron ciclos para la orden {orden_id}")
@@ -182,14 +182,15 @@ def iniciar_etapa():
 @prod_operaciones_rutas.route('registrar-avance', methods=['POST'])
 def registrar_avance():
     try:
-        # Datos básicos
+        # ✅ 1. OBTENER DATOS CON DEFAULTS SEGUROS
         etapa_id = request.form.get('etapa_id')
-        cantidad_producida = request.form.get('cantidad_producida')
+        usuario_id = request.form.get('usuario_id')
+        observaciones = request.form.get('observaciones', '').strip()
+        
+        cantidad_producida = request.form.get('cantidad_producida', '0')
         cantidad_merma = request.form.get('cantidad_merma', '0')
         cantidad_rechazada = request.form.get('cantidad_rechazada', '0')
         cantidad_perdida = request.form.get('cantidad_perdida', '0')
-        observaciones = request.form.get('observaciones', '').strip()
-        usuario_id = request.form.get('usuario_id')
         
         # ✅ NUEVO: Mermas por insumo
         mermas_insumos_json = request.form.get('mermas_insumos')
@@ -201,22 +202,51 @@ def registrar_avance():
             except json.JSONDecodeError:
                 logger.warning("⚠️ Error al decodificar mermas_insumos JSON")
         
-        # Validaciones y conversiones...
-        ciclo_id = request.form.get('etapa_id')
-        usuario_id = int(usuario_id)
-        cantidad_producida = float(cantidad_producida)
-        cantidad_merma = float(cantidad_merma) if cantidad_merma else 0
-        cantidad_rechazada = float(cantidad_rechazada) if cantidad_rechazada else 0
-        cantidad_perdida = float(cantidad_perdida) if cantidad_perdida else 0
+        # ✅ 2. VALIDACIONES BÁSICAS
+        if not etapa_id or not usuario_id:
+            return jsonify({
+                'success': False,
+                'message': 'Faltan datos obligatorios (etapa_id o usuario_id)'
+            })
         
-        # Verificar tipo de etapa
+        # ✅ 3. CONVERSIONES SEGURAS CON TRY/EXCEPT
+        try:
+            ciclo_id = int(etapa_id)
+            usuario_id = int(usuario_id)
+            
+            # Convertir cantidades de forma segura
+            cantidad_producida = float(cantidad_producida) if cantidad_producida else 0.0
+            cantidad_merma = float(cantidad_merma) if cantidad_merma else 0.0
+            cantidad_rechazada = float(cantidad_rechazada) if cantidad_rechazada else 0.0
+            cantidad_perdida = float(cantidad_perdida) if cantidad_perdida else 0.0
+            
+        except (ValueError, TypeError) as e:
+            logger.error(f"❌ Error al convertir datos numéricos: {str(e)}")
+            return jsonify({
+                'success': False,
+                'message': 'Error: Los datos numéricos no son válidos'
+            })
+        
+        # ✅ 4. LOG DE DATOS RECIBIDOS
+        logger.info(f"\n📥 Registrar avance - Datos recibidos:")
+        logger.info(f"   - ciclo_id: {ciclo_id}")
+        logger.info(f"   - cantidad_producida: {cantidad_producida}")
+        logger.info(f"   - cantidad_merma: {cantidad_merma}")
+        logger.info(f"   - cantidad_rechazada: {cantidad_rechazada}")
+        logger.info(f"   - cantidad_perdida: {cantidad_perdida}")
+        logger.info(f"   - usuario_id: {usuario_id}")
+        logger.info(f"   - mermas_insumos: {len(mermas_insumos)} items" if mermas_insumos else "   - mermas_insumos: None")
+        
+        # ✅ 5. Verificar tipo de etapa
         operaciones_dao_temp = ProdOperacionesDAO()
-        es_etapa_preparacion = operaciones_dao_temp.verificar_tipo_etapa(etapa_id)
+        es_etapa_preparacion = operaciones_dao_temp.verificar_tipo_etapa(ciclo_id)
         
         if es_etapa_preparacion:
             logger.info(f"🧪 Etapa de preparación detectada - procesando mermas por insumo")
+        else:
+            logger.info(f"🏭 Etapa de producción normal")
         
-        # Llamar al DAO
+        # ✅ 6. Llamar al DAO
         operaciones_dao = ProdOperacionesDAO()
         resultado = operaciones_dao.registrar_avance_etapa(
             ciclo_id=ciclo_id,
@@ -226,8 +256,14 @@ def registrar_avance():
             cantidad_rechazada=cantidad_rechazada,
             observaciones=observaciones,
             usuario_id=usuario_id,
-            mermas_insumos=mermas_insumos  # ✅ NUEVO PARÁMETRO
+            mermas_insumos=mermas_insumos
         )
+        
+        # ✅ 7. Log de resultado
+        if resultado.get('success'):
+            logger.info(f"✅ Avance registrado exitosamente")
+        else:
+            logger.warning(f"⚠️ Avance no registrado: {resultado.get('message')}")
         
         return jsonify(resultado)
         
@@ -545,3 +581,4 @@ def marcar_insumo_preparado():
     except Exception as e:
         logger.error(f"❌ Error marcar-insumo-preparado: {str(e)}")
         return jsonify({'success': False, 'message': 'Error interno'})
+

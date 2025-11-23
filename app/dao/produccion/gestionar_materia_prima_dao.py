@@ -2041,6 +2041,7 @@ class GestionarMateriaPrimaDao:
                 AND pmdp.producto_producir_id = %s
                 AND pmc.activo = TRUE 
                 AND pmdp.activo = TRUE
+                AND pmc.estado_id <> 5
                 ORDER BY pmc.fecha_pedido DESC
                 LIMIT 1;
             """, (programa_id, producto_id))
