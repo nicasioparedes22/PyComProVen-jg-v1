@@ -1327,17 +1327,19 @@ class OrdenProduccionDao:
                     INSERT INTO prod_orden_produccion_etapas (
                         orden_produccion_id, etapa_base_id, maquina_id,
                         fecha_inicio_solo, hora_inicio, fecha_fin_solo, hora_fin,
-                        fecha_inicio, fecha_fin, estado_id, observaciones, 
+                        fecha_inicio, fecha_fin, estado_id, observaciones,
+                        tiempo_estimado_min,
                         total_producido, total_merma, total_perdida, total_rechazado, activo
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, 0, 0, 0, TRUE)
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, 0, 0, 0, 0, TRUE)
                     """
-                    
+
                     cur.execute(sql_etapa, (
                         orden_id, etapa_base_id, etapa.get('maquina_id'),
                         etapa.get('fecha_inicio_solo'), etapa.get('hora_inicio'),
                         etapa.get('fecha_fin_solo'), etapa.get('hora_fin'),
                         etapa.get('fecha_inicio'), etapa.get('fecha_fin'),
-                        etapa.get('estado_id', 1), etapa.get('observaciones', f'Etapa {i}')
+                        etapa.get('estado_id', 1), etapa.get('observaciones', f'Etapa {i}'),
+                        etapa.get('tiempo_estimado_min')  # ✅ NUEVO PARÁMETRO
                     ))
                     
                     # Obtener ID real de BD
@@ -1890,7 +1892,7 @@ class OrdenProduccionDao:
                     e.descripcion as estado_nombre,
                     COALESCE(m.nombre, 'PROCESO MANUAL') as maquina_nombre,
                     ope.total_producido,
-                    COALESCE(m.tiempo_por_lote_min, 60) as tiempo_estimado_min,
+                    COALESCE(ope.tiempo_estimado_min, m.tiempo_por_lote_min, 60) as tiempo_estimado_min,  -- ✅ PRIORIZA ETAPA
                     -- ✅ NUEVOS CAMPOS DE DESPERDICIOS
                     COALESCE(ope.total_merma, 0) as total_merma,
                     COALESCE(ope.total_rechazado, 0) as total_rechazado,
@@ -2247,7 +2249,33 @@ class OrdenProduccionDao:
                 con.close()
 
 
-
+    def obtener_litros_a_mezclar(self, pedido_mp_id):
+        """Obtiene total de litros a mezclar (kg + lt) desde pedido MP"""
+        if not pedido_mp_id:
+            return None
+        
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute("""
+                SELECT SUM(pmpdi.total_equivalente)
+                FROM pedido_materia_prima_detalle_insumos pmpdi
+                JOIN items i ON pmpdi.item_id = i.codigo_item
+                JOIN unidad_medida um ON um.id = i.id_unidad_medida
+                WHERE pmpdi.id_pedido_mp = %s
+                AND um.abreviatura IN ('kg', 'lt')
+            """, (pedido_mp_id,))
+            
+            result = cur.fetchone()
+            return float(result[0]) if result and result[0] else None
+            
+        except Exception as e:
+            print(f"❌ Error obteniendo litros: {str(e)}")
+            return None
+        finally:
+            if cur: cur.close()
+            if con: con.close()
 
 
 

@@ -1165,7 +1165,7 @@
     $('#totales-produccion').empty();
 
     const etapasParaCalculo = [];
-    
+    console.log('🔍 Datos enviados para cálculo de lotes:', datosOrden);
     Object.keys(datosOrden.etapas).forEach(etapaId => {
         const config = datosOrden.etapas[etapaId];
         
@@ -1183,6 +1183,7 @@
         etapasParaCalculo.push(etapaData);
     });
 
+
     $.ajax({
         url: URLS.calcularLotes,
         method: 'POST',
@@ -1191,7 +1192,8 @@
             cantidad_planificada: datosOrden.cantidad_planificada,
             fecha_inicio: datosOrden.fecha_hora_inicio,
             etapas: etapasParaCalculo,
-            operarios_asignados: datosOrden.operarios_asignados
+            operarios_asignados: datosOrden.operarios_asignados,
+            pedido_mp_id: datosOrden.pedido_mp_id   // ✅ AGREGAR SOLO ESTA LÍNEA
         }),
         success: function(response) {
             console.log('📥 Respuesta del backend:', response);
@@ -1478,20 +1480,25 @@
    $('#btn-finalizar').on('click', function() {
         const etapasFinales = [];
         
-        Object.keys(datosOrden.etapas).forEach(etapaId => {
-            const config = datosOrden.etapas[etapaId];
-            const funcionarios = datosOrden.operarios_asignados[etapaId] || [];
-            
-            etapasFinales.push({
-                etapa_base_id: parseInt(etapaId),
-                maquina_id: config.maquina_id === 'MANUAL' ? null : parseInt(config.maquina_id),
-                es_manual: config.es_manual,
-                funcionarios_ids: funcionarios,
-                orden: parseInt(etapaId),
-                capacidad_manual: config.capacidad_manual,
-                tiempo_manual: config.tiempo_manual
+         Object.keys(datosOrden.etapas).forEach(etapaId => {
+                const config = datosOrden.etapas[etapaId];
+                const funcionarios = datosOrden.operarios_asignados[etapaId] || [];
+                
+                // ✅ BUSCAR EL TIEMPO CALCULADO DESDE EL RESUMEN DE ETAPAS
+                const resumenEtapa = window.ultimoResumenEtapas?.find(e => e.etapa_id == etapaId);
+                const tiempoEstimado = resumenEtapa?.tiempo_estimado_min || 0;
+                
+                etapasFinales.push({
+                    etapa_base_id: parseInt(etapaId),
+                    maquina_id: config.maquina_id === 'MANUAL' ? null : parseInt(config.maquina_id),
+                    es_manual: config.es_manual,
+                    funcionarios_ids: funcionarios,
+                    orden: parseInt(etapaId),
+                    capacidad_manual: config.capacidad_manual,
+                    tiempo_manual: config.tiempo_manual,
+                    tiempo_estimado_min: tiempoEstimado  // ✅ AGREGAR ESTA LÍNEA
+                });
             });
-        });
 
         // ✅ CREAR LOTES BÁSICOS PARA EL DAO
         const lotesParaDAO = [];

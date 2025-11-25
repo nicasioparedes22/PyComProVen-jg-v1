@@ -84,7 +84,8 @@ class ProMaquinasDao:
                     consumo_energia_kw, 
                     costo_operativo_hora, 
                     ubicacion, 
-                    estado, 
+                    estado,
+                    COALESCE(tiempo_setup_min, 5) as tiempo_setup_min, 
                     activo
                 FROM prod_maquinas 
                 WHERE id = %s AND activo = true
@@ -107,7 +108,8 @@ class ProMaquinasDao:
                     'costo_operativo_hora': result[9],
                     'ubicacion': result[10],
                     'estado': result[11],
-                    'activo': result[12]
+                    'tiempo_setup_min': result[12],
+                    'activo': result[13]
                 }
                 print(f"✅ Máquina encontrada: {maquina_data['codigo']} - {maquina_data['nombre']}")
                 return maquina_data

@@ -244,6 +244,7 @@ def procesar_etapas_mixtas(etapas):
     return etapas_procesadas
 
 
+
 @orden_produccion_rutas.route('calcular-lotes-etapas', methods=['POST'])
 def calcular_lotes_etapas():
     try:
@@ -253,22 +254,25 @@ def calcular_lotes_etapas():
         fecha_inicio = datos.get('fecha_inicio', '')
         etapas = datos.get('etapas', [])
         operarios_asignados = datos.get('operarios_asignados', {})
+        pedido_mp_id = datos.get('pedido_mp_id')  # ✅ NUEVO
         
         etapas_dao = ProEtapasBaseDao()
         maquinas_dao = ProMaquinasDao()
+        orden_dao = OrdenProduccionDao()  # ✅ NUEVO
         
         print(f"🔍 Calculando lotes para {cantidad_planificada} unidades")
         print(f"📋 Etapas recibidas: {len(etapas)}")
+        print(f"📦 Pedido MP ID: {pedido_mp_id}")
         
-        # ✅ DEBUG - Datos recibidos del frontend
-        print(f"🔍 DEBUG - Datos recibidos del frontend:")
-        print(f"   cantidad_planificada: {cantidad_planificada}")
-        print(f"   fecha_inicio: {fecha_inicio}")
-        print(f"   etapas: {len(etapas)}")
-        for i, etapa in enumerate(etapas):
-            print(f"   Etapa {i+1}: etapa_base_id={etapa.get('etapa_base_id')}, maquina_id={etapa.get('maquina_id')}, es_manual={etapa.get('es_manual')}")
+        # ✅ OBTENER LITROS A MEZCLAR DESDE EL PEDIDO DE MP
+        litros_a_mezclar = orden_dao.obtener_litros_a_mezclar(pedido_mp_id)
         
-        # Procesar etapas RESPETANDO capacidades reales
+        if not litros_a_mezclar:
+            litros_a_mezclar = cantidad_planificada * 0.5  # Fallback
+            print(f"⚠️ Usando estimación: {litros_a_mezclar} litros")
+        else:
+            print(f"✅ Litros a mezclar desde pedido MP: {litros_a_mezclar}")
+        
         etapas_procesadas = []
         
         for etapa in etapas:
@@ -277,7 +281,7 @@ def calcular_lotes_etapas():
                 etapa_info = etapas_dao.getEtapaById(etapa_base_id)
                 
                 if not etapa_info:
-                    print(f"   ❌ ERROR: No se encontró información para etapa_base_id: {etapa_base_id}")
+                    print(f"   ❌ ERROR: No se encontró etapa_base_id: {etapa_base_id}")
                     continue
                 
                 num_operarios = len(operarios_asignados.get(str(etapa_base_id), [1]))
@@ -286,59 +290,71 @@ def calcular_lotes_etapas():
                 es_manual = etapa.get('es_manual', False)
                 
                 if es_manual:
-                    # ✅ PROCESO MANUAL - USAR VALORES CONFIGURADOS
-                    tiempo_base = float(etapa.get('tiempo_manual', 60))
-                    capacidad_real = float(etapa.get('capacidad_manual', 1000))
+                    # ✅ PROCESO MANUAL
+                    tiempo_por_lote = float(etapa.get('tiempo_manual', 60))
+                    capacidad_lote = float(etapa.get('capacidad_manual', 1000))
+                    tiempo_setup = 5  # Default para procesos manuales
+                    unidad_capacidad = 'Unidades'
                     
+                    # ✅ CALCULAR TIEMPO PROPORCIONAL
+                    porcentaje_uso = min(cantidad_planificada / capacidad_lote, 1.0)
+                    tiempo_proporcional = tiempo_por_lote * porcentaje_uso
+                    tiempo_real = max(tiempo_setup, tiempo_proporcional)
+                    
+                    # Optimización por operarios
                     if num_operarios > 1:
                         factor_optimizacion = num_operarios ** 0.8
-                        tiempo_optimizado = tiempo_base / factor_optimizacion
-                        print(f"   👷 Etapa MANUAL {etapa_info['nombre']}: {num_operarios} operarios")
-                        print(f"      Capacidad configurada: {capacidad_real} unidades/lote")
-                        print(f"      Tiempo: {tiempo_base}min → {tiempo_optimizado:.1f}min (optimizado)")
+                        tiempo_real = tiempo_real / factor_optimizacion
                     else:
-                        tiempo_optimizado = tiempo_base
                         factor_optimizacion = 1.0
-                        print(f"   👷 Etapa MANUAL {etapa_info['nombre']}: 1 operario")
-                        print(f"      Capacidad configurada: {capacidad_real} unidades/lote")
-                        print(f"      Tiempo: {tiempo_base} min/lote")
+                    
+                    print(f"   👷 MANUAL {etapa_info['nombre']}: {porcentaje_uso*100:.1f}% uso → {tiempo_real:.1f} min")
                     
                     maquina_nombre = "PROCESO MANUAL"
                     maquina_id = None
                     
                 else:
-                    # ✅ PROCESO AUTOMÁTICO - USAR CAPACIDAD REAL DE BD
+                    # ✅ PROCESO AUTOMÁTICO
                     maquina_info = maquinas_dao.getMaquinaById(int(etapa['maquina_id']))
                     
-                    # ✅ VALIDACIÓN CRÍTICA
                     if not maquina_info:
-                        print(f"   ❌ ERROR: No se encontró máquina con ID: {etapa['maquina_id']}")
+                        print(f"   ❌ ERROR: No se encontró máquina ID: {etapa['maquina_id']}")
                         raise Exception(f"No se encontró máquina con ID: {etapa['maquina_id']}")
                     
-                    tiempo_base = float(maquina_info.get('tiempo_por_lote_min', 60))
-                    capacidad_real = float(maquina_info.get('capacidad_lote', 1000))
-                    unidad_capacidad = maquina_info.get('unidad_capacidad', 'Litros')
+                    tiempo_por_lote = float(maquina_info.get('tiempo_por_lote_min', 60))
+                    capacidad_lote = float(maquina_info.get('capacidad_lote', 1000))
+                    tiempo_setup = float(maquina_info.get('tiempo_setup_min', 5))  # ✅ NUEVO CAMPO
+                    unidad_capacidad = maquina_info.get('unidad_capacidad', 'Unidades')
                     
-                    # ✅ NO OPTIMIZACIÓN EN MÁQUINAS
-                    tiempo_optimizado = tiempo_base
+                    # ✅ DETERMINAR CANTIDAD SEGÚN UNIDAD
+                    if unidad_capacidad.lower() in ('litros', 'litro', 'lt', 'l'):
+                        cantidad_para_calculo = litros_a_mezclar
+                        print(f"   🧪 {etapa_info['nombre']} - Usando LITROS: {cantidad_para_calculo:.2f}")
+                    else:
+                        cantidad_para_calculo = cantidad_planificada
+                        print(f"   📦 {etapa_info['nombre']} - Usando UNIDADES: {cantidad_para_calculo}")
+                    
+                    # ✅ CALCULAR TIEMPO PROPORCIONAL
+                    porcentaje_uso = min(cantidad_para_calculo / capacidad_lote, 1.0)
+                    tiempo_proporcional = tiempo_por_lote * porcentaje_uso
+                    tiempo_real = max(tiempo_setup, tiempo_proporcional)
                     factor_optimizacion = 1.0
                     
-                    print(f"   🤖 Etapa AUTOMÁTICA {etapa_info['nombre']}")
-                    print(f"      Máquina: {maquina_info['nombre']} ({maquina_info.get('codigo', 'N/A')})")
-                    print(f"      Capacidad REAL: {capacidad_real} {unidad_capacidad}/lote")
-                    print(f"      Tiempo: {tiempo_base} min/lote")
+                    print(f"      Capacidad: {capacidad_lote} {unidad_capacidad}")
+                    print(f"      Uso: {porcentaje_uso*100:.2f}%")
+                    print(f"      Setup: {tiempo_setup} min | Proporcional: {tiempo_proporcional:.2f} min")
+                    print(f"      Tiempo REAL: {tiempo_real:.2f} min")
                     
                     maquina_nombre = maquina_info['nombre']
                     maquina_id = etapa.get('maquina_id')
                 
-                # ✅ CALCULAR LOTES USANDO CAPACIDAD REAL
-                if capacidad_real <= 0:
-                    print(f"   ❌ ERROR: Capacidad inválida ({capacidad_real}) para etapa {etapa_info['nombre']}")
-                    continue
+                # ✅ CALCULAR NÚMERO DE LOTES
+                if unidad_capacidad.lower() in ('litros', 'litro', 'lt', 'l'):
+                    numero_lotes = math.ceil(litros_a_mezclar / capacidad_lote)
+                else:
+                    numero_lotes = math.ceil(cantidad_planificada / capacidad_lote)
                 
-                numero_lotes_real = math.ceil(cantidad_planificada / capacidad_real)
-                
-                print(f"      📊 Cálculo: {cantidad_planificada} ÷ {capacidad_real} = {numero_lotes_real} lotes")
+                numero_lotes = max(1, numero_lotes)
                 
                 etapa_procesada = {
                     'id': etapa_info['id'],
@@ -347,13 +363,13 @@ def calcular_lotes_etapas():
                     'etapa_nombre': etapa_info['nombre'],
                     'maquina_id': maquina_id,
                     'maquina_nombre': maquina_nombre,
-                    'capacidad_lote': int(capacidad_real),  # ✅ CAPACIDAD REAL
-                    'tiempo_por_lote_min': round(tiempo_optimizado, 1),
+                    'capacidad_lote': int(capacidad_lote),
+                    'tiempo_por_lote_min': round(tiempo_real, 2),  # ✅ TIEMPO REAL
                     'es_manual': es_manual,
                     'operarios_asignados': num_operarios,
                     'factor_optimizacion': round(factor_optimizacion, 2),
-                    'numero_lotes_real': numero_lotes_real,  # ✅ LOTES REALES
-                    'unidad_capacidad': unidad_capacidad if not es_manual else 'Unidades'
+                    'numero_lotes_real': numero_lotes,
+                    'unidad_capacidad': unidad_capacidad
                 }
                 
                 etapas_procesadas.append(etapa_procesada)
@@ -371,10 +387,10 @@ def calcular_lotes_etapas():
                 'message': 'No se pudieron procesar las etapas. Verifique la configuración de máquinas.'
             }), 400
         
-        # ✅ CALCULAR TIEMPOS Y LOTES REALES
+        # ✅ CALCULAR TIEMPOS TOTALES
         resumen_final = []
         total_tiempo_horas = 0
-        lotes_de_produccion = 0  # El máximo número de lotes necesarios
+        lotes_de_produccion = 0
         
         for etapa_procesada in etapas_procesadas:
             numero_lotes = etapa_procesada['numero_lotes_real']
@@ -382,16 +398,17 @@ def calcular_lotes_etapas():
             tiempo_total_horas_etapa = tiempo_total_minutos / 60
             total_tiempo_horas += tiempo_total_horas_etapa
             
-            # ✅ EL NÚMERO DE LOTES DE PRODUCCIÓN ES EL MÁXIMO
             lotes_de_produccion = max(lotes_de_produccion, numero_lotes)
             
             resumen_enriquecido = {
                 'etapa_id': etapa_procesada['etapa_id'],
                 'etapa_nombre': etapa_procesada['etapa_nombre'],
+                'maquina_id': etapa_procesada['maquina_id'],        # ✅ AGREGAR ESTA LÍNEA
                 'maquina_nombre': etapa_procesada['maquina_nombre'],
                 'capacidad_lote': etapa_procesada['capacidad_lote'],
                 'numero_lotes': numero_lotes,
                 'tiempo_total_horas': round(tiempo_total_horas_etapa, 2),
+                'tiempo_estimado_min': round(tiempo_total_minutos, 2),  
                 'es_manual': etapa_procesada['es_manual'],
                 'operarios_asignados': etapa_procesada['operarios_asignados'],
                 'factor_optimizacion': etapa_procesada['factor_optimizacion'],
@@ -400,12 +417,10 @@ def calcular_lotes_etapas():
             
             resumen_final.append(resumen_enriquecido)
             
-            unidad_mostrar = etapa_procesada.get('unidad_capacidad', 'Litros')
-            print(f"   ✅ {etapa_procesada['etapa_nombre']}: {numero_lotes} lotes de {etapa_procesada['capacidad_lote']:,.0f} {unidad_mostrar}")
+            print(f"   ✅ {etapa_procesada['etapa_nombre']}: {tiempo_total_minutos:.1f} min ({tiempo_total_horas_etapa:.2f} hrs)")
         
         # ✅ CALCULAR FECHA FIN
         try:
-            # Intentar diferentes formatos de fecha
             if 'T' in fecha_inicio:
                 fecha_obj = datetime.fromisoformat(fecha_inicio.replace('Z', '').split('.')[0])
             else:
@@ -417,21 +432,18 @@ def calcular_lotes_etapas():
             print(f"⚠️ Error calculando fecha fin: {fecha_error}")
             fecha_fin_estimada = fecha_inicio
         
-        print(f"\n📊 RESUMEN FINAL CORRECTO:")
-        print(f"   📦 Lotes de producción necesarios: {lotes_de_produccion}")
-        if lotes_de_produccion > 0:
-            print(f"   🏭 Cantidad promedio por lote: {cantidad_planificada / lotes_de_produccion:,.0f} unidades")
-        print(f"   ⏱️ Tiempo total estimado: {total_tiempo_horas:.2f} horas")
-        print(f"   📅 Fecha fin estimada: {fecha_fin_estimada}")
-        print(f"   🏭 Etapas procesadas: {len(resumen_final)}")
+        print(f"\n📊 RESUMEN FINAL:")
+        print(f"   ⏱️ Tiempo total: {total_tiempo_horas:.2f} horas ({total_tiempo_horas*60:.0f} min)")
+        print(f"   📦 Lotes: {lotes_de_produccion}")
+        print(f"   📅 Fin estimado: {fecha_fin_estimada}")
         
         return jsonify({
             'success': True,
             'resumen_etapas': resumen_final,
             'totales': {
                 'total_horas': round(total_tiempo_horas, 2),
-                'total_lotes': lotes_de_produccion,      
-                'lotes_produccion': lotes_de_produccion, 
+                'total_lotes': lotes_de_produccion,
+                'lotes_produccion': lotes_de_produccion,
                 'total_etapas': len(resumen_final),
                 'fecha_fin_estimada': fecha_fin_estimada,
                 'cantidad_planificada': cantidad_planificada
@@ -440,7 +452,8 @@ def calcular_lotes_etapas():
             'metadata': {
                 'fecha_calculo': datetime.now().isoformat(),
                 'capacidades_respetadas': True,
-                'etapas_con_capacidad_real': len([e for e in resumen_final if not e['es_manual']])
+                'calculo_proporcional': True,
+                'litros_a_mezclar': litros_a_mezclar
             }
         })
         
