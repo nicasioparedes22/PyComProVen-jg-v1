@@ -1811,11 +1811,11 @@ class OrdenProduccionDao:
                 con.close()
                     
 
-
     def obtener_orden_completa_para_pdf(self, orden_id):
         """
         Obtiene todos los datos necesarios para generar el PDF de la orden de producción
-        ✅ TOTALMENTE CORREGIDO: Maneja Decimal, time, datetime para JSON
+        ✅ CORREGIDO: Tiempos calculados desde ciclos físicos reales
+        ✅ NUEVO: Cálculo de costo de mano de obra
         """
         conexion = None
         try:
@@ -1823,7 +1823,14 @@ class OrdenProduccionDao:
             con = conexion.getConexion()
             cur = con.cursor()
             
-            # ==================== 1. CABECERA CORREGIDA ====================
+            # ==================== CONSTANTES SALARIO MÍNIMO PARAGUAY ====================
+            # Vigente desde 01/07/2025 - Decreto N° 4.122
+            SALARIO_MINIMO_MENSUAL = 2899048  # Gs.
+            HORAS_LABORALES_MES = 240  # 30 días * 8 horas
+            COSTO_HORA_MINIMO = SALARIO_MINIMO_MENSUAL / HORAS_LABORALES_MES  # ≈ 12.079 Gs/hora
+            COSTO_MINUTO_MINIMO = COSTO_HORA_MINIMO / 60  # ≈ 201.32 Gs/min
+            
+            # ==================== 1. CABECERA ====================
             cur.execute("""
                 SELECT
                     opc.id, opc.nro_orden, opc.cantidad_planificada, 0 as cantidad_producida,
@@ -1848,7 +1855,6 @@ class OrdenProduccionDao:
             if not cabecera_raw:
                 return {'success': False, 'message': 'Orden no encontrada'}
             
-            # ✅ CONVERSIONES COMPLETAS CON format_time_field
             cabecera = {
                 'id': cabecera_raw[0], 
                 'nro_orden': cabecera_raw[1],
@@ -1856,20 +1862,11 @@ class OrdenProduccionDao:
                 'cantidad_producida': float(cabecera_raw[3]) if cabecera_raw[3] else 0,
                 'unidad_medida': cabecera_raw[4] or 'Unidades', 
                 'fecha_inicio': cabecera_raw[5].isoformat() if cabecera_raw[5] else None,
-                
-                # ✅ USAR format_time_field para hora_inicio
                 'hora_inicio': format_time_field(cabecera_raw[6]),
-                
-                # ✅ FECHA FIN: Convertir TIMESTAMP a formato legible
                 'fecha_fin': cabecera_raw[7].strftime('%d/%m/%Y %H:%M') if cabecera_raw[7] else None,
-                
-                # ✅ USAR format_time_field para hora_fin
                 'hora_fin': format_time_field(cabecera_raw[8]),
-                
-                # ✅ FECHAS SOLO: Convertir DATE a formato ISO
                 'fecha_inicio_solo': cabecera_raw[9].strftime('%Y-%m-%d') if cabecera_raw[9] else None,
                 'fecha_fin_solo': cabecera_raw[10].strftime('%Y-%m-%d') if cabecera_raw[10] else None,
-                
                 'observaciones': cabecera_raw[11], 
                 'fecha_creacion': to_human_datetime(cabecera_raw[12]) if cabecera_raw[12] else None,
                 'usuario_alta': cabecera_raw[13], 
@@ -1892,8 +1889,7 @@ class OrdenProduccionDao:
                     e.descripcion as estado_nombre,
                     COALESCE(m.nombre, 'PROCESO MANUAL') as maquina_nombre,
                     ope.total_producido,
-                    COALESCE(ope.tiempo_estimado_min, m.tiempo_por_lote_min, 60) as tiempo_estimado_min,  -- ✅ PRIORIZA ETAPA
-                    -- ✅ NUEVOS CAMPOS DE DESPERDICIOS
+                    COALESCE(ope.tiempo_estimado_min, m.tiempo_por_lote_min, 60) as tiempo_estimado_min,
                     COALESCE(ope.total_merma, 0) as total_merma,
                     COALESCE(ope.total_rechazado, 0) as total_rechazado,
                     COALESCE(ope.total_perdida, 0) as total_perdida
@@ -1954,35 +1950,98 @@ class OrdenProduccionDao:
                     'etapa_nombre': row[10]
                 })
             
-            # ==================== 4. OPERARIOS ====================
+            # ==================== 4. OPERARIOS CON TIEMPO REAL Y COSTO MO ✅ ====================
             cur.execute("""
                 SELECT
-                CONCAT(p.nombres, ' ', p.apellidos) as funcionario_nombre,
-                c.nombre as cargo,
-                eb.nombre as etapa_nombre,
-                peo.rol_en_etapa,
-                peo.fecha_asignacion,
-                COALESCE(peo.horas_trabajadas, 0) as horas_trabajadas
-            FROM prod_etapa_operarios peo
-            INNER JOIN prod_orden_produccion_etapas ope ON peo.etapa_id = ope.id
-            INNER JOIN prod_etapas_base eb ON eb.id = ope.etapa_base_id
-            LEFT JOIN funcionarios f ON f.id = peo.funcionario_id
-            LEFT JOIN personas p ON p.id_persona = f.persona_id
-            LEFT JOIN cargos c ON c.id_cargo = f.cargo_id
-            WHERE ope.orden_produccion_id = %s 
-            AND peo.activo = TRUE
-            ORDER BY eb.orden, p.apellidos, p.nombres
-            """, (orden_id,))
+                    CONCAT(p.nombres, ' ', p.apellidos) as funcionario_nombre,
+                    c.nombre as cargo,
+                    eb.nombre as etapa_nombre,
+                    peo.rol_en_etapa,
+                    peo.fecha_asignacion,
+                    -- ✅ TIEMPO REAL: Calculado desde ciclos físicos completados
+                    COALESCE(ciclos_tiempo.total_minutos, 0) as minutos_trabajadas,
+                    COALESCE(ciclos_tiempo.total_minutos / 60, 0) as horas_trabajadas,
+                    COALESCE(ciclos_tiempo.total_ciclos, 0) as total_ciclos,
+                    -- ✅ SALARIO: Obtener de funcionario o usar mínimo
+                    COALESCE(f.salario, %s) as salario_base
+                FROM prod_etapa_operarios peo
+                INNER JOIN prod_orden_produccion_etapas ope ON peo.etapa_id = ope.id
+                INNER JOIN prod_etapas_base eb ON eb.id = ope.etapa_base_id
+                LEFT JOIN funcionarios f ON f.id = peo.funcionario_id
+                LEFT JOIN personas p ON p.id_persona = f.persona_id
+                LEFT JOIN cargos c ON c.id_cargo = f.cargo_id
+                -- ✅ SUBCONSULTA: Obtener tiempo real de ciclos físicos por etapa
+                LEFT JOIN LATERAL (
+                    SELECT 
+                        COUNT(cf.id) as total_ciclos,
+                        SUM(EXTRACT(EPOCH FROM (cf.fecha_fin - cf.fecha_inicio)) / 60) as total_minutos
+                    FROM prod_lotes_ciclos_fisicos cf
+                    WHERE cf.etapa_id = ope.id
+                    AND cf.estado = 'completado'
+                    AND cf.fecha_fin IS NOT NULL
+                ) ciclos_tiempo ON TRUE
+                WHERE ope.orden_produccion_id = %s 
+                AND peo.activo = TRUE
+                ORDER BY eb.orden, p.apellidos, p.nombres
+            """, (SALARIO_MINIMO_MENSUAL, orden_id,))
             
             operarios = []
+            total_costo_mo = 0
+            
             for row in cur.fetchall():
+                minutos_trabajadas = round(float(row[5]), 2) if row[5] else 0
+                salario_base = float(row[8]) if row[8] else SALARIO_MINIMO_MENSUAL
+                
+                # ✅ Calcular costo por hora proporcional al salario
+                costo_hora = salario_base / HORAS_LABORALES_MES
+                costo_minuto = costo_hora / 60
+                
+                # ✅ Costo MO = minutos trabajados * costo por minuto
+                costo_mo = minutos_trabajadas * costo_minuto
+                total_costo_mo += costo_mo
+                
                 operarios.append({
                     'funcionario_nombre': row[0] or 'N/A', 
                     'cargo': row[1], 
                     'etapa_nombre': row[2],
                     'rol_en_etapa': row[3], 
-                    'fecha_asignacion':  to_human_datetime(row[4]),
-                    'horas_trabajadas': float(row[5]) if row[5] else 0
+                    'fecha_asignacion': to_human_datetime(row[4]),
+                    'minutos_trabajadas': minutos_trabajadas,
+                    'horas_trabajadas': round(float(row[6]), 2) if row[6] else 0,
+                    'total_ciclos': int(row[7]) if row[7] else 0,
+                    'salario_base': redondear_guaranies(salario_base),
+                    'costo_hora': redondear_guaranies(costo_hora),
+                    'costo_mo': redondear_guaranies(costo_mo)
+                })
+            
+            # ==================== 4.1 RESUMEN TIEMPO POR ETAPA (DESDE CICLOS FÍSICOS) ✅ ====================
+            cur.execute("""
+                SELECT
+                    eb.nombre as etapa_nombre,
+                    COUNT(DISTINCT peo.funcionario_id) as total_operarios,
+                    COUNT(DISTINCT cf.id) as total_ciclos,
+                    COALESCE(SUM(EXTRACT(EPOCH FROM (cf.fecha_fin - cf.fecha_inicio)) / 60), 0) as total_minutos,
+                    COALESCE(SUM(EXTRACT(EPOCH FROM (cf.fecha_fin - cf.fecha_inicio)) / 3600), 0) as total_horas
+                FROM prod_orden_produccion_etapas ope
+                INNER JOIN prod_etapas_base eb ON eb.id = ope.etapa_base_id
+                LEFT JOIN prod_lotes_ciclos_fisicos cf ON cf.etapa_id = ope.id 
+                    AND cf.estado = 'completado'
+                    AND cf.fecha_fin IS NOT NULL
+                LEFT JOIN prod_etapa_operarios peo ON peo.etapa_id = ope.id AND peo.activo = TRUE
+                WHERE ope.orden_produccion_id = %s 
+                AND ope.activo = TRUE
+                GROUP BY eb.id, eb.nombre, eb.orden
+                ORDER BY eb.orden
+            """, (orden_id,))
+            
+            resumen_horas_etapa = []
+            for row in cur.fetchall():
+                resumen_horas_etapa.append({
+                    'etapa_nombre': row[0],
+                    'total_operarios': row[1] or 0,
+                    'total_ciclos': row[2] or 0,
+                    'total_minutos': round(float(row[3]), 2) if row[3] else 0,
+                    'total_horas': round(float(row[4]), 2) if row[4] else 0
                 })
             
             # ==================== 5. CONSUMOS MP ====================
@@ -2010,7 +2069,7 @@ class OrdenProduccionDao:
                     'cantidad_planificada': float(row[3]) if row[3] else 0,
                     'cantidad_consumida': float(row[4]) if row[4] else 0,
                     'lote_consumido': row[5], 
-                    'precio_compra': redondear_guaranies(row[6]) or  0
+                    'precio_compra': redondear_guaranies(row[6]) or 0
                 })
             
             # ==================== 6. ESTADÍSTICAS ====================
@@ -2029,7 +2088,13 @@ class OrdenProduccionDao:
             etapas_completadas = len([e for e in etapas if e['estado_id'] in (17,)])
             porcentaje_completado = round((etapas_completadas / total_etapas * 100), 1) if total_etapas > 0 else 0
             total_operarios = len(set([op['funcionario_nombre'] for op in operarios if op['funcionario_nombre'] != 'N/A']))
-            total_horas = sum([op['horas_trabajadas'] for op in operarios])
+            
+            # ✅ Total horas desde resumen (tiempo real de ciclos)
+            total_horas = sum([r['total_horas'] for r in resumen_horas_etapa])
+            total_minutos = sum([r['total_minutos'] for r in resumen_horas_etapa])
+            
+            # ✅ Costo total de materia prima
+            total_costo_mp = sum([mp['precio_compra'] * mp['cantidad_consumida'] for mp in consumos_mp])
             
             estadisticas = {
                 'total_etapas': total_etapas, 
@@ -2037,7 +2102,13 @@ class OrdenProduccionDao:
                 'porcentaje_completado': round(porcentaje_completado, 1),
                 'total_operarios': total_operarios, 
                 'total_horas_trabajadas': round(total_horas, 2),
-                'eficiencia': round(porcentaje_completado, 1)
+                'total_minutos_trabajados': round(total_minutos, 2),
+                'eficiencia': round(porcentaje_completado, 1),
+                # ✅ NUEVO: Costos
+                'total_costo_mo': redondear_guaranies(total_costo_mo),
+                'total_costo_mp': redondear_guaranies(total_costo_mp),
+                'costo_total_produccion': redondear_guaranies(total_costo_mo + total_costo_mp),
+                'salario_minimo_vigente': SALARIO_MINIMO_MENSUAL
             }
             
             # ==================== RESULTADO FINAL ====================
@@ -2046,7 +2117,8 @@ class OrdenProduccionDao:
                 'cabecera': cabecera, 
                 'etapas': etapas, 
                 'ciclos_fisicos': ciclos_fisicos,
-                'operarios': operarios, 
+                'operarios': operarios,
+                'resumen_horas_etapa': resumen_horas_etapa,
                 'consumos_mp': consumos_mp, 
                 'estadisticas': estadisticas
             }
@@ -2055,8 +2127,13 @@ class OrdenProduccionDao:
             print(f"   📋 Etapas: {len(etapas)}")
             print(f"   🔄 Ciclos: {len(ciclos_fisicos)}")  
             print(f"   👥 Operarios: {len(operarios)}")
+            print(f"   ⏱️ Resumen horas: {len(resumen_horas_etapa)}")
             print(f"   🧪 Consumos MP: {len(consumos_mp)}")
             print(f"   📊 Cantidad producida total: {cantidad_total_producida}")
+            print(f"   ⏱️ Tiempo total real: {total_minutos:.2f} min ({total_horas:.2f} hs)")
+            print(f"   💰 Costo MO: Gs. {total_costo_mo:,.0f}")
+            print(f"   💰 Costo MP: Gs. {total_costo_mp:,.0f}")
+            print(f"   💰 Costo Total: Gs. {total_costo_mo + total_costo_mp:,.0f}")
             
             return resultado
             
@@ -2068,7 +2145,6 @@ class OrdenProduccionDao:
         finally:
             if conexion:
                 con.close()
-
 
 
     def obtener_estadisticas_ordenes(self):
@@ -2173,12 +2249,11 @@ class OrdenProduccionDao:
                         FROM prod_orden_produccion_etapas ope 
                         WHERE ope.orden_produccion_id = opc.id AND ope.activo = TRUE
                     ), 0) as total_etapas,
-                            COALESCE((
+                  COALESCE((
                     SELECT COUNT(*) 
-                    FROM prod_lotes_ciclos_fisicos cf
-                    INNER JOIN prod_orden_produccion_etapas ope ON cf.etapa_id = ope.id
+                    FROM prod_orden_produccion_etapas ope 
                     WHERE ope.orden_produccion_id = opc.id 
-                    AND cf.estado IN ('en_proceso', 'completado', 'reactivo')  -- Estados del ciclo
+                    AND ope.estado_id = 17  -- Estado Completado
                     AND ope.activo = TRUE
                 ), 0) as etapas_completadas,
                   COALESCE((
@@ -2189,7 +2264,6 @@ class OrdenProduccionDao:
                         ORDER BY eb.orden DESC 
                         LIMIT 1
                     ), 0) as cantidad_producida
-                    
                 FROM orden_produccion_cabecera opc
                 LEFT JOIN programa_produccion pp ON pp.id_programa = opc.programa_produccion_id
                 LEFT JOIN items i ON i.codigo_item = opc.producto_id
