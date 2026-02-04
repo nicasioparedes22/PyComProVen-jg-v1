@@ -560,7 +560,6 @@
 
 
     if ( ! $.fn.dataTable.isDataTable('#tablaSolicitudes') ) {
-      
       tablaSolicitudes = $('#tablaSolicitudes').DataTable({
             ajax: {
               url: data_from_server.url_listar_pedido_interno,  // tu endpoint que devuelve JSON
@@ -949,6 +948,7 @@
       }
       return true;
     };
+    
 
         // ------------------ SUBMIT FORMULARIO ------------------
       let botonPresionado = null;
