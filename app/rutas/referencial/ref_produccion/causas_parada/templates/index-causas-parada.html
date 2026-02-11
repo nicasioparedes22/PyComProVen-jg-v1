@@ -1,0 +1,364 @@
+{% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                
+                <div class="card card-primary card-outline">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-exclamation-triangle"></i> Gestión de Causas de Parada
+                        </h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Nueva Causa de Parada
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="tabla-causas-parada" class="table table-bordered table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Código</th>
+                                        <th>Descripción</th>
+                                        <th>Tipo</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL AGREGAR -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Causa de Parada</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" id="codigo" name="codigo" placeholder="CP001" maxlength="20" required>
+                                <small class="text-muted">Se convertirá automáticamente a mayúsculas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Descripción <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="descripcion" name="descripcion" placeholder="Ej: Falta de materia prima" maxlength="200" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Tipo de Parada <span class="text-danger">*</span></label>
+                                <select class="form-control" id="tipo" name="tipo" required>
+                                    <option value="">Seleccione...</option>
+                                    <option value="Planificada">Planificada</option>
+                                    <option value="No planificada">No planificada</option>
+                                    
+                                </select>
+                                <small class="text-muted">Selecciona el tipo de causa de parada</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Causa de Parada</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-editar">
+                <input type="hidden" id="edit_id" name="id">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" id="edit_codigo" name="codigo" maxlength="20" required>
+                                <small class="text-muted">Se convertirá automáticamente a mayúsculas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Descripción <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_descripcion" name="descripcion" maxlength="200" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Tipo de Parada <span class="text-danger">*</span></label>
+                                <select class="form-control" id="edit_tipo" name="tipo" required>
+                                    <option value="">Seleccione...</option>
+                                    <option value="Planificada">Planificada</option>
+                                    <option value="No planificada">No planificada</option>
+                               
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ESTADO -->
+<div class="modal fade" id="modal-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Cambiar Estado</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-estado"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-warning" id="btn-confirmar-estado">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+    // ================================================================
+    // CONFIGURACIÓN DE URLs
+    // ================================================================
+    const data_from_server = {
+        url_list: "{{ url_for('causas_parada_mod.list_causas_parada') }}",
+        url_get: "{{ url_for('causas_parada_mod.get_causa_parada', id=0) }}".replace('/0', ''),
+        url_save: "{{ url_for('causas_parada_mod.save_causa_parada') }}",
+        url_estado: "{{ url_for('causas_parada_mod.cambiar_estado_causa_parada', id=0) }}".replace('/0', '')
+    };
+    
+    let idEstadoCambio = null;
+    
+    // ================================================================
+    // CONVERTIR A MAYÚSCULAS AUTOMÁTICAMENTE
+    // ================================================================
+    $('#codigo, #edit_codigo').on('input', function() {
+        $(this).val($(this).val().toUpperCase());
+    });
+    
+    // ================================================================
+    // DATATABLE
+    // ================================================================
+    const tabla = $('#tabla-causas-parada').DataTable({
+        ajax: {
+            url: data_from_server.url_list,
+            dataSrc: 'data'
+        },
+        columns: [
+            { data: 'id' },
+            { data: 'codigo' },
+            { data: 'descripcion' },
+            { 
+                data: 'tipo',
+                render: function(data) {
+                    const badges = {
+                        'Planificada': 'primary',
+                        'No Planificada': 'danger',
+                        'Mantenimiento': 'info',
+                        'Falla Mecánica': 'warning',
+                        'Falla Eléctrica': 'warning',
+                        'Falta de Material': 'danger',
+                        'Cambio de Formato': 'secondary',
+                        'Limpieza': 'success',
+                        'Otra': 'secondary'
+                    };
+                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data}</span>`;
+                }
+            },
+            { 
+                data: 'activo',
+                render: data => data 
+                    ? '<span class="badge badge-success">Activo</span>' 
+                    : '<span class="badge badge-secondary">Inactivo</span>'
+            },
+            {
+                data: null,
+                render: function(data, type, row) {
+                    return `
+                        <button class="btn btn-primary btn-sm btn-editar" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-${row.activo ? 'warning' : 'secondary'} btn-sm btn-estado" title="${row.activo ? 'Desactivar' : 'Activar'}">
+                            <i class="fas fa-toggle-${row.activo ? 'on' : 'off'}"></i>
+                        </button>
+                    `;
+                }
+            }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
+        responsive: true,
+        order: [[1, 'asc']]
+    });
+    
+    // ================================================================
+    // EVENTO: ABRIR MODAL EDITAR
+    // ================================================================
+    $('#tabla-causas-parada tbody').on('click', '.btn-editar', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        
+        fetch(`${data_from_server.url_get}/${data.id}`)
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    const d = result.data;
+                    $('#edit_id').val(d.id);
+                    $('#edit_codigo').val(d.codigo);
+                    $('#edit_descripcion').val(d.descripcion);
+                    $('#edit_tipo').val(d.tipo);
+                    
+                    $('#modal-editar').modal('show');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al cargar los datos', 'error');
+            });
+    });
+    
+    // ================================================================
+    // EVENTO: CAMBIAR ESTADO
+    // ================================================================
+    $('#tabla-causas-parada tbody').on('click', '.btn-estado', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        idEstadoCambio = data.id;
+        const accion = data.activo ? 'desactivar' : 'activar';
+        $('#mensaje-estado').html(`¿Está seguro de <strong>${accion}</strong> la causa de parada <strong>${data.descripcion}</strong>?`);
+        $('#modal-estado').modal('show');
+    });
+    
+    // ================================================================
+    // SUBMIT: AGREGAR CAUSA
+    // ================================================================
+    $('#form-agregar').on('submit', function(e) {
+        e.preventDefault();
+        
+        fetch(data_from_server.url_save, { 
+            method: 'POST', 
+            body: new FormData(this) 
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                $('#modal-agregar').modal('hide');
+                this.reset();
+                tabla.ajax.reload();
+                Swal.fire('Éxito', result.message, 'success');
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'Error al guardar la causa de parada', 'error');
+        });
+    });
+    
+    // ================================================================
+    // SUBMIT: EDITAR CAUSA
+    // ================================================================
+    $('#form-editar').on('submit', function(e) {
+        e.preventDefault();
+        
+        fetch(data_from_server.url_save, { 
+            method: 'POST', 
+            body: new FormData(this) 
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                $('#modal-editar').modal('hide');
+                tabla.ajax.reload();
+                Swal.fire('Éxito', result.message, 'success');
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'Error al actualizar la causa de parada', 'error');
+        });
+    });
+    
+    // ================================================================
+    // CONFIRMAR CAMBIO DE ESTADO
+    // ================================================================
+    $('#btn-confirmar-estado').on('click', function() {
+        fetch(`${data_from_server.url_estado}/${idEstadoCambio}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    $('#modal-estado').modal('hide');
+                    tabla.ajax.reload();
+                    Swal.fire('Éxito', result.message, 'success');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al cambiar el estado', 'error');
+            });
+    });
+    
+    console.log('✅ Sistema ABM Causas de Parada cargado correctamente');
+});
+</script>
+{% endblock %}

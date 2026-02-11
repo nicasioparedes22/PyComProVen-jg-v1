@@ -15,7 +15,7 @@
               
              <div class="row">
                 <div class="form-group col-md-6 mb-2">
-                  <label for="id_rol">Rol</label>
+                  <label for="id_rol">Role</label>
                   <select class="form-control form-control-sm select2 d-inline-block" id="id_rol" name="id_rol" required>
                     {% for r in roles %}
                     <option value="{{ r.id_rol }}" {% if r.id_rol == id_rol %}selected{% endif %}>{{ r.nombre }}</option>
@@ -79,8 +79,7 @@
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
 <script>
  
-
-const tabla = $('#tablaPermisos');
+  const tabla = $('#tablaPermisos');
 const permisosMarcados = {};
 
 // Precarga permisos actuales (por si ya hay asignados en el backend)
@@ -94,8 +93,29 @@ const permisosMarcados = {};
 {% endfor %}
 
 $(function () {
-  $('#id_rol').select2({ theme: 'bootstrap4', width: '100%' });
+  // ✅ Capturar el rol actual desde el backend
+  const rolActual = parseInt("{{ id_rol|default(0) }}");
+  
+  // ✅ Inicializar Select2
+  $('#id_rol').select2({ 
+    theme: 'bootstrap4', 
+    width: '100%' 
+  });
+  
+  // ✅ Forzar el valor correcto después de inicializar
+  if (rolActual > 0) {
+    $('#id_rol').val(rolActual).trigger('change.select2');
+  }
 
+  // ✅ Detectar cambio y recargar con nuevo rol
+  $('#id_rol').on('select2:select', function(e) {
+    const nuevoRol = parseInt(e.params.data.id);
+    if (nuevoRol && nuevoRol !== rolActual) {
+      window.location.href = "{{ url_for('permisos_roles_bp.index_asignar_permisos') }}?id_rol=" + nuevoRol;
+    }
+  });
+
+  // Inicializar DataTable
   tabla.DataTable({
     responsive: true,
     autoWidth: false,
@@ -114,21 +134,6 @@ $(function () {
         previous: "Anterior"
       }
     }
-  });
-
-  // Marcar todos los permisos de todos los ítems (en todas las páginas)
-  $('#marcarTodoGeneral').on('change', function() {
-    const checked = $(this).is(':checked');
-    idsTodosLosItems.forEach(id => {
-      permisosMarcados[id] = {
-        ver: checked,
-        crear: checked,
-        editar: checked,
-        eliminar: checked
-      };
-    });
-    // Marcar los visibles (DOM actual)
-    tabla.find('input[type="checkbox"]').prop('checked', checked);
   });
 
   // Marcar todos los permisos de una fila
@@ -163,7 +168,7 @@ $(function () {
 
   // Sincronizar los checks al cambiar de página (redibujo DataTables)
   tabla.on('draw.dt', function () {
-    idsTodosLosItems.forEach(id => {
+    Object.keys(permisosMarcados).forEach(id => {
       if (permisosMarcados[id]) {
         ['ver', 'crear', 'editar', 'eliminar'].forEach(permiso => {
           $(`input[name="permisos[${id}][${permiso}]"]`).prop('checked', permisosMarcados[id][permiso]);
@@ -187,6 +192,7 @@ $(function () {
     });
   });
 });
+
 </script>
 
 

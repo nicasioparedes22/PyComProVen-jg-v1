@@ -1,0 +1,577 @@
+{% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                
+                <div class="card card-primary card-outline">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-cogs"></i> Gestión de Máquinas de Producción
+                        </h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Nueva Máquina
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="tabla-maquinas" class="table table-bordered table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Código</th>
+                                        <th>Nombre</th>
+                                        <th>Tipo</th>
+                                        <th>Capacidad</th>
+                                        <th>Tiempo/Lote</th>
+                                        <th>Estado Op.</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL AGREGAR -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Máquina</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="codigo" name="codigo" placeholder="M001" maxlength="20" required>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="form-group">
+                                <label>Nombre <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" maxlength="100" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Tipo <span class="text-danger">*</span></label>
+                                <select class="form-control" id="tipo" name="tipo" required>
+                                    <option value="">Seleccione...</option>
+                                    <option value="Envasadora">Envasadora</option>
+                                    <option value="Mezcladora">Mezcladora</option>
+                                    <option value="Etiquetadora">Etiquetadora</option>
+                                    <option value="Tapadora">Tapadora</option>
+                                    <option value="Lavadora">Lavadora</option>
+                                    <option value="Otra">Otra</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Capacidad/Lote <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control formato-miles" id="capacidad_lote" name="capacidad_lote" placeholder="1.000" required>
+                            </div>
+                        </div>
+                       <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Unidad</label>
+                                <select class="form-control" id="unidad_capacidad" name="unidad_capacidad">
+                                    <option value="Litros" selected>Litros</option>
+                                    <option value="Unidades">Unidades</option>
+                                    <option value="Kilogramos">Kilogramos</option>
+                                    <option value="Metros">Metros</option>
+                                    <option value="Cajas">Cajas</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Tiempo/Lote (min) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="tiempo_por_lote_min" name="tiempo_por_lote_min" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Setup (min)</label>
+                                <input type="number" class="form-control" id="tiempo_setup_min" name="tiempo_setup_min" value="5" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Rendimiento/Hora <i class="fas fa-calculator text-muted" title="Se calcula automáticamente"></i></label>
+                                <input type="number" class="form-control bg-light" id="rendimiento_por_hora" name="rendimiento_por_hora" value="0" step="0.01" readonly>
+                                <small class="text-muted">Calculado: (Capacidad ÷ Tiempo) × 60</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Consumo (kW)</label>
+                                <input type="number" class="form-control" id="consumo_energia_kw" name="consumo_energia_kw" value="0" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Costo Op./Hora</label>
+                                <input type="number" class="form-control" id="costo_operativo_hora" name="costo_operativo_hora" value="0" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Ubicación</label>
+                                <input type="text" class="form-control" id="ubicacion" name="ubicacion" maxlength="100">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Estado Operativo</label>
+                                <select class="form-control" id="estado" name="estado">
+                                    <option value="Operativa">Operativa</option>
+                                    <option value="Mantenimiento">Mantenimiento</option>
+                                    <option value="Fuera de Servicio">Fuera de Servicio</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Máquina</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-editar">
+                <input type="hidden" id="edit_id" name="id">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_codigo" name="codigo" required>
+                            </div>
+                        </div>
+                        <div class="col-md-5">
+                            <div class="form-group">
+                                <label>Nombre <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_nombre" name="nombre" required>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Tipo <span class="text-danger">*</span></label>
+                                <select class="form-control" id="edit_tipo" name="tipo" required>
+                                    <option value="">Seleccione...</option>
+                                    <option value="Envasadora">Envasadora</option>
+                                    <option value="Mezcladora">Mezcladora</option>
+                                    <option value="Etiquetadora">Etiquetadora</option>
+                                    <option value="Tapadora">Tapadora</option>
+                                    <option value="Lavadora">Lavadora</option>
+                                    <option value="Otra">Otra</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Capacidad/Lote <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control formato-miles" id="edit_capacidad_lote" name="capacidad_lote" required>
+                            </div>
+                        </div>
+                     <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Unidad</label>
+                                <select class="form-control" id="edit_unidad_capacidad" name="unidad_capacidad">
+                                    <option value="Litros">Litros</option>
+                                    <option value="Unidades">Unidades</option>
+                                    <option value="Kilogramos">Kilogramos</option>
+                                    <option value="Metros">Metros</option>
+                                    <option value="Cajas">Cajas</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Tiempo/Lote (min) <span class="text-danger">*</span></label>
+                                <input type="number" class="form-control" id="edit_tiempo_por_lote_min" name="tiempo_por_lote_min" step="0.01" required>
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <div class="form-group">
+                                <label>Setup (min)</label>
+                                <input type="number" class="form-control" id="edit_tiempo_setup_min" name="tiempo_setup_min" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Rendimiento/Hora <i class="fas fa-calculator text-muted" title="Se calcula automáticamente"></i></label>
+                                <input type="number" class="form-control bg-light" id="edit_rendimiento_por_hora" name="rendimiento_por_hora" step="0.01" readonly>
+                                <small class="text-muted">Calculado: (Capacidad ÷ Tiempo) × 60</small>
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Consumo (kW)</label>
+                                <input type="number" class="form-control" id="edit_consumo_energia_kw" name="consumo_energia_kw" step="0.01">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Costo Op./Hora</label>
+                                <input type="number" class="form-control" id="edit_costo_operativo_hora" name="costo_operativo_hora" step="0.01">
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Ubicación</label>
+                                <input type="text" class="form-control" id="edit_ubicacion" name="ubicacion">
+                            </div>
+                        </div>
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Estado Operativo</label>
+                                <select class="form-control" id="edit_estado" name="estado">
+                                    <option value="Operativa">Operativa</option>
+                                    <option value="Mantenimiento">Mantenimiento</option>
+                                    <option value="Fuera de Servicio">Fuera de Servicio</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ESTADO -->
+<div class="modal fade" id="modal-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Cambiar Estado</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-estado"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-warning" id="btn-confirmar-estado">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+    const data_from_server = {
+        url_list: "{{ url_for('maquinasmod.list_maquinas') }}",
+        url_get: "{{ url_for('maquinasmod.get_maquina', id=0) }}".replace('/0', ''),
+        url_save: "{{ url_for('maquinasmod.save_maquina') }}",
+        url_estado: "{{ url_for('maquinasmod.cambiar_estado_maquina', id=0) }}".replace('/0', '')
+    };
+    
+    let idEstadoCambio = null;
+    
+    // ================================================================
+    // ✅ FUNCIÓN HELPER: FORMATEAR NÚMEROS
+    // ================================================================
+    function formatearNumero(numero) {
+        return numero.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+    
+    function aplicarFormatoMiles(input) {
+        $(input).on('input', function() {
+            let valor = $(this).val().replace(/\./g, '');
+            if (!isNaN(valor) && valor) {
+                $(this).val(formatearNumero(valor));
+            }
+        });
+    }
+    
+    $('.formato-miles').each(function() {
+        aplicarFormatoMiles(this);
+    });
+    
+    // ================================================================
+    // ✅ FUNCIÓN: CALCULAR RENDIMIENTO POR HORA
+    // ================================================================
+    /**
+     * Calcula rendimiento/hora basado en: (capacidad ÷ tiempo) × 60
+     * Ejemplo: (12,500 unidades ÷ 60 min) × 60 = 12,500 unidades/hora
+     */
+    function calcularRendimientoPorHora(capacidad, tiempoPorLote) {
+        if (!capacidad || capacidad <= 0 || !tiempoPorLote || tiempoPorLote <= 0) {
+            return 0;
+        }
+        
+        // Fórmula: (Capacidad por lote / Tiempo por lote en minutos) × 60 minutos
+        const rendimiento = (capacidad / tiempoPorLote) * 60;
+        return Math.round(rendimiento * 100) / 100; // Redondear a 2 decimales
+    }
+    
+    // ================================================================
+    // 🔥 MODAL AGREGAR - CÁLCULO AUTOMÁTICO
+    // ================================================================
+    $('#capacidad_lote, #tiempo_por_lote_min').on('input change', function() {
+        console.log('🔍 Calculando rendimiento (AGREGAR)...');
+        
+        // Obtener valores (limpiar formato de miles)
+        let capacidadStr = $('#capacidad_lote').val().replace(/\./g, '').replace(/,/g, '.');
+        let tiempoStr = $('#tiempo_por_lote_min').val().replace(/,/g, '.');
+        
+        let capacidad = parseFloat(capacidadStr) || 0;
+        let tiempo = parseFloat(tiempoStr) || 0;
+        
+        console.log(`   Capacidad: ${capacidad}, Tiempo: ${tiempo} min`);
+        
+        // Calcular rendimiento
+        let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
+        
+        console.log(`   ✅ Rendimiento calculado: ${rendimiento} unidades/hora`);
+        
+        // Actualizar campo (con formato de 2 decimales)
+        $('#rendimiento_por_hora').val(rendimiento.toFixed(2));
+    });
+    
+    // ================================================================
+    // 🔥 MODAL EDITAR - CÁLCULO AUTOMÁTICO
+    // ================================================================
+    $('#edit_capacidad_lote, #edit_tiempo_por_lote_min').on('input change', function() {
+        console.log('🔍 Calculando rendimiento (EDITAR)...');
+        
+        // Obtener valores (limpiar formato de miles)
+        let capacidadStr = $('#edit_capacidad_lote').val().replace(/\./g, '').replace(/,/g, '.');
+        let tiempoStr = $('#edit_tiempo_por_lote_min').val().replace(/,/g, '.');
+        
+        let capacidad = parseFloat(capacidadStr) || 0;
+        let tiempo = parseFloat(tiempoStr) || 0;
+        
+        console.log(`   Capacidad: ${capacidad}, Tiempo: ${tiempo} min`);
+        
+        // Calcular rendimiento
+        let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
+        
+        console.log(`   ✅ Rendimiento calculado: ${rendimiento} unidades/hora`);
+        
+        // Actualizar campo (con formato de 2 decimales)
+        $('#edit_rendimiento_por_hora').val(rendimiento.toFixed(2));
+    });
+    
+    // ================================================================
+    // ✅ DATATABLE
+    // ================================================================
+    const tabla = $('#tabla-maquinas').DataTable({
+        ajax: {
+            url: data_from_server.url_list,
+            dataSrc: 'data'
+        },
+        columns: [
+            { data: 'id' },
+            { data: 'codigo' },
+            { data: 'nombre' },
+            { data: 'tipo' },
+            { 
+                data: null,
+                render: (data, type, row) => `${formatearNumero(row.capacidad_lote)} ${row.unidad_capacidad}`
+            },
+            { 
+                data: 'tiempo_por_lote_min',
+                render: data => `${data} min`
+            },
+            { 
+                data: 'estado',
+                render: function(data) {
+                    const badges = {
+                        'Operativa': 'success',
+                        'Mantenimiento': 'warning',
+                        'Fuera de Servicio': 'danger'
+                    };
+                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data}</span>`;
+                }
+            },
+            { 
+                data: 'activo',
+                render: data => data ? '<span class="badge badge-success">Activo</span>' : '<span class="badge badge-secondary">Inactivo</span>'
+            },
+            {
+                data: null,
+                render: function(data, type, row) {
+                    return `
+                        <button class="btn btn-primary btn-sm btn-editar"><i class="fas fa-edit"></i></button>
+                        <button class="btn btn-${row.activo ? 'warning' : 'secondary'} btn-sm btn-estado"><i class="fas fa-toggle-${row.activo ? 'on' : 'off'}"></i></button>
+                    `;
+                }
+            }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
+        responsive: true,
+        order: [[1, 'asc']]
+    });
+    
+    // ================================================================
+    // ✅ EVENTO: ABRIR MODAL EDITAR
+    // ================================================================
+    $('#tabla-maquinas tbody').on('click', '.btn-editar', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        fetch(`${data_from_server.url_get}/${data.id}`)
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    const d = result.data;
+                    $('#edit_id').val(d.id);
+                    $('#edit_codigo').val(d.codigo);
+                    $('#edit_nombre').val(d.nombre);
+                    $('#edit_tipo').val(d.tipo);
+                    $('#edit_capacidad_lote').val(formatearNumero(d.capacidad_lote));
+                    $('#edit_unidad_capacidad').val(d.unidad_capacidad || 'Litros');
+                    $('#edit_tiempo_por_lote_min').val(d.tiempo_por_lote_min);
+                    $('#edit_tiempo_setup_min').val(d.tiempo_setup_min || 5);
+                    $('#edit_consumo_energia_kw').val(d.consumo_energia_kw || 0);
+                    $('#edit_costo_operativo_hora').val(d.costo_operativo_hora || 0);
+                    $('#edit_ubicacion').val(d.ubicacion || '');
+                    $('#edit_estado').val(d.estado);
+                    
+                    // 🔥 CALCULAR RENDIMIENTO AL CARGAR DATOS
+                    let capacidad = parseFloat(d.capacidad_lote) || 0;
+                    let tiempo = parseFloat(d.tiempo_por_lote_min) || 0;
+                    let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
+                    $('#edit_rendimiento_por_hora').val(rendimiento.toFixed(2));
+                    
+                    console.log(`✅ Rendimiento cargado al editar: ${rendimiento.toFixed(2)}`);
+                    
+                    aplicarFormatoMiles('#edit_capacidad_lote');
+                    $('#modal-editar').modal('show');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al cargar los datos', 'error');
+            });
+    });
+    
+    // ================================================================
+    // ✅ EVENTO: CAMBIAR ESTADO
+    // ================================================================
+    $('#tabla-maquinas tbody').on('click', '.btn-estado', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        idEstadoCambio = data.id;
+        const accion = data.activo ? 'inactivar' : 'activar';
+        $('#mensaje-estado').html(`¿Está seguro de <strong>${accion}</strong> la máquina <strong>${data.nombre}</strong>?`);
+        $('#modal-estado').modal('show');
+    });
+    
+    // ================================================================
+    // ✅ SUBMIT: AGREGAR MÁQUINA
+    // ================================================================
+    $('#form-agregar').on('submit', function(e) {
+        e.preventDefault();
+        fetch(data_from_server.url_save, { method: 'POST', body: new FormData(this) })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    $('#modal-agregar').modal('hide');
+                    this.reset();
+                    $('#rendimiento_por_hora').val('0'); // Reset rendimiento
+                    tabla.ajax.reload();
+                    Swal.fire('Éxito', result.message, 'success');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            });
+    });
+    
+    // ================================================================
+    // ✅ SUBMIT: EDITAR MÁQUINA
+    // ================================================================
+    $('#form-editar').on('submit', function(e) {
+        e.preventDefault();
+        fetch(data_from_server.url_save, { method: 'POST', body: new FormData(this) })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    $('#modal-editar').modal('hide');
+                    tabla.ajax.reload();
+                    Swal.fire('Éxito', result.message, 'success');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            });
+    });
+    
+    // ================================================================
+    // ✅ CONFIRMAR CAMBIO DE ESTADO
+    // ================================================================
+    $('#btn-confirmar-estado').on('click', function() {
+        fetch(`${data_from_server.url_estado}/${idEstadoCambio}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    $('#modal-estado').modal('hide');
+                    tabla.ajax.reload();
+                    Swal.fire('Éxito', result.message, 'success');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            });
+    });
+    
+    console.log('✅ Sistema de cálculo automático de rendimiento cargado');
+});
+</script>
+{% endblock %}

@@ -1,0 +1,465 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Depósitos</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Depósito
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        <table class="table table-bordered table-striped" id="tbl">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Descripción</th>
+                                    <th>Sucursal</th>
+                                    <th>Límite Físico</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <!-- Se carga dinámicamente con JavaScript -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Agregar Depósito</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="sucursal_id">Sucursal <span class="text-danger">*</span></label>
+                        <select class="form-control select2" id="sucursal_id" name="sucursal_id" required style="width: 100%;">
+                            <option value="">Seleccione una sucursal</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="descripcion" name="descripcion" 
+                               placeholder="Ej: DEP STOCK-SC, DP-SC" required maxlength="60">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 60</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="limite_fisico_insumo">Límite Físico de Insumo</label>
+                        <input type="text" class="form-control" id="limite_fisico_insumo" name="limite_fisico_insumo" 
+                               placeholder="Ej: 1000 unidades, 500 unidades" maxlength="255">
+                        <small class="form-text text-muted">Opcional - Capacidad del depósito</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Editar Depósito</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-editar">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_deposito" name="id_deposito">
+                    <div class="form-group">
+                        <label for="edit_sucursal_id">Sucursal <span class="text-danger">*</span></label>
+                        <select class="form-control select2" id="edit_sucursal_id" name="sucursal_id" required style="width: 100%;">
+                            <option value="">Seleccione una sucursal</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" 
+                               required maxlength="60">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 60</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_limite_fisico_insumo">Límite Físico de Insumo</label>
+                        <input type="text" class="form-control" id="edit_limite_fisico_insumo" name="limite_fisico_insumo" 
+                               maxlength="255">
+                        <small class="form-text text-muted">Opcional - Capacidad del depósito</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cambiar Estado -->
+<div class="modal fade" id="modal-cambiar-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="header-cambiar-estado">
+                <h4 class="modal-title" id="titulo-cambiar-estado">Confirmar Acción</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-cambiar-estado"></p>
+                <input type="hidden" id="cambiar-estado-id">
+                <input type="hidden" id="nuevo-estado">
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="confirmarCambiarEstado()">
+                    <i class="fas fa-check"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock dynamic_content %}
+
+{% block javascripts %}
+{{ super() }}
+<!-- Toastr CSS -->
+<link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+
+<!-- Select2 CSS -->
+<link rel="stylesheet" href="/static/assets/plugins/select2/css/select2.min.css">
+<link rel="stylesheet" href="/static/assets/plugins/select2-bootstrap4-theme/select2-bootstrap4.min.css">
+
+<!-- DataTables -->
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+
+<!-- Select2 JS -->
+<script src="/static/assets/plugins/select2/js/select2.full.min.js"></script>
+
+<!-- Toastr JS -->
+<script src="/static/assets/plugins/toastr/toastr.min.js"></script>
+
+<script>
+    // Data from server - URLs del backend
+    const data_from_server = {
+        url_list_depositos: "{{ url_for('depositomod.list_depositos') }}",
+        url_list_sucursales: "{{ url_for('depositomod.list_sucursales') }}",
+        url_get_deposito: "{{ url_for('depositomod.get_deposito_by_id', id=0) }}",
+        url_save_deposito: "{{ url_for('depositomod.save_deposito') }}",
+        url_cambiar_estado: "{{ url_for('depositomod.cambiar_estado_deposito', id=0) }}"
+    };
+
+    let tablaDepositos;
+    let sucursalesData = [];
+
+    $(function() {
+        // Inicializar DataTable
+        tablaDepositos = $('#tbl').DataTable({
+            "responsive": true,
+            "autoWidth": false,
+            "language": {
+                "lengthMenu": "Mostrar _MENU_ registros por página",
+                "zeroRecords": "No se encontraron resultados",
+                "info": "Mostrando página _PAGE_ de _PAGES_",
+                "infoEmpty": "No hay registros disponibles",
+                "infoFiltered": "(filtrado de _MAX_ registros totales)",
+                "search": "Buscar:",
+                "paginate": {
+                    "first": "Primero",
+                    "last": "Último",
+                    "next": "Siguiente",
+                    "previous": "Anterior"
+                }
+            }
+        });
+
+        // Cargar sucursales para Select2
+        cargarSucursales();
+
+        // Cargar datos iniciales
+        cargarDepositos();
+
+        // Submit formulario agregar
+        $('#form-agregar').on('submit', function(e) {
+            e.preventDefault();
+            guardarDeposito(false);
+        });
+
+        // Submit formulario editar
+        $('#form-editar').on('submit', function(e) {
+            e.preventDefault();
+            guardarDeposito(true);
+        });
+
+        // Inicializar Select2 cuando se abren los modales
+        $('#modal-agregar').on('shown.bs.modal', function() {
+            $('#sucursal_id').select2({
+                theme: 'bootstrap4',
+                placeholder: 'Seleccione una sucursal',
+                allowClear: true,
+                dropdownParent: $('#modal-agregar')
+            });
+        });
+
+        $('#modal-editar').on('shown.bs.modal', function() {
+            $('#edit_sucursal_id').select2({
+                theme: 'bootstrap4',
+                placeholder: 'Seleccione una sucursal',
+                allowClear: true,
+                dropdownParent: $('#modal-editar')
+            });
+        });
+
+        // Limpiar Select2 al cerrar modales
+        $('#modal-agregar').on('hidden.bs.modal', function() {
+            $('#sucursal_id').val(null).trigger('change');
+        });
+    });
+
+    // Cargar sucursales
+    function cargarSucursales() {
+        fetch(data_from_server.url_list_sucursales)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    sucursalesData = data.data;
+                    
+                    // Llenar ambos selects
+                    const selectAgregar = $('#sucursal_id');
+                    const selectEditar = $('#edit_sucursal_id');
+                    
+                    selectAgregar.empty().append('<option value="">Seleccione una sucursal</option>');
+                    selectEditar.empty().append('<option value="">Seleccione una sucursal</option>');
+                    
+                    data.data.forEach(item => {
+                        selectAgregar.append(new Option(item.text, item.id, false, false));
+                        selectEditar.append(new Option(item.text, item.id, false, false));
+                    });
+                } else {
+                    toastr.error(data.message || 'Error al cargar sucursales');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar sucursales');
+            });
+    }
+
+    // Cargar depósitos
+    function cargarDepositos() {
+        fetch(data_from_server.url_list_depositos)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    tablaDepositos.clear();
+                    
+                    data.data.forEach(item => {
+                        const badgeEstado = item.activo 
+                            ? '<span class="badge badge-success">Activo</span>' 
+                            : '<span class="badge badge-danger">Inactivo</span>';
+                        
+                        const btnEstado = item.activo
+                            ? `<button type="button" class="btn btn-sm btn-warning" onclick="cambiarEstado(${item.id_deposito}, '${item.descripcion}', false)">
+                                <i class="fas fa-ban"></i> Inactivar
+                               </button>`
+                            : `<button type="button" class="btn btn-sm btn-success" onclick="cambiarEstado(${item.id_deposito}, '${item.descripcion}', true)">
+                                <i class="fas fa-check"></i> Activar
+                               </button>`;
+                        
+                        tablaDepositos.row.add([
+                            item.id_deposito,
+                            item.descripcion,
+                            item.nombre_sucursal || 'N/A',
+                            item.limite_fisico_insumo || 'N/A',
+                            badgeEstado,
+                            `<button type="button" class="btn btn-sm btn-primary" onclick="editarDeposito(${item.id_deposito})">
+                                <i class="fas fa-edit"></i> Editar
+                             </button>
+                             ${btnEstado}`
+                        ]);
+                    });
+                    
+                    tablaDepositos.draw();
+                } else {
+                    toastr.error(data.message || 'Error al cargar los depósitos');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar los depósitos');
+            });
+    }
+
+    // Editar depósito
+    function editarDeposito(id) {
+        const url = data_from_server.url_get_deposito.replace('/0', '/' + id);
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    $('#edit_id_deposito').val(data.data.id_deposito);
+                    $('#edit_descripcion').val(data.data.descripcion);
+                    $('#edit_limite_fisico_insumo').val(data.data.limite_fisico_insumo);
+                    
+                    // Establecer valor del Select2
+                    $('#edit_sucursal_id').val(data.data.sucursal_id).trigger('change');
+                    
+                    $('#modal-editar').modal('show');
+                } else {
+                    toastr.error(data.message || 'Error al obtener los datos');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar los datos del depósito');
+            });
+    }
+
+    // Guardar depósito (agregar o editar)
+    function guardarDeposito(esEdicion) {
+        const sucursal_id = esEdicion 
+            ? $('#edit_sucursal_id').val() 
+            : $('#sucursal_id').val();
+        const descripcion = esEdicion 
+            ? $('#edit_descripcion').val().trim() 
+            : $('#descripcion').val().trim();
+        const limite_fisico_insumo = esEdicion 
+            ? $('#edit_limite_fisico_insumo').val().trim() 
+            : $('#limite_fisico_insumo').val().trim();
+        
+        // Validaciones frontend
+        if (!sucursal_id) {
+            toastr.error('Debe seleccionar una sucursal');
+            return;
+        }
+        
+        if (descripcion.length < 3) {
+            toastr.error('La descripción debe tener al menos 3 caracteres');
+            return;
+        }
+        
+        const datos = {
+            sucursal_id: sucursal_id,
+            descripcion: descripcion,
+            limite_fisico_insumo: limite_fisico_insumo
+        };
+        
+        if (esEdicion) {
+            datos.id_deposito = $('#edit_id_deposito').val();
+        }
+        
+        fetch(data_from_server.url_save_deposito, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                if (esEdicion) {
+                    $('#modal-editar').modal('hide');
+                } else {
+                    $('#modal-agregar').modal('hide');
+                    $('#form-agregar')[0].reset();
+                    $('#sucursal_id').val(null).trigger('change');
+                }
+                cargarDepositos();
+            } else {
+                toastr.error(data.message || 'Error al guardar');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al guardar el depósito');
+        });
+    }
+
+    // Cambiar estado (activar/inactivar)
+    function cambiarEstado(id, descripcion, activar) {
+        // Configurar el modal según la acción
+        if (activar) {
+            $('#header-cambiar-estado').removeClass('bg-warning').addClass('bg-success');
+            $('#titulo-cambiar-estado').text('Activar Depósito');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>activar</strong> el depósito <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-warning').addClass('btn-success');
+        } else {
+            $('#header-cambiar-estado').removeClass('bg-success').addClass('bg-warning');
+            $('#titulo-cambiar-estado').text('Inactivar Depósito');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>inactivar</strong> el depósito <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-success').addClass('btn-warning');
+        }
+        
+        $('#cambiar-estado-id').val(id);
+        $('#nuevo-estado').val(activar);
+        $('#modal-cambiar-estado').modal('show');
+    }
+
+    // Confirmar cambio de estado
+    function confirmarCambiarEstado() {
+        const id = $('#cambiar-estado-id').val();
+        const nuevoEstado = $('#nuevo-estado').val() === 'true';
+        const url = data_from_server.url_cambiar_estado.replace('/0', '/' + id);
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ estado: nuevoEstado })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                $('#modal-cambiar-estado').modal('hide');
+                cargarDepositos();
+            } else {
+                toastr.error(data.message || 'Error al cambiar el estado');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al cambiar el estado del depósito');
+        });
+    }
+</script>
+{% endblock %}

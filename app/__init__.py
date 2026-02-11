@@ -35,6 +35,7 @@ from app.rutas.referencial.ref_compras.categorias.categoria_rutas import categor
 from app.rutas.referencial.ref_compras.marcas.marcas_ruta import marca_mod
 from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto_mod
 from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
+from app.rutas.referencial.sistema.depositos.deposito_ruta import deposito_mod
 #movimeinto compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
@@ -45,6 +46,13 @@ from app.rutas.compras.fact_compra.factura_compra_rutas import factura_compra_bl
 from app.rutas.compras.nota_remision.nota_remision_rutas import nota_remision_compra_rutas
 from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
 from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
+#referenciales de produccion 
+from app.rutas.referencial.ref_produccion.formula_version.versiones_ruta import versiones_mod
+from app.rutas.referencial.ref_produccion.maquinas.maquinas_ruta import maquinas_mod
+from app.rutas.referencial.ref_produccion.etapas.etapas_ruta import etapasmod
+from app.rutas.referencial.ref_produccion.causas_parada.causas_parada_ruta import causas_parada_mod
+
+
 #movimiento programa produccion 
 from app.rutas.produccion.programa_produccion.programa_produccion_rutas import programa_rutas
 from app.rutas.produccion.formula_productiva.formula_productiva_rutas import formula_productiva_rutas
@@ -52,10 +60,11 @@ from app.rutas.produccion.materia_prima.materia_prima_rutas import materia_prima
 from app.rutas.produccion.orden_produccion.orden_produccion_rutas import orden_produccion_rutas
 from app.rutas.produccion.orden_produccion.prod_operaciones_rutas import prod_operaciones_rutas
 
+
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
 ref_compras = '/referencial/ref_compras'
-
+ref_produccion = '/referencial/ref_produccion'
 
 #movimientos
 modulo_compras = '/compras' 
@@ -79,6 +88,8 @@ app.register_blueprint(usuario_roles_bp, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(itemsmod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(permisos_roles_bp, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(sucursalmod, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(deposito_mod, url_prefix=f'{ref_modulo_sistema}')
+
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
 
 #registrar referenciales de compras
@@ -88,6 +99,12 @@ app.register_blueprint(categoria_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(marca_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(impuesto_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(items_insu_pro_pt, url_prefix=f'{ref_compras}')
+
+#refrerenciales de produccion 
+app.register_blueprint(versiones_mod, url_prefix=f'{ref_produccion}')
+app.register_blueprint(maquinas_mod, url_prefix=f'{ref_produccion}' )
+app.register_blueprint(etapasmod, url_prefix=f'{ref_produccion}')
+app.register_blueprint(causas_parada_mod, url_prefix=f'{ref_produccion}')
 
 #movimiento de compras
 app.register_blueprint(pedidointmod, url_prefix=f'{modulo_compras}')

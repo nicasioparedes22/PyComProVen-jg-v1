@@ -7,38 +7,25 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h3 class="card-title">Listas de Marcas</h3>
+                        <h3 class="card-title">Lista de Marcas</h3>
                         <div class="card-tools">
                             <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
-                                <i class="fas fa-plus"></i> Agregar Categoria
+                                <i class="fas fa-plus"></i> Agregar Marca
                             </button>
                         </div>
                     </div>
                     <div class="card-body">
-                        {% include 'includes/flash_messages.html' %}
                         <table class="table table-bordered table-striped" id="tbl">
                             <thead>
                                 <tr>
                                     <th>Id</th>
                                     <th>Marca</th>
+                                    <th>Estado</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for marca in dicc_marcas %}
-                                <tr>
-                                    <td>{{ marca.id_marca }}</td>
-                                    <td>{{ marca.marca }}</td>
-                                    <td>
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="edutarTipoInsumo('{{ marca.id_marca }}', '{{ marca.marca }}')">
-                                            <i class="fas fa-edit"></i> Editar
-                                        </button>
-                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarTipoInsumo('{{ marca.id_marca }}', '{{ marca.marca }}')">
-                                            <i class="fas fa-trash"></i> Eliminar
-                                            </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
+                                <!-- Se carga dinámicamente con JavaScript -->
                             </tbody>
                         </table>
                     </div>
@@ -48,22 +35,122 @@
     </div>
 </section>
 
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Agregar Marca</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="descripcion">Nombre de la Marca <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="descripcion" name="descripcion" 
+                               placeholder="Ej: Nike, Samsung, Toyota" required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 2 caracteres, máximo 100</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Editar Marca</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-editar">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_marca" name="id_marca">
+                    <div class="form-group">
+                        <label for="edit_descripcion">Nombre de la Marca <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" 
+                               required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 2 caracteres, máximo 100</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cambiar Estado -->
+<div class="modal fade" id="modal-cambiar-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="header-cambiar-estado">
+                <h4 class="modal-title" id="titulo-cambiar-estado">Confirmar Acción</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-cambiar-estado"></p>
+                <input type="hidden" id="cambiar-estado-id">
+                <input type="hidden" id="nuevo-estado">
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="confirmarCambiarEstado()">
+                    <i class="fas fa-check"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock dynamic_content %}
 
 {% block javascripts %}
 {{ super() }}
+<!-- Toastr CSS -->
+<link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+
+<!-- DataTables -->
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script>
 
-  
+<!-- Toastr JS -->
+<script src="/static/assets/plugins/toastr/toastr.min.js"></script>
+
+<script>
+    // Data from server - URLs del backend
+    const data_from_server = {
+        url_list_marcas: "{{ url_for('marcamod.list_marcas') }}",
+        url_get_marca: "{{ url_for('marcamod.get_marca_by_id', id=0) }}",
+        url_save_marca: "{{ url_for('marcamod.save_marca') }}",
+        url_cambiar_estado: "{{ url_for('marcamod.cambiar_estado_marca', id=0) }}"
+    };
+
+    let tablaMarcas;
+
     $(function() {
         // Inicializar DataTable
-        $('#tbl').DataTable({
+        tablaMarcas = $('#tbl').DataTable({
             "responsive": true,
             "autoWidth": false,
             "language": {
@@ -82,27 +169,185 @@
             }
         });
 
-        // Inicializar Select2 para el modal de agregar al mostrarse
-        $('#modal-agregar').on('shown.bs.modal', function() {
-            $('select[name="selpais"]').select2(extra_settings_select2);
+        // Cargar datos iniciales
+        cargarMarcas();
+
+        // Submit formulario agregar
+        $('#form-agregar').on('submit', function(e) {
+            e.preventDefault();
+            guardarMarca(false);
         });
 
-
-
+        // Submit formulario editar
+        $('#form-editar').on('submit', function(e) {
+            e.preventDefault();
+            guardarMarca(true);
+        });
     });
 
-    
-    function edutarTipoInsumo(id_unidad, descripcion, abreviacion) {
-    
-
-        $('#modal-editar-ciudades').modal('show');
+    // Cargar marcas
+    function cargarMarcas() {
+        fetch(data_from_server.url_list_marcas)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    tablaMarcas.clear();
+                    
+                    data.data.forEach(item => {
+                        const badgeEstado = item.estado 
+                            ? '<span class="badge badge-success">Activo</span>' 
+                            : '<span class="badge badge-danger">Inactivo</span>';
+                        
+                        const btnEstado = item.estado
+                            ? `<button type="button" class="btn btn-sm btn-warning" onclick="cambiarEstado(${item.id_marca}, '${item.descripcion}', false)">
+                                <i class="fas fa-ban"></i> Inactivar
+                               </button>`
+                            : `<button type="button" class="btn btn-sm btn-success" onclick="cambiarEstado(${item.id_marca}, '${item.descripcion}', true)">
+                                <i class="fas fa-check"></i> Activar
+                               </button>`;
+                        
+                        tablaMarcas.row.add([
+                            item.id_marca,
+                            item.descripcion,
+                            badgeEstado,
+                            `<button type="button" class="btn btn-sm btn-primary" onclick="editarMarca(${item.id_marca})">
+                                <i class="fas fa-edit"></i> Editar
+                             </button>
+                             ${btnEstado}`
+                        ]);
+                    });
+                    
+                    tablaMarcas.draw();
+                } else {
+                    toastr.error(data.message || 'Error al cargar las marcas');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar las marcas');
+            });
     }
 
-    function eliminarTipoInsumo(id_unidad, descripcion) {
-       
+    // Editar marca
+    function editarMarca(id) {
+        const url = data_from_server.url_get_marca.replace('/0', '/' + id);
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    $('#edit_id_marca').val(data.data.id_marca);
+                    $('#edit_descripcion').val(data.data.descripcion);
+                    $('#modal-editar').modal('show');
+                } else {
+                    toastr.error(data.message || 'Error al obtener los datos');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar los datos de la marca');
+            });
+    }
 
-        $('#modal-eliminar').modal('show');
+    // Guardar marca (agregar o editar)
+    function guardarMarca(esEdicion) {
+        const descripcion = esEdicion 
+            ? $('#edit_descripcion').val().trim() 
+            : $('#descripcion').val().trim();
+        
+        // Validaciones frontend
+        if (descripcion.length < 2) {
+            toastr.error('El nombre de la marca debe tener al menos 2 caracteres');
+            return;
+        }
+        
+        const datos = {
+            descripcion: descripcion
+        };
+        
+        if (esEdicion) {
+            datos.id_marca = $('#edit_id_marca').val();
+        }
+        
+        fetch(data_from_server.url_save_marca, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                if (esEdicion) {
+                    $('#modal-editar').modal('hide');
+                } else {
+                    $('#modal-agregar').modal('hide');
+                    $('#form-agregar')[0].reset();
+                }
+                cargarMarcas();
+            } else {
+                toastr.error(data.message || 'Error al guardar');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al guardar la marca');
+        });
+    }
 
+    // Cambiar estado (activar/inactivar)
+    function cambiarEstado(id, descripcion, activar) {
+        // Configurar el modal según la acción
+        if (activar) {
+            $('#header-cambiar-estado').removeClass('bg-warning').addClass('bg-success');
+            $('#titulo-cambiar-estado').text('Activar Marca');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>activar</strong> la marca <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-warning').addClass('btn-success');
+        } else {
+            $('#header-cambiar-estado').removeClass('bg-success').addClass('bg-warning');
+            $('#titulo-cambiar-estado').text('Inactivar Marca');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>inactivar</strong> la marca <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-success').addClass('btn-warning');
+        }
+        
+        $('#cambiar-estado-id').val(id);
+        $('#nuevo-estado').val(activar);
+        $('#modal-cambiar-estado').modal('show');
+    }
+
+    // Confirmar cambio de estado
+    function confirmarCambiarEstado() {
+        const id = $('#cambiar-estado-id').val();
+        const nuevoEstado = $('#nuevo-estado').val() === 'true';
+        const url = data_from_server.url_cambiar_estado.replace('/0', '/' + id);
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ estado: nuevoEstado })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                $('#modal-cambiar-estado').modal('hide');
+                cargarMarcas();
+            } else {
+                toastr.error(data.message || 'Error al cambiar el estado');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al cambiar el estado de la marca');
+        });
     }
 </script>
 {% endblock %}

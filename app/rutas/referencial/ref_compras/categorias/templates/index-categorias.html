@@ -7,40 +7,26 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h3 class="card-title">Lista de Categorias</h3>
+                        <h3 class="card-title">Lista de Categorías</h3>
                         <div class="card-tools">
                             <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
-                                <i class="fas fa-plus"></i> Agregar Categoria
+                                <i class="fas fa-plus"></i> Agregar Categoría
                             </button>
                         </div>
                     </div>
                     <div class="card-body">
-                        {% include 'includes/flash_messages.html' %}
                         <table class="table table-bordered table-striped" id="tbl">
                             <thead>
                                 <tr>
                                     <th>Id</th>
-                                    <th>Descripcion</th>
+                                    <th>Descripción</th>
                                     <th>Abreviatura</th>
+                                    <th>Estado</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for categoria in dicc_cate %}
-                                <tr>
-                                    <td>{{ categoria.id_cate }}</td>
-                                    <td>{{ categoria.descripcion }}</td>
-                                    <td>{{ categoria.abreviatura }}</td>
-                                    <td>
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="edutarTipoInsumo('{{ categoria.id_cate }}', '{{ categoria.descripcion }}', '{{ categoria.abreviatura }}')">
-                                            <i class="fas fa-edit"></i> Editar
-                                        </button>
-                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarTipoInsumo('{{ categoria.id_cate }}', '{{ categoria.descripcion }}')">
-                                            <i class="fas fa-trash"></i> Eliminar
-                                            </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
+                                <!-- Se carga dinámicamente con JavaScript -->
                             </tbody>
                         </table>
                     </div>
@@ -50,22 +36,134 @@
     </div>
 </section>
 
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Agregar Categoría</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="descripcion" name="descripcion" 
+                               placeholder="Ej: Electrónica, Alimentos, Textiles" required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 100</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="abreviatura">Abreviatura <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="abreviatura" name="abreviatura" 
+                               placeholder="Ej: ELEC, ALIM, TEXT" required maxlength="10">
+                        <small class="form-text text-muted">Mínimo 2 caracteres, máximo 10</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Editar Categoría</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-editar">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_categoria" name="id_categoria">
+                    <div class="form-group">
+                        <label for="edit_descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" 
+                               required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 100</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_abreviatura">Abreviatura <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="edit_abreviatura" name="abreviatura" 
+                               required maxlength="10">
+                        <small class="form-text text-muted">Mínimo 2 caracteres, máximo 10</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cambiar Estado -->
+<div class="modal fade" id="modal-cambiar-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="header-cambiar-estado">
+                <h4 class="modal-title" id="titulo-cambiar-estado">Confirmar Acción</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-cambiar-estado"></p>
+                <input type="hidden" id="cambiar-estado-id">
+                <input type="hidden" id="nuevo-estado">
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="confirmarCambiarEstado()">
+                    <i class="fas fa-check"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock dynamic_content %}
 
 {% block javascripts %}
 {{ super() }}
+<!-- Toastr CSS -->
+<link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+
+<!-- DataTables -->
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script>
 
-  
+<!-- Toastr JS -->
+<script src="/static/assets/plugins/toastr/toastr.min.js"></script>
+
+<script>
+    // Data from server - URLs del backend
+    const data_from_server = {
+        url_list_categorias: "{{ url_for('categomod.list_categorias') }}",
+        url_get_categoria: "{{ url_for('categomod.get_categoria_by_id', id=0) }}",
+        url_save_categoria: "{{ url_for('categomod.save_categoria') }}",
+        url_cambiar_estado: "{{ url_for('categomod.cambiar_estado_categoria', id=0) }}"
+    };
+
+    let tablaCategorias;
+
     $(function() {
         // Inicializar DataTable
-        $('#tbl').DataTable({
+        tablaCategorias = $('#tbl').DataTable({
             "responsive": true,
             "autoWidth": false,
             "language": {
@@ -84,27 +182,201 @@
             }
         });
 
-        // Inicializar Select2 para el modal de agregar al mostrarse
-        $('#modal-agregar').on('shown.bs.modal', function() {
-            $('select[name="selpais"]').select2(extra_settings_select2);
+        // Cargar datos iniciales
+        cargarCategorias();
+
+        // Convertir abreviaturas a mayúsculas
+        $('#abreviatura, #edit_abreviatura').on('input', function() {
+            $(this).val($(this).val().toUpperCase());
         });
 
+        // Submit formulario agregar
+        $('#form-agregar').on('submit', function(e) {
+            e.preventDefault();
+            guardarCategoria(false);
+        });
 
-
+        // Submit formulario editar
+        $('#form-editar').on('submit', function(e) {
+            e.preventDefault();
+            guardarCategoria(true);
+        });
     });
 
-    
-    function edutarTipoInsumo(id_unidad, descripcion, abreviacion) {
-    
-
-        $('#modal-editar-ciudades').modal('show');
+    // Cargar categorías
+    function cargarCategorias() {
+        fetch(data_from_server.url_list_categorias)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    tablaCategorias.clear();
+                    
+                    data.data.forEach(item => {
+                        const badgeEstado = item.estado 
+                            ? '<span class="badge badge-success">Activo</span>' 
+                            : '<span class="badge badge-danger">Inactivo</span>';
+                        
+                        const btnEstado = item.estado
+                            ? `<button type="button" class="btn btn-sm btn-warning" onclick="cambiarEstado(${item.id_categoria}, '${item.descripcion}', false)">
+                                <i class="fas fa-ban"></i> Inactivar
+                               </button>`
+                            : `<button type="button" class="btn btn-sm btn-success" onclick="cambiarEstado(${item.id_categoria}, '${item.descripcion}', true)">
+                                <i class="fas fa-check"></i> Activar
+                               </button>`;
+                        
+                        tablaCategorias.row.add([
+                            item.id_categoria,
+                            item.descripcion,
+                            item.abreviatura,
+                            badgeEstado,
+                            `<button type="button" class="btn btn-sm btn-primary" onclick="editarCategoria(${item.id_categoria})">
+                                <i class="fas fa-edit"></i> Editar
+                             </button>
+                             ${btnEstado}`
+                        ]);
+                    });
+                    
+                    tablaCategorias.draw();
+                } else {
+                    toastr.error(data.message || 'Error al cargar las categorías');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar las categorías');
+            });
     }
 
-    function eliminarTipoInsumo(id_unidad, descripcion) {
-       
+    // Editar categoría
+    function editarCategoria(id) {
+        const url = data_from_server.url_get_categoria.replace('/0', '/' + id);
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    $('#edit_id_categoria').val(data.data.id_categoria);
+                    $('#edit_descripcion').val(data.data.descripcion);
+                    $('#edit_abreviatura').val(data.data.abreviatura);
+                    $('#modal-editar').modal('show');
+                } else {
+                    toastr.error(data.message || 'Error al obtener los datos');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar los datos de la categoría');
+            });
+    }
 
-        $('#modal-eliminar').modal('show');
+    // Guardar categoría (agregar o editar)
+    function guardarCategoria(esEdicion) {
+        const descripcion = esEdicion 
+            ? $('#edit_descripcion').val().trim() 
+            : $('#descripcion').val().trim();
+        const abreviatura = esEdicion 
+            ? $('#edit_abreviatura').val().trim() 
+            : $('#abreviatura').val().trim();
+        
+        // Validaciones frontend
+        if (descripcion.length < 3) {
+            toastr.error('La descripción debe tener al menos 3 caracteres');
+            return;
+        }
+        
+        if (abreviatura.length < 2) {
+            toastr.error('La abreviatura debe tener al menos 2 caracteres');
+            return;
+        }
+        
+        const datos = {
+            descripcion: descripcion,
+            abreviatura: abreviatura
+        };
+        
+        if (esEdicion) {
+            datos.id_categoria = $('#edit_id_categoria').val();
+        }
+        
+        fetch(data_from_server.url_save_categoria, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                if (esEdicion) {
+                    $('#modal-editar').modal('hide');
+                } else {
+                    $('#modal-agregar').modal('hide');
+                    $('#form-agregar')[0].reset();
+                }
+                cargarCategorias();
+            } else {
+                toastr.error(data.message || 'Error al guardar');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al guardar la categoría');
+        });
+    }
 
+    // Cambiar estado (activar/inactivar)
+    function cambiarEstado(id, descripcion, activar) {
+        // Configurar el modal según la acción
+        if (activar) {
+            $('#header-cambiar-estado').removeClass('bg-warning').addClass('bg-success');
+            $('#titulo-cambiar-estado').text('Activar Categoría');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>activar</strong> la categoría <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-warning').addClass('btn-success');
+        } else {
+            $('#header-cambiar-estado').removeClass('bg-success').addClass('bg-warning');
+            $('#titulo-cambiar-estado').text('Inactivar Categoría');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>inactivar</strong> la categoría <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-success').addClass('btn-warning');
+        }
+        
+        $('#cambiar-estado-id').val(id);
+        $('#nuevo-estado').val(activar);
+        $('#modal-cambiar-estado').modal('show');
+    }
+
+    // Confirmar cambio de estado
+    function confirmarCambiarEstado() {
+        const id = $('#cambiar-estado-id').val();
+        const nuevoEstado = $('#nuevo-estado').val() === 'true';
+        const url = data_from_server.url_cambiar_estado.replace('/0', '/' + id);
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ estado: nuevoEstado })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                $('#modal-cambiar-estado').modal('hide');
+                cargarCategorias();
+            } else {
+                toastr.error(data.message || 'Error al cambiar el estado');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al cambiar el estado de la categoría');
+        });
     }
 </script>
 {% endblock %}

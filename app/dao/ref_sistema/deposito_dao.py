@@ -359,3 +359,71 @@ class DepositoDao:
                 cur.close()
             if con:
                 con.close()
+
+
+
+
+# ==================== MÉTODOS NUEVOS ====================
+    
+    @classmethod
+    def existeDescripcion(cls, descripcion, id_excluir=None):
+        """Verificar si ya existe una descripción (para evitar duplicados)"""
+        conexion = Conexion()
+        con = None
+        cur = None
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+            
+            if id_excluir:
+                cur.execute("""
+                    SELECT COUNT(*) FROM depositos 
+                    WHERE UPPER(descripcion) = UPPER(%s) AND id != %s;
+                """, (descripcion, id_excluir))
+            else:
+                cur.execute("""
+                    SELECT COUNT(*) FROM depositos 
+                    WHERE UPPER(descripcion) = UPPER(%s);
+                """, (descripcion,))
+            
+            resultado = cur.fetchone()
+            return resultado[0] > 0
+        except Exception as e:
+            print(f"Error al verificar descripción: {e}")
+            return False
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
+    
+    @classmethod
+    def cambiarEstado(cls, id_deposito, nuevo_estado):
+        """Cambiar estado (activar/inactivar) del depósito"""
+        conexion = Conexion()
+        con = None
+        cur = None
+        try:
+            con = conexion.getConexion()
+            con.autocommit = False
+            cur = con.cursor()
+            
+            cur.execute("""
+                UPDATE depositos 
+                SET activo = %s 
+                WHERE id = %s;
+            """, (nuevo_estado, id_deposito))
+            
+            filas_afectadas = cur.rowcount
+            con.commit()
+            return filas_afectadas > 0
+        except Exception as e:
+            if con:
+                con.rollback()
+            print(f"Error al cambiar estado del depósito: {e}")
+            return False
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()

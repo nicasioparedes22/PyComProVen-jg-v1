@@ -1,0 +1,436 @@
+    {% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-12">
+                
+                <div class="card card-primary card-outline">
+                    <div class="card-header">
+                        <h3 class="card-title">
+                            <i class="fas fa-layer-group"></i> Gestión de Etapas Base
+                        </h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Nueva Etapa
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="card-body">
+                        <div class="table-responsive">
+                            <table id="tabla-etapas" class="table table-bordered table-striped table-hover">
+                                <thead>
+                                    <tr>
+                                        <th>ID</th>
+                                        <th>Código</th>
+                                        <th>Nombre</th>
+                                        <th>Descripción</th>
+                                        <th>Máquina Sugerida</th>
+                                        <th>Estado</th>
+                                        <th>Acciones</th>
+                                    </tr>
+                                </thead>
+                                <tbody></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- MODAL AGREGAR -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-success">
+                <h5 class="modal-title"><i class="fas fa-plus"></i> Nueva Etapa</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" id="codigo" name="codigo" placeholder="E001" maxlength="20" required>
+                                <small class="text-muted">Se convertirá automáticamente a mayúsculas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Nombre <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="nombre" name="nombre" placeholder="Ej: Mezclado" maxlength="100" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Descripción</label>
+                                <textarea class="form-control" id="descripcion" name="descripcion" rows="3" placeholder="Descripción detallada de la etapa..."></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Máquina Sugerida <small class="text-muted">(Opcional)</small></label>
+                                <select class="form-control select2" id="maquina_sugerida_id" name="maquina_sugerida_id" style="width: 100%;">
+                                    <option value="">Sin máquina sugerida</option>
+                                </select>
+                                <small class="text-muted">Selecciona la máquina recomendada para esta etapa</small>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-success">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL EDITAR -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h5 class="modal-title"><i class="fas fa-edit"></i> Editar Etapa</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <form id="form-editar">
+                <input type="hidden" id="edit_id" name="id">
+                <div class="modal-body">
+                    <div class="row">
+                        <div class="col-md-4">
+                            <div class="form-group">
+                                <label>Código <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control text-uppercase" id="edit_codigo" name="codigo" maxlength="20" required>
+                                <small class="text-muted">Se convertirá automáticamente a mayúsculas</small>
+                            </div>
+                        </div>
+                        <div class="col-md-8">
+                            <div class="form-group">
+                                <label>Nombre <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edit_nombre" name="nombre" maxlength="100" required>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Descripción</label>
+                                <textarea class="form-control" id="edit_descripcion" name="descripcion" rows="3"></textarea>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-12">
+                            <div class="form-group">
+                                <label>Máquina Sugerida <small class="text-muted">(Opcional)</small></label>
+                                <select class="form-control select2" id="edit_maquina_sugerida_id" name="maquina_sugerida_id" style="width: 100%;">
+                                    <option value="">Sin máquina sugerida</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">Actualizar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- MODAL ESTADO -->
+<div class="modal fade" id="modal-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-warning">
+                <h5 class="modal-title">Cambiar Estado</h5>
+                <button type="button" class="close" data-dismiss="modal"><span>&times;</span></button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-estado"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-warning" id="btn-confirmar-estado">Confirmar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/select2@4.1.0-rc.0/dist/js/select2.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+$(document).ready(function() {
+    // ================================================================
+    // CONFIGURACIÓN DE URLs
+    // ================================================================
+    const data_from_server = {
+        url_list: "{{ url_for('etapasmod.list_etapas') }}",
+        url_get: "{{ url_for('etapasmod.get_etapa', id=0) }}".replace('/0', ''),
+        url_save: "{{ url_for('etapasmod.save_etapa') }}",
+        url_estado: "{{ url_for('etapasmod.cambiar_estado_etapa', id=0) }}".replace('/0', ''),
+        url_maquinas: "{{ url_for('etapasmod.get_maquinas_select') }}"
+    };
+    
+    let idEstadoCambio = null;
+    
+    // ================================================================
+    // INICIALIZAR SELECT2
+    // ================================================================
+    function initSelect2() {
+        $('.select2').select2({
+            theme: 'bootstrap4',
+            placeholder: 'Seleccione una máquina',
+            allowClear: true,
+            language: {
+                noResults: function() {
+                    return "No se encontraron resultados";
+                }
+            }
+        });
+    }
+    
+    // ================================================================
+    // CARGAR MÁQUINAS EN SELECT
+    // ================================================================
+    function cargarMaquinas() {
+        fetch(data_from_server.url_maquinas)
+            .then(r => r.json())
+            .then(result => {
+                if (result.success && result.data) {
+                    const maquinas = result.data;
+                    
+                    // Limpiar y llenar select de AGREGAR
+                    $('#maquina_sugerida_id').empty().append('<option value="">Sin máquina sugerida</option>');
+                    
+                    // Limpiar y llenar select de EDITAR
+                    $('#edit_maquina_sugerida_id').empty().append('<option value="">Sin máquina sugerida</option>');
+                    
+                    maquinas.forEach(maquina => {
+                        $('#maquina_sugerida_id').append(`<option value="${maquina.id}">${maquina.text}</option>`);
+                        $('#edit_maquina_sugerida_id').append(`<option value="${maquina.id}">${maquina.text}</option>`);
+                    });
+                }
+            })
+            .catch(error => {
+                console.error('Error al cargar máquinas:', error);
+            });
+    }
+    
+    // Cargar máquinas al inicio
+    cargarMaquinas();
+    initSelect2();
+    
+    // ================================================================
+    // CONVERTIR A MAYÚSCULAS AUTOMÁTICAMENTE
+    // ================================================================
+    $('#codigo, #edit_codigo').on('input', function() {
+        $(this).val($(this).val().toUpperCase());
+    });
+    
+    // ================================================================
+    // DATATABLE
+    // ================================================================
+    const tabla = $('#tabla-etapas').DataTable({
+        ajax: {
+            url: data_from_server.url_list,
+            dataSrc: 'data'
+        },
+        columns: [
+            { data: 'id' },
+            { data: 'codigo' },
+            { data: 'nombre' },
+            { 
+                data: 'descripcion',
+                render: data => data || '<span class="text-muted">Sin descripción</span>'
+            },
+            { 
+                data: 'maquina_nombre',
+                render: (data, type, row) => {
+                    if (row.maquina_sugerida_id) {
+                        return `<span class="badge badge-info">${data}</span>`;
+                    } else {
+                        return '<span class="text-muted">Sin máquina</span>';
+                    }
+                }
+            },
+            { 
+                data: 'activo',
+                render: data => data 
+                    ? '<span class="badge badge-success">Activo</span>' 
+                    : '<span class="badge badge-secondary">Inactivo</span>'
+            },
+            {
+                data: null,
+                render: function(data, type, row) {
+                    return `
+                        <button class="btn btn-primary btn-sm btn-editar" title="Editar">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button class="btn btn-${row.activo ? 'warning' : 'secondary'} btn-sm btn-estado" title="${row.activo ? 'Desactivar' : 'Activar'}">
+                            <i class="fas fa-toggle-${row.activo ? 'on' : 'off'}"></i>
+                        </button>
+                    `;
+                }
+            }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.13.7/i18n/es-ES.json' },
+        responsive: true,
+        order: [[1, 'asc']]
+    });
+    
+    // ================================================================
+    // EVENTO: ABRIR MODAL EDITAR
+    // ================================================================
+    $('#tabla-etapas tbody').on('click', '.btn-editar', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        
+        fetch(`${data_from_server.url_get}/${data.id}`)
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    const d = result.data;
+                    $('#edit_id').val(d.id);
+                    $('#edit_codigo').val(d.codigo);
+                    $('#edit_nombre').val(d.nombre);
+                    $('#edit_descripcion').val(d.descripcion || '');
+                    
+                    // Establecer máquina sugerida
+                    if (d.maquina_sugerida_id) {
+                        $('#edit_maquina_sugerida_id').val(d.maquina_sugerida_id).trigger('change');
+                    } else {
+                        $('#edit_maquina_sugerida_id').val('').trigger('change');
+                    }
+                    
+                    $('#modal-editar').modal('show');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al cargar los datos', 'error');
+            });
+    });
+    
+    // ================================================================
+    // EVENTO: CAMBIAR ESTADO
+    // ================================================================
+    $('#tabla-etapas tbody').on('click', '.btn-estado', function() {
+        const data = tabla.row($(this).parents('tr')).data();
+        idEstadoCambio = data.id;
+        const accion = data.activo ? 'desactivar' : 'activar';
+        $('#mensaje-estado').html(`¿Está seguro de <strong>${accion}</strong> la etapa <strong>${data.nombre}</strong>?`);
+        $('#modal-estado').modal('show');
+    });
+    
+    // ================================================================
+    // SUBMIT: AGREGAR ETAPA
+    // ================================================================
+    $('#form-agregar').on('submit', function(e) {
+        e.preventDefault();
+        
+        fetch(data_from_server.url_save, { 
+            method: 'POST', 
+            body: new FormData(this) 
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                $('#modal-agregar').modal('hide');
+                this.reset();
+                $('#maquina_sugerida_id').val('').trigger('change'); // Reset Select2
+                tabla.ajax.reload();
+                Swal.fire('Éxito', result.message, 'success');
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'Error al guardar la etapa', 'error');
+        });
+    });
+    
+    // ================================================================
+    // SUBMIT: EDITAR ETAPA
+    // ================================================================
+    $('#form-editar').on('submit', function(e) {
+        e.preventDefault();
+        
+        fetch(data_from_server.url_save, { 
+            method: 'POST', 
+            body: new FormData(this) 
+        })
+        .then(r => r.json())
+        .then(result => {
+            if (result.success) {
+                $('#modal-editar').modal('hide');
+                tabla.ajax.reload();
+                Swal.fire('Éxito', result.message, 'success');
+            } else {
+                Swal.fire('Error', result.message, 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'Error al actualizar la etapa', 'error');
+        });
+    });
+    
+    // ================================================================
+    // CONFIRMAR CAMBIO DE ESTADO
+    // ================================================================
+    $('#btn-confirmar-estado').on('click', function() {
+        fetch(`${data_from_server.url_estado}/${idEstadoCambio}`, { method: 'POST' })
+            .then(r => r.json())
+            .then(result => {
+                if (result.success) {
+                    $('#modal-estado').modal('hide');
+                    tabla.ajax.reload();
+                    Swal.fire('Éxito', result.message, 'success');
+                } else {
+                    Swal.fire('Error', result.message, 'error');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                Swal.fire('Error', 'Error al cambiar el estado', 'error');
+            });
+    });
+    
+    // ================================================================
+    // RE-INICIALIZAR SELECT2 AL ABRIR MODALES
+    // ================================================================
+    $('#modal-agregar, #modal-editar').on('shown.bs.modal', function () {
+        initSelect2();
+    });
+    
+    console.log('✅ Sistema ABM Etapas Base cargado correctamente');
+});
+</script>
+{% endblock %}

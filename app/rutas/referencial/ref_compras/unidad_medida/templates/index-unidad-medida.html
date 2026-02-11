@@ -7,7 +7,7 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                        <h3 class="card-title">Lista de Unidad de Medidas</h3>
+                        <h3 class="card-title">Lista de Unidades de Medida</h3>
                         <div class="card-tools">
                             <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
                                 <i class="fas fa-plus"></i> Agregar Unidad de Medida
@@ -15,32 +15,18 @@
                         </div>
                     </div>
                     <div class="card-body">
-                        {% include 'includes/flash_messages.html' %}
                         <table class="table table-bordered table-striped" id="tbl">
                             <thead>
                                 <tr>
                                     <th>Id</th>
-                                    <th>Descripcion</th>
+                                    <th>Descripción</th>
                                     <th>Abreviatura</th>
+                                    <th>Estado</th>
                                     <th>Acciones</th>
                                 </tr>
                             </thead>
                             <tbody>
-                                {% for unidad in dicc_unidad %}
-                                <tr>
-                                    <td>{{ unidad.id_unidad_medida }}</td>
-                                    <td>{{ unidad.descripcion }}</td>
-                                    <td>{{ unidad.abreviatura }}</td>
-                                    <td>
-                                        <button type="button" class="btn btn-sm btn-primary" onclick="editarUnidadMedidad('{{ unidad.id_unidad_medida }}', '{{ unidad.descripcion }}', '{{ unidad.abreviatura }}')">
-                                            <i class="fas fa-edit"></i> Editar
-                                        </button>
-                                           <button type="button" class="btn btn-sm btn-danger" onclick="eliminarUnidadMedidad('{{ unidad.id_unidad_medida }}', '{{ unidad.descripcion }}')">
-                                            <i class="fas fa-trash"></i> Eliminar
-                                            </button>
-                                    </td>
-                                </tr>
-                                {% endfor %}
+                                <!-- Se carga dinámicamente con JavaScript -->
                             </tbody>
                         </table>
                     </div>
@@ -50,22 +36,133 @@
     </div>
 </section>
 
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Agregar Unidad de Medida</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-agregar">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="descripcion" name="descripcion" 
+                               placeholder="Ej: Kilogramo, Litro, Metro" required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 100</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="abreviatura">Abreviatura <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="abreviatura" name="abreviatura" 
+                               placeholder="Ej: KG, LT, MT" required maxlength="10">
+                        <small class="form-text text-muted">Mínimo 1 caracter, máximo 10</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
 
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Editar Unidad de Medida</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form id="form-editar">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_unidad_medida" name="id_unidad_medida">
+                    <div class="form-group">
+                        <label for="edit_descripcion">Descripción <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control" id="edit_descripcion" name="descripcion" 
+                               required maxlength="100">
+                        <small class="form-text text-muted">Mínimo 3 caracteres, máximo 100</small>
+                    </div>
+                    <div class="form-group">
+                        <label for="edit_abreviatura">Abreviatura <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control text-uppercase" id="edit_abreviatura" name="abreviatura" 
+                               required maxlength="10">
+                        <small class="form-text text-muted">Mínimo 1 caracter, máximo 10</small>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Actualizar
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Cambiar Estado -->
+<div class="modal fade" id="modal-cambiar-estado">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header" id="header-cambiar-estado">
+                <h4 class="modal-title" id="titulo-cambiar-estado">Confirmar Acción</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <p id="mensaje-cambiar-estado"></p>
+                <input type="hidden" id="cambiar-estado-id">
+                <input type="hidden" id="nuevo-estado">
+            </div>
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn" id="btn-confirmar-estado" onclick="confirmarCambiarEstado()">
+                    <i class="fas fa-check"></i> Confirmar
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
 
 {% endblock dynamic_content %}
 
 {% block javascripts %}
 {{ super() }}
+<!-- Toastr CSS -->
+<link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+
+<!-- DataTables -->
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
 <script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
-<script>
 
-  
+<!-- Toastr JS -->
+<script src="/static/assets/plugins/toastr/toastr.min.js"></script>
+
+<script>
+    // Data from server - URLs del backend
+   const data_from_server = {
+    url_list_unidades_medida: "{{ url_for('unidadmod.list_unidades_medida') }}",
+    url_get_unidad_medida: "{{ url_for('unidadmod.get_unidad_medida_by_id', id=0) }}",
+    url_save_unidad_medida: "{{ url_for('unidadmod.save_unidad_medida') }}",
+    url_cambiar_estado: "{{ url_for('unidadmod.cambiar_estado_unidad_medida', id=0) }}"
+};
+    let tablaUnidadesMedida;
+
     $(function() {
         // Inicializar DataTable
-        $('#tbl').DataTable({
+        tablaUnidadesMedida = $('#tbl').DataTable({
             "responsive": true,
             "autoWidth": false,
             "language": {
@@ -84,30 +181,201 @@
             }
         });
 
-        // Inicializar Select2 para el modal de agregar al mostrarse
-        $('#modal-agregar').on('shown.bs.modal', function() {
-            $('select[name="selpais"]').select2(extra_settings_select2);
+        // Cargar datos iniciales
+        cargarUnidadesMedida();
+
+        // Convertir abreviaturas a mayúsculas
+        $('#abreviatura, #edit_abreviatura').on('input', function() {
+            $(this).val($(this).val().toUpperCase());
         });
 
+        // Submit formulario agregar
+        $('#form-agregar').on('submit', function(e) {
+            e.preventDefault();
+            guardarUnidadMedida(false);
+        });
 
-
+        // Submit formulario editar
+        $('#form-editar').on('submit', function(e) {
+            e.preventDefault();
+            guardarUnidadMedida(true);
+        });
     });
 
-    
-    function editarUnidadMedidad(id_unidad, descripcion, abreviacion) {
-    
-        $('#edit_id_ciudad').val(id_ciudad);
-        $('#edit_nombre_ciudad').val(nombre_ciudad);
-        $('#modal-editar-ciudades').modal('show');
+    // Cargar unidades de medida
+    function cargarUnidadesMedida() {
+        fetch(data_from_server.url_list_unidades_medida)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    tablaUnidadesMedida.clear();
+                    
+                    data.data.forEach(item => {
+                        const badgeEstado = item.estado 
+                            ? '<span class="badge badge-success">Activo</span>' 
+                            : '<span class="badge badge-danger">Inactivo</span>';
+                        
+                        const btnEstado = item.estado
+                            ? `<button type="button" class="btn btn-sm btn-warning" onclick="cambiarEstado(${item.id_unidad_medida}, '${item.descripcion}', false)">
+                                <i class="fas fa-ban"></i> Inactivar
+                               </button>`
+                            : `<button type="button" class="btn btn-sm btn-success" onclick="cambiarEstado(${item.id_unidad_medida}, '${item.descripcion}', true)">
+                                <i class="fas fa-check"></i> Activar
+                               </button>`;
+                        
+                        tablaUnidadesMedida.row.add([
+                            item.id_unidad_medida,
+                            item.descripcion,
+                            item.abreviatura,
+                            badgeEstado,
+                            `<button type="button" class="btn btn-sm btn-primary" onclick="editarUnidadMedida(${item.id_unidad_medida})">
+                                <i class="fas fa-edit"></i> Editar
+                             </button>
+                             ${btnEstado}`
+                        ]);
+                    });
+                    
+                    tablaUnidadesMedida.draw();
+                } else {
+                    toastr.error(data.message || 'Error al cargar las unidades de medida');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar las unidades de medida');
+            });
     }
 
-    function eliminarUnidadMedidad(id_unidad, descripcion) {
-       
-        $('#delete_id_ciudad').val(id_ciudad);
-        $("#delete_nombre_ciudad").text(nombre_ciudad);
+    // Editar unidad de medida
+    function editarUnidadMedida(id) {
+        const url = data_from_server.url_get_unidad_medida.replace('/0', '/' + id);
+        
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    $('#edit_id_unidad_medida').val(data.data.id_unidad_medida);
+                    $('#edit_descripcion').val(data.data.descripcion);
+                    $('#edit_abreviatura').val(data.data.abreviatura);
+                    $('#modal-editar').modal('show');
+                } else {
+                    toastr.error(data.message || 'Error al obtener los datos');
+                }
+            })
+            .catch(error => {
+                console.error('Error:', error);
+                toastr.error('Error al cargar los datos de la unidad de medida');
+            });
+    }
 
-        $('#modal-eliminar').modal('show');
+    // Guardar unidad de medida (agregar o editar)
+    function guardarUnidadMedida(esEdicion) {
+        const descripcion = esEdicion 
+            ? $('#edit_descripcion').val().trim() 
+            : $('#descripcion').val().trim();
+        const abreviatura = esEdicion 
+            ? $('#edit_abreviatura').val().trim() 
+            : $('#abreviatura').val().trim();
+        
+        // Validaciones frontend
+        if (descripcion.length < 3) {
+            toastr.error('La descripción debe tener al menos 3 caracteres');
+            return;
+        }
+        
+        if (abreviatura.length < 1) {
+            toastr.error('La abreviatura debe tener al menos 1 caracter');
+            return;
+        }
+        
+        const datos = {
+            descripcion: descripcion,
+            abreviatura: abreviatura
+        };
+        
+        if (esEdicion) {
+            datos.id_unidad_medida = $('#edit_id_unidad_medida').val();
+        }
+        
+        fetch(data_from_server.url_save_unidad_medida, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                if (esEdicion) {
+                    $('#modal-editar').modal('hide');
+                } else {
+                    $('#modal-agregar').modal('hide');
+                    $('#form-agregar')[0].reset();
+                }
+                cargarUnidadesMedida();
+            } else {
+                toastr.error(data.message || 'Error al guardar');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al guardar la unidad de medida');
+        });
+    }
 
+    // Cambiar estado (activar/inactivar)
+    function cambiarEstado(id, descripcion, activar) {
+        // Configurar el modal según la acción
+        if (activar) {
+            $('#header-cambiar-estado').removeClass('bg-warning').addClass('bg-success');
+            $('#titulo-cambiar-estado').text('Activar Unidad de Medida');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>activar</strong> la unidad de medida <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-warning').addClass('btn-success');
+        } else {
+            $('#header-cambiar-estado').removeClass('bg-success').addClass('bg-warning');
+            $('#titulo-cambiar-estado').text('Inactivar Unidad de Medida');
+            $('#mensaje-cambiar-estado').html(
+                '¿Está seguro que desea <strong>inactivar</strong> la unidad de medida <strong>' + descripcion + '</strong>?'
+            );
+            $('#btn-confirmar-estado').removeClass('btn-success').addClass('btn-warning');
+        }
+        
+        $('#cambiar-estado-id').val(id);
+        $('#nuevo-estado').val(activar);
+        $('#modal-cambiar-estado').modal('show');
+    }
+
+    // Confirmar cambio de estado
+    function confirmarCambiarEstado() {
+        const id = $('#cambiar-estado-id').val();
+        const nuevoEstado = $('#nuevo-estado').val() === 'true';
+        const url = data_from_server.url_cambiar_estado.replace('/0', '/' + id);
+        
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ estado: nuevoEstado })
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                toastr.success(data.message);
+                $('#modal-cambiar-estado').modal('hide');
+                cargarUnidadesMedida();
+            } else {
+                toastr.error(data.message || 'Error al cambiar el estado');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            toastr.error('Error al cambiar el estado de la unidad de medida');
+        });
     }
 </script>
 {% endblock %}
