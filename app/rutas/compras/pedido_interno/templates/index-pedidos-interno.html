@@ -81,7 +81,7 @@
                 <div class="card-body p-3">
                   <!-- SCROLL SOLO EN LA TABLA -->
                   <div class="detalle-insumos-scroll">
-                    <table id="detalleTable" class="table table-bordered table-striped w-100">
+                    <table id="detalleTable" class="table table-bordered table-striped w-300">
                       <thead>
                         <tr>
                           <th style="width: 2%">N°</th>
@@ -149,12 +149,13 @@
 {{ super() }}
 <style>
 /* SCROLL SOLO VERTICAL EN LA TABLA DE INSUMOS */
-.detalle-insumos-scroll {
-  max-height: 300px;
+detalle-insumos-scroll {
+  max-height: 450px;
   overflow-y: auto;
   overflow-x: hidden;
   width: 100%;
 }
+
 #flash-messages .alert {
   margin-bottom: 12px;
   margin-top: 0;
@@ -367,6 +368,8 @@
     $('#btnLimpiar').click(function() {
       $('#formSolicitud')[0].reset();
       $('.select2bs4').val('').trigger('change');
+      $('#id_solicitud').val(0)
+
       detalleTable.clear().draw();
       agregarFila();
       //estado por defecto crear 

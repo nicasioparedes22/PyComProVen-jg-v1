@@ -85,7 +85,7 @@ class GestionarMateriaPrimaDao:
                 fecha_creacion, 
                 fecha_modificacion,
                 observaciones
-        FROM public.programa_produccion where id_estado = 5;
+        FROM public.programa_produccion where id_estado = 5  order by periodo_producir desc;
         '''
         
         conexion = Conexion()

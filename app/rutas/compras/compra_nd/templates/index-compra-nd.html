@@ -1,0 +1,790 @@
+{% extends "home/index.html" %}
+{% block page_title %}
+    {{ page_title }} 
+{% endblock page_title %}
+<style>
+.info-fc-card {
+    background: linear-gradient(135deg, #e67e22 0%, #e74c3c 100%);
+    color: white;
+    border-radius: 10px;
+    box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+}
+.paso-card.completado {
+    background: #d4edda !important;
+}
+</style>
+
+{% block dynamic_content %}
+
+<section class="content">
+    <div class="container-fluid">
+        <div class="row justify-content-center">
+            <div class="col-md-12">
+                <div class="card card-warning">
+                    <div class="card-header">
+                        <h3 class="card-title">Registrar Nota de Débito de Compra</h3>
+                    </div>
+
+                    <form id="formNotaDebito" onsubmit="return false;">
+                        <div class="card-body">
+
+                            <div id="flash-messages-nd">
+                                {% include 'includes/flash_messages.html' %}
+                            </div>
+
+                            <!-- Info Factura Seleccionada -->
+                            <div id="infoFCSeleccionada" class="card info-fc-card mb-3" style="display: none;">
+                                <div class="card-body p-2">
+                                    <div class="row align-items-center">
+                                        <input type="hidden" id="id_factura_compra_original" name="id_factura_compra_original" value="0">
+                                        <div class="col-md-3">
+                                            <small>Proveedor:</small><br>
+                                            <strong id="proveedorFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>Factura N°:</small><br>
+                                            <strong id="numeroFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>Fecha Emisión:</small><br>
+                                            <strong id="fechaEmisionFC">---</strong>
+                                        </div>
+                                        <div class="col-md-2">
+                                            <small>Total Factura:</small><br>
+                                            <strong id="totalFC">---</strong>
+                                        </div>
+                                        <div class="col-md-3 text-right">
+                                            <button type="button" class="btn btn-sm btn-light" onclick="cambiarFacturaOriginal()">
+                                                <i class="fas fa-exchange-alt"></i> Cambiar Factura
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Pasos -->
+                            <div class="form-row">
+                                <div class="col-md-4">
+                                    <div class="p-3 bg-light border rounded paso-card activo" id="paso1CardND">
+                                        <h6 style="font-size: 0.9rem;">
+                                            <span class="badge badge-warning">1</span> Factura de Compra <span class="text-danger">*</span>
+                                        </h6>
+                                        <p class="small text-muted" style="font-size: 0.7rem;">
+                                            **OBLIGATORIO:** Selecciona la factura a la que aplica la ND.
+                                        </p>
+                                        <div class="input-group">
+                                            <input type="text" class="form-control form-control-sm" id="factura_compra_texto" 
+                                                   placeholder="Seleccionar Factura..." readonly required>
+                                            <div class="input-group-append">
+                                                <button type="button" class="btn btn-primary btn-sm" id="btnBuscarFC" 
+                                                        data-toggle="modal" data-target="#modalBuscarFactura">
+                                                    <i class="fas fa-search"></i> Buscar
+                                                </button>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="col-md-8">
+                                    <div class="p-3 bg-light border rounded paso-card" id="paso2CardND">
+                                        <h6 style="font-size: 0.9rem;">
+                                            <span class="badge badge-secondary">2</span> Datos de la Nota de Débito <span class="text-danger">*</span>
+                                        </h6>
+                                        <div class="form-row">
+                                            <div class="form-group col-md-3 mb-0">
+                                                <label for="nroNotaDebito" class="small mb-1">N° ND</label>
+                                                <input type="text" class="form-control form-control-sm" id="nroNotaDebito" name="nro_nota_debito" 
+                                                    placeholder="000-000-0000000" required disabled>
+                                            </div>
+
+                                            <div class="form-group col-md-3 mb-0">
+                                                <label for="selectTimbradoND" class="small mb-1">Timbrado/Rango de ND</label>
+                                                <select class="form-control form-control-sm select2" id="selectTimbradoND" name="id_timbrado_nd" required disabled>
+                                                    <option value="">Seleccione...</option>
+                                                </select>
+                                                <div class="mt-1">
+                                                    <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
+                                                </div>
+                                            </div>
+                                            
+                                            <div class="form-group col-md-3 mb-0">
+                                                <label for="fechaEmisionND" class="small mb-1">Fecha Emisión ND</label>
+                                                <input type="date" class="form-control form-control-sm" id="fechaEmisionND" name="fecha_emision_nd" value={{current_date}} disabled>
+                                            </div>
+                                            
+                                            <div class="form-group col-md-3 mb-0">
+                                                <label for="motivoND" class="small mb-1">Motivo <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control form-control-sm" id="motivoND" name="motivo_nd" 
+                                                       placeholder="Diferencia precio, Flete..." required disabled>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <hr>
+
+                            <!-- Detalle Items -->
+                            <div id="detalleNDWrapper" style="display: none;">
+                                <div class="card card-warning mt-3">
+                                    <div class="card-header">
+                                        <h3 class="card-title">
+                                            Items de la Factura Original para Debitar
+                                            <small class="ml-2">
+                                                <span class="badge badge-light">Seleccione los items e ingrese el monto a debitar.</span>
+                                            </small>
+                                        </h3>
+                                    </div>
+                                    <div class="card-body p-3">
+                                        <div class="table-responsive">
+                                            <table id="detalleNotaDebitoTable" class="table table-bordered table-striped table-sm w-100">
+                                                <thead>
+                                                    <tr>
+                                                        <th style="width: 3%">Sel.</th>
+                                                        <th width="4%">Items</th>
+                                                        <th style="width: 20%">Descripción</th>
+                                                        <th style="width: 10%">Cant. Fact.</th>
+                                                        <th style="width: 10%">Precio Unit.</th>
+                                                        <th style="width: 10%">Total Fact.</th>
+                                                        <th style="width: 5%">% IVA</th>
+                                                        <th style="width: 15%">Concepto</th>
+                                                        <th style="width: 13%">Monto a Debitar (Gs.)</th>
+                                                    </tr>
+                                                </thead>
+                                                <tbody>
+                                                </tbody>
+                                            </table>
+                                        </div>
+                                    </div>
+                                    <div class="card-footer">
+                                        <div class="row justify-content-end">
+                                            <div class="col-md-4">
+                                                <table class="table table-sm mb-0">
+                                                    <tr>
+                                                        <td class="text-right">**Monto Subtotal Débito:**</td>
+                                                        <td class="text-right text-danger" id="subtotalNDDebito">0</td>
+                                                    </tr>
+                                                    <tr>
+                                                        <td class="text-right">**Monto IVA Débito:**</td>
+                                                        <td class="text-right text-danger" id="ivaNDDebito">0</td>
+                                                    </tr>
+                                                    <tr class="bg-light">
+                                                        <td class="text-right">**Total a Debitar:**</td>
+                                                        <td class="text-right"><strong class="text-danger" id="totalNDDebito">0</strong></td>
+                                                    </tr>
+                                                </table>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                        </div>
+
+                        <div class="card-footer text-center text-md-right">
+                            <div class="row">
+                                <div class="col-12 col-md-auto mb-2 mb-md-0">
+                                    <button type="submit" class="btn btn-warning btn-block btn-md-inline" id="btnGuardarNotaDebito" disabled>
+                                        <i class="fas fa-plus-circle"></i> Generar Nota de Débito
+                                    </button>
+                                </div>
+                                <div class="col-12 col-md-auto">
+                                    <button type="button" id="btnLimpiarND" class="btn btn-secondary btn-block btn-md-inline" onclick="limpiarFormularioND()">
+                                        <i class="fas fa-broom"></i> Limpiar
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Buscar Factura -->
+    <div class="modal fade" id="modalBuscarFactura" tabindex="-1" role="dialog" aria-labelledby="modalBuscarFacturaLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl" role="document">
+            <div class="modal-content">
+                <div class="modal-header bg-primary text-white">
+                    <h5 class="modal-title" id="modalBuscarFacturaLabel">Buscar Factura de Compra Original</h5>
+                    <button type="button" class="close text-white" data-dismiss="modal" aria-label="Cerrar">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <p class="text-muted">Seleccione la factura de compra a la que se aplicará la Nota de Débito.</p>
+                    <table id="tablaFacturasParaND" class="table table-bordered table-striped w-100">
+                        <thead>
+                            <tr>
+                                <th>N° Factura</th>
+                                <th>Proveedor</th>
+                                <th>Fecha Emisión</th>
+                                <th>Total (Gs.)</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</section>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+
+// ===================== URLS =====================
+const URLS = {
+    consultar_facturas: "{{ url_for('factura_compra.get_proveedores_con_facturas') }}",
+    verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}",
+    guardar_nota_debito: "{{ url_for('compra_nd_rutas.guardar_nota_debito') }}",
+    getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
+};
+
+// ===================== UTILIDADES =====================
+function formatearMoneda(monto) {
+    if (monto === null || monto === undefined) return 'Gs. 0';
+    return 'Gs. ' + parseFloat(Math.abs(monto)).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+}
+
+function formatearCantidad(numero) {
+    if (numero === null || numero === undefined || numero === '') return '0';
+    numero = parseFloat(numero);
+    if (isNaN(numero)) return '0';
+    const partes = numero.toString().split('.');
+    const enteraFormateada = parseInt(partes[0]).toLocaleString('es-PY');
+    if (partes[1]) {
+        return enteraFormateada + ',' + partes[1];
+    }
+    return enteraFormateada;
+}
+
+function limpiarCantidad(valorTexto) {
+    if (!valorTexto) return 0;
+    const limpio = valorTexto.toString().replace(/\./g, '').replace(',', '.');
+    return parseFloat(limpio) || 0;
+}
+
+function formatNumber(number) {
+    if (number == null || isNaN(number)) return '0';
+    const roundedNumber = Math.round(number);
+    return roundedNumber.toLocaleString('es-PY', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 0
+    });
+}
+
+function calcularImpuestoItem(item) {
+    const porcentaje = item.porcentaje || 0;
+    const factorAplicacion = item.factor_aplicacion || 1;
+    const divisorIncluido = item.divisor_incluido || 1;
+    const subtotalSinIva = Math.round(item.valor_total / factorAplicacion);
+    const montoIva = Math.round(item.valor_total / divisorIncluido);
+    return {
+        subtotalSinIva: subtotalSinIva,
+        montoIva: montoIva,
+        porcentajeIva: porcentaje
+    };
+}
+
+// ===================== DATATABLE FACTURAS =====================
+const tablaFactura = $('#tablaFacturasParaND').DataTable({
+    ajax: {
+        url: URLS.consultar_facturas,
+        dataSrc: 'data'
+    },
+    columns: [
+        { data: 'nro_documento' },
+        { 
+            data: null,
+            render: (data, type, row) => `${row.ruc} - ${row.razon_social}`
+        },
+        { data: 'fecha_emision' },
+        { 
+            data: 'monto_total',
+            render: data => new Intl.NumberFormat('es-PY').format(data)
+        },
+        {
+            data: null,
+            render: data => `
+                <button class="btn btn-success btn-sm btn-select-factura" 
+                        data-id="${data.id_factura}" 
+                        data-nro="${data.nro_documento}" 
+                        data-prov="${data.razon_social}" 
+                        data-prov-id="${data.id}"
+                        data-fecha="${data.fecha_emision}"
+                        data-monto="${data.monto_total}">
+                    <i class="fas fa-check"></i> Seleccionar
+                </button>`
+        }
+    ]
+});
+
+// ===================== CARGAR DATOS FACTURA =====================
+function cargarDatosFactura(facturaData) {
+    const tableBody = $('#detalleNotaDebitoTable tbody');
+    tableBody.empty();
+
+    facturaData.items.forEach((item, index) => {
+        const impuestos = calcularImpuestoItem(item);
+        const taxPercentage = item.porcentaje || 0;
+
+        const rowHtml = `
+            <tr data-detalle-id="${item.factura_detalle_id}">
+                <td class="text-center">
+                    <div class="custom-control custom-checkbox">
+                        <input type="checkbox" class="custom-control-input item-select" 
+                            id="itemSelect${index}" 
+                            data-item-id="${item.item_id}"
+                            data-detalle-fc-id="${item.factura_detalle_id}"
+                            data-total-value="${item.valor_total}"
+                            data-tax-percentage="${taxPercentage}"
+                            data-factor-aplicacion="${item.factor_aplicacion || 1}"
+                            data-divisor-incluido="${item.divisor_incluido || 1}">
+                        <label class="custom-control-label" for="itemSelect${index}"></label>
+                    </div>
+                </td>
+                <td class="text-center">${item.item_id || 'N/A'}</td>
+                <td>${item.descripcion}</td>
+                <td class="text-right">${formatearCantidad(item.cantidad)}</td>
+                <td class="text-right">${formatNumber(item.precio_unitario)}</td>
+                <td class="text-right">${formatNumber(item.valor_total)}</td>
+                <td class="text-right">${taxPercentage}%</td>
+                <td>
+                    <input type="text" 
+                        class="form-control form-control-sm concepto-debito" 
+                        data-item-id="${item.item_id}"
+                        placeholder="Ej: Dif. precio, Flete..."
+                        disabled>
+                </td>
+                <td class="text-right">
+                    <input type="text" 
+                        class="form-control form-control-sm text-right monto-debitar" 
+                        data-item-id="${item.item_id}"
+                        data-detalle-fc-id="${item.factura_detalle_id}"
+                        data-raw-value="0"
+                        value="0"
+                        data-factor-aplicacion="${item.factor_aplicacion || 1}"
+                        data-divisor-incluido="${item.divisor_incluido || 1}"
+                        data-tax-percentage="${taxPercentage}"
+                        autocomplete="off"
+                        disabled>
+                </td>
+            </tr>
+        `;
+        
+        tableBody.append(rowHtml);
+    });
+
+    $('#subtotalNDDebito').text(formatNumber(0));
+    $('#ivaNDDebito').text(formatNumber(0));
+    $('#totalNDDebito').text(formatNumber(0));
+
+    $('#detalleNDWrapper').show();
+    setupItemSelectionLogic();
+}
+
+// ===================== LÓGICA DE SELECCIÓN =====================
+function setupItemSelectionLogic() {
+    // Selección/deselección de ítems
+    $('.item-select').on('change', function() {
+        const isChecked = $(this).prop('checked');
+        const $row = $(this).closest('tr');
+        const montoInput = $row.find('.monto-debitar');
+        const conceptoInput = $row.find('.concepto-debito');
+        
+        montoInput.prop('disabled', !isChecked);
+        conceptoInput.prop('disabled', !isChecked);
+        
+        if (!isChecked) {
+            montoInput.attr('data-raw-value', 0);
+            montoInput.val('0');
+            conceptoInput.val('');
+        } else {
+            montoInput.focus();
+        }
+        
+        recalcularTotales();
+    });
+    
+    // Input de monto a debitar
+    $('.monto-debitar').on('input', function() {
+        let textoLimpio = $(this).val().replace(/[^\d.,]/g, '');
+        textoLimpio = textoLimpio.replace('.', ',');
+        $(this).val(textoLimpio);
+        
+        let valor = limpiarCantidad(textoLimpio);
+        if (valor < 0) valor = 0;
+        
+        $(this).attr('data-raw-value', valor);
+        recalcularTotales();
+    });
+
+    // Formatear al perder foco
+    $('.monto-debitar').on('blur', function() {
+        const rawValue = parseFloat($(this).attr('data-raw-value')) || 0;
+        $(this).val(formatNumber(rawValue));
+    });
+}
+
+// ===================== RECALCULAR TOTALES =====================
+function recalcularTotales() {
+    let subtotal = 0;
+    let montoIva = 0;
+    let total = 0;
+    
+    $('.item-select:checked').each(function() {
+        const $row = $(this).closest('tr');
+        const $montoInput = $row.find('.monto-debitar');
+        const montoItem = parseFloat($montoInput.attr('data-raw-value')) || 0;
+        
+        const factorAplicacion = parseFloat($(this).attr('data-factor-aplicacion')) || 1;
+        const divisorIncluido = parseFloat($(this).attr('data-divisor-incluido')) || 1;
+        
+        const subtotalItem = Math.round(montoItem / factorAplicacion);
+        const ivaItem = Math.round(montoItem / divisorIncluido);
+        
+        subtotal += subtotalItem;
+        montoIva += ivaItem;
+        total += montoItem;
+    });
+    
+    $('#subtotalNDDebito').text(formatNumber(subtotal));
+    $('#ivaNDDebito').text(formatNumber(montoIva));
+    $('#totalNDDebito').text(formatNumber(total));
+
+    // Validar formulario
+    validarFormulario();
+}
+
+// ===================== VALIDAR FORMULARIO =====================
+function validarFormulario() {
+    let total = 0;
+    $('.item-select:checked').each(function() {
+        const $montoInput = $(this).closest('tr').find('.monto-debitar');
+        total += parseFloat($montoInput.attr('data-raw-value')) || 0;
+    });
+
+    const esValido = $('#id_factura_compra_original').val() != 0
+                    && $('#nroNotaDebito').val().trim()
+                    && $('#motivoND').val().trim()
+                    && total > 0;
+
+    $('#btnGuardarNotaDebito').prop('disabled', !esValido);
+}
+
+// ===================== GUARDAR ND =====================
+function guardarNotaDebito() {
+    const total = parseFloat($('#totalNDDebito').text().replace(/\./g, '')) || 0;
+    if (total <= 0) { 
+        Swal.fire('Error', 'Debe debitar un monto mayor a cero.', 'error'); 
+        return; 
+    }
+
+    const detalleDebitar = [];
+    
+    $('.item-select:checked').each(function() {
+        const $checkbox = $(this);
+        const $row = $checkbox.closest('tr');
+        const $montoInput = $row.find('.monto-debitar');
+        const $conceptoInput = $row.find('.concepto-debito');
+
+        const montoDebitado = parseFloat($montoInput.attr('data-raw-value')) || 0;
+        
+        if (montoDebitado > 0) {
+            const factorAplicacion = parseFloat($checkbox.attr('data-factor-aplicacion')) || 1;
+            const divisorIncluido = parseFloat($checkbox.attr('data-divisor-incluido')) || 1;
+            
+            const subtotalLinea = Math.round(montoDebitado / factorAplicacion);
+            const ivaLinea = Math.round(montoDebitado / divisorIncluido);
+            
+            detalleDebitar.push({
+                id_detalle_fc_original: $checkbox.data('detalle-fc-id'),
+                monto_debitado: montoDebitado,
+                subtotal: subtotalLinea,
+                iva: ivaLinea,
+                porcentaje_iva: parseFloat($checkbox.data('tax-percentage')) || 0,
+                concepto: $conceptoInput.val() || ''
+            });
+        }
+    });
+
+    const dataND = {
+        id_factura_compra_original: $('#id_factura_compra_original').val(),
+        id_timbrado_nd: $('#selectTimbradoND').val(),
+        nro_nota_debito: $('#nroNotaDebito').val(),
+        fecha_emision_nd: $('#fechaEmisionND').val(),
+        motivo_nd: $('#motivoND').val(),
+        monto_total_debito: total,
+        detalle: detalleDebitar
+    };
+
+    // Mostrar confirmación
+    let resumenHtml = '<div class="table-responsive"><table class="table table-sm">';
+    resumenHtml += '<thead><tr><th>Producto</th><th>Concepto</th><th>Monto</th><th>IVA</th></tr></thead><tbody>';
+    
+    detalleDebitar.forEach(item => {
+        const $row = $(`.item-select[data-detalle-fc-id="${item.id_detalle_fc_original}"]`).closest('tr');
+        const descripcion = $row.find('td:nth-child(3)').text();
+        resumenHtml += `<tr>
+            <td>${descripcion}</td>
+            <td>${item.concepto || '-'}</td>
+            <td class="text-right">${formatNumber(item.monto_debitado)}</td>
+            <td class="text-right">${formatNumber(item.iva)}</td>
+        </tr>`;
+    });
+    
+    resumenHtml += `<tr class="bg-light font-weight-bold">
+        <td colspan="2" class="text-right">TOTAL:</td>
+        <td class="text-right">${formatNumber(total)}</td>
+        <td></td>
+    </tr>`;
+    resumenHtml += '</tbody></table></div>';
+
+    Swal.fire({
+        title: 'Confirmar Nota de Débito',
+        html: resumenHtml,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonText: 'Generar Nota de Débito',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#e67e22',
+        width: '700px'
+    }).then((result) => {
+        if (result.isConfirmed) {
+            enviarNotaDebito(dataND);
+        }
+    });
+}
+
+function enviarNotaDebito(dataND) {
+    $.ajax({
+        url: URLS.guardar_nota_debito,
+        type: 'POST',
+        data: JSON.stringify(dataND),
+        contentType: 'application/json',
+        beforeSend: function() {
+            Swal.fire({
+                title: 'Guardando...',
+                text: 'Creando nota de débito',
+                allowOutsideClick: false,
+                didOpen: () => Swal.showLoading()
+            });
+        },
+        success: function(response) {
+            Swal.close();
+            if (response.success) {
+                Swal.fire({
+                    title: 'Éxito',
+                    text: `Nota de débito ${dataND.nro_nota_debito} creada correctamente`,
+                    icon: 'success'
+                }).then(() => {
+                    limpiarFormularioND();
+                });
+            } else {
+                Swal.fire('Error', response.message || 'Error al crear nota de débito', 'error');
+            }
+        },
+        error: function(xhr) {
+            Swal.close();
+            const mensaje = xhr.responseJSON?.message || 'Error al crear nota de débito';
+            Swal.fire('Error', mensaje, 'error');
+        }
+    });
+}
+
+// ===================== SELECCIÓN DE FACTURA =====================
+function seleccionarFactura(facturaData) {
+    $('#modalBuscarFactura').modal('hide');
+    
+    $('#id_factura_compra_original').val(facturaData.id);
+    $('#factura_compra_texto').val(`${facturaData.nro_factura} - ${facturaData.proveedor_nombre}`);
+    $('#numeroFC').text(`${facturaData.nro_factura}`);
+    $('#proveedorFC').text(`${facturaData.proveedor_nombre}`);
+    $('#fechaEmisionFC').text(`${facturaData.fecha_emision}`);
+    $('#totalFC').text(`${formatearMoneda(facturaData.monto_total)}`);
+
+    $('#infoFCSeleccionada').slideDown();
+    $('#paso1CardND').removeClass('activo').addClass('completado');
+    $('#paso2CardND').addClass('activo');
+    $('#nroNotaDebito, #fechaEmisionND, #motivoND').prop('disabled', false);
+
+    cargarTimbradosND(facturaData.proveedor_id);
+}
+
+function cargarTimbradosND(proveedorId) {
+    const url_timbrado = URLS.getTimbrado.replace(/0$/, proveedorId);
+
+    $.ajax({
+        url: url_timbrado,
+        type: 'GET',
+        success: function(response) {
+            const select = $('#selectTimbradoND');
+            select.empty();
+            select.prop('disabled', false);
+            
+            if (response.data.length === 0) {
+                select.append('<option selected disabled>Sin timbrados activos</option>');
+                $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
+            } else {
+                select.append('<option selected disabled>Seleccione timbrado...</option>');
+                response.data.forEach(timbrado => {
+                    const fechaVenc = new Date(timbrado.fecha_vencimiento);
+                    const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
+                    select.append(`
+                        <option value="${timbrado.id_timbrado}">
+                            ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
+                        </option>
+                    `);
+                });
+                $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
+            }
+        }
+    });
+}
+
+// ===================== FORMULARIO =====================
+function limpiarFormularioND() {
+    $('#formNotaDebito')[0].reset();
+    $('#id_factura_compra_original').val(0);
+    $('#factura_compra_texto').val('');
+    $('#infoFCSeleccionada, #detalleNDWrapper').slideUp();
+    $('#detalleNotaDebitoTable tbody').empty();
+    $('#selectTimbradoND').empty().append('<option value="">Seleccione...</option>');
+
+    $('#paso1CardND').removeClass('completado').addClass('activo');
+    $('#paso2CardND').removeClass('activo');
+    $('#nroNotaDebito, #fechaEmisionND, #motivoND').prop('disabled', true);
+    $('#btnGuardarNotaDebito').prop('disabled', true);
+
+    $('#subtotalNDDebito, #ivaNDDebito, #totalNDDebito').text('0');
+}
+
+function cambiarFacturaOriginal() {
+    limpiarFormularioND();
+    $('#modalBuscarFactura').modal('show');
+}
+
+function validarNumeroNDCompleto(input) {
+    const valor = input.value.replace(/\D/g, '');
+    if (valor.length !== 13) {
+        input.setCustomValidity('El número de ND debe tener 13 dígitos en formato 000-000-0000000');
+        return false;
+    } else {
+        input.setCustomValidity('');
+        return true;
+    }
+}
+
+// ===================== INICIALIZACIÓN =====================
+$(document).ready(function() {
+    $('.select2').select2({ theme: 'bootstrap4' });
+
+    const $nroNotaDebito = $('#nroNotaDebito');
+    
+    $nroNotaDebito.on('focus', function() {
+        const self = this;
+        setTimeout(function() { $(self).val(''); }, 10);
+    });
+    
+    $nroNotaDebito.on('input', function() {
+        let numerosIngresados = $(this).val().replace(/[^0-9]/g, '');
+        numerosIngresados = numerosIngresados.substring(0, 13);
+        
+        let resultado = '';
+        if (numerosIngresados.length > 0) {
+            resultado += numerosIngresados.substring(0, Math.min(3, numerosIngresados.length));
+        }
+        if (numerosIngresados.length > 3) {
+            resultado += '-' + numerosIngresados.substring(3, Math.min(6, numerosIngresados.length));
+        }
+        if (numerosIngresados.length > 6) {
+            resultado += '-' + numerosIngresados.substring(6);
+        }
+        $(this).val(resultado);
+    });
+    
+    $nroNotaDebito.on('blur', function() {
+        let valor = $(this).val().replace(/[^0-9]/g, '');
+        if (valor.length === 0) { $(this).val(''); return; }
+        
+        if (valor.length > 0 && valor.length < 13) {
+            let grupo1 = valor.substring(0, Math.min(3, valor.length)).padStart(3, '0');
+            let formateado = grupo1;
+            
+            if (valor.length > 3) {
+                formateado += '-' + valor.substring(3, Math.min(6, valor.length)).padStart(3, '0');
+            } else {
+                formateado += '-000';
+            }
+            
+            if (valor.length > 6) {
+                formateado += '-' + valor.substring(6).padStart(7, '0');
+            } else {
+                formateado += '-0000000';
+            }
+            
+            $(this).val(formateado);
+        }
+        validarNumeroNDCompleto(this);
+    });
+
+    // Seleccionar factura desde modal
+    $(document).on('click', '.btn-select-factura', function() {
+        const id_factura = $(this).data('id');
+        seleccionarFactura({
+            id: $(this).data('id'),
+            nro_factura: $(this).data('nro'),
+            proveedor_nombre: $(this).data('prov'),
+            proveedor_id: $(this).data('prov-id'),
+            fecha_emision: $(this).data('fecha'),
+            monto_total: $(this).data('monto')
+        });
+        
+        const url = URLS.verFactura.replace(/0$/, id_factura);
+            
+        $.ajax({
+            url: url,
+            type: 'GET',
+            beforeSend: function() {
+                Swal.fire({
+                    title: 'Cargando...',
+                    text: 'Obteniendo detalle de la factura',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+            },
+            success: function(response) {
+                Swal.close();
+                if (response.success && response.data) {
+                    cargarDatosFactura(response.data);
+                } else {
+                    Swal.fire('Error', 'No se pudo obtener el detalle de la factura', 'error');
+                }
+            },
+            error: function(xhr) {
+                Swal.close();
+                const mensaje = xhr.responseJSON?.message || 'Error al obtener detalle de factura';
+                Swal.fire('Error', mensaje, 'error');
+            }
+        });
+    });
+
+    $('#btnGuardarNotaDebito').on('click', guardarNotaDebito);
+    $('#nroNotaDebito, #motivoND').on('change input', validarFormulario);
+});
+
+</script>
+{% endblock %}

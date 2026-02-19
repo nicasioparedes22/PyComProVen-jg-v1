@@ -358,6 +358,7 @@ $(document).ready(function() {
         background-color: #f8f9fa !important;
         font-weight: bold;
         font-family: 'Courier New', monospace;
+        text-align: right !important;
     }
     #resumen-totales {
         border: 2px solid #dee2e6;
@@ -633,35 +634,35 @@ $(document).ready(function() {
 
 
        function cargarDetallePresupuesto(detalle) {
-        const $tableBody = $('#detalleCotizacionTable tbody');
-        $tableBody.empty();
+    const $tableBody = $('#detalleCotizacionTable tbody');
+    $tableBody.empty();
 
-        if (!Array.isArray(detalle) || detalle.length === 0) {
-            $tableBody.append('<tr><td colspan="10" class="text-center">Este presupuesto no tiene items.</td></tr>');
-            mostrarResumenTotales(0, 0, 0, 0);
-            return;
-        }
-
-        detalle.forEach((item, index) => {
-            const filaHtml = crearFilaPresupuesto(item, index);
-            $tableBody.append(filaHtml);
-        });
-
-        $('#detalleCotizacionTable tbody tr').each(function() {
-            const $fila = $(this);
-            calcularSubtotalFila($fila);
-            
-            const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
-            const cantidadProveedor = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
-
-            if (cantidadProveedor === 0) marcarItemComoNoDisponible($fila);
-            else if (cantidadProveedor < cantidadPedido) marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
-            else marcarItemComoDisponible($fila);
-        });
-
-        calcularTotales();
-        configurarEventosCalculo();
+    if (!Array.isArray(detalle) || detalle.length === 0) {
+        $tableBody.append('<tr><td colspan="10" class="text-center">Este presupuesto no tiene items.</td></tr>');
+        mostrarResumenTotales(0, 0, 0, 0);
+        return;
     }
+
+    detalle.forEach((item, index) => {
+        const filaHtml = crearFilaPresupuesto(item, index);
+        $tableBody.append(filaHtml);
+    });
+
+    $('#detalleCotizacionTable tbody tr').each(function() {
+        const $fila = $(this);
+        calcularSubtotalFila($fila);
+        
+        const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').attr('data-raw-value')) || 0;
+        const cantidadProveedor = parseFloat($fila.find('.cantidad-proveedor').attr('data-raw-value')) || 0;
+
+        if (cantidadProveedor === 0) marcarItemComoNoDisponible($fila);
+        else if (cantidadProveedor < cantidadPedido) marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
+        else marcarItemComoDisponible($fila);
+    });
+
+    calcularTotales();
+    configurarEventosCalculo();
+}
 
    function crearFilaPresupuesto(item, index) {
         const cantidadPedido = parseFloat(item.cantidad_pedido) || 0;
@@ -681,12 +682,12 @@ $(document).ready(function() {
                     <input type="hidden" name="detalle[${index}][estado_item]" value="${item.estado_item}">
                 </td>
                 <td class="text-center align-middle"><span class="unidad-display">${item.unidad_medida}</span><input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida}"></td>
-                <td><input type="number" class="form-control form-control-sm cantidad-pedido text-right" value="${cantidadPedido}" readonly name="detalle[${index}][cantidad_pedido]"></td>
-                <td><input type="number" class="form-control form-control-sm cantidad-proveedor text-right" value="${cantidadProveedor}" name="detalle[${index}][cantidad_proveedor]"></td>
+                               <td><input type="text" class="form-control form-control-sm cantidad-pedido text-right" value="${formatearCantidad(cantidadPedido)}" data-raw-value="${cantidadPedido}" readonly name="detalle[${index}][cantidad_pedido]"></td>
+                <td><input type="text" class="form-control form-control-sm cantidad-proveedor text-right" value="${formatearCantidad(cantidadProveedor)}" data-raw-value="${cantidadProveedor}" name="detalle[${index}][cantidad_proveedor]"></td>
                 <td>
                     <div class="input-group input-group-sm">
                         <div class="input-group-prepend"><span class="input-group-text gs">Gs.</span></div>
-                        <input type="text" class="form-control precio-item" name="detalle[${index}][precio_unitario]" value="${formatearNumeroInput(precioUnitario)}" data-raw-value="${precioUnitario}">
+                        <input type="text" class="form-control precio-item"   autocomplete="off" name="detalle[${index}][precio_unitario]" value="${formatearNumeroInput(precioUnitario)}" data-raw-value="${precioUnitario}">
                     </div>
                 </td>
                 <td>
@@ -710,152 +711,160 @@ $(document).ready(function() {
         `;
     }
 
-    function crearFilaItem(item, index) {
-        const cantidad = parseFloat(item.cantidad) || 0;
-        const precioUnitario = 0;
-        const impuesto = parseFloat(item.porcentaje) || 0;
-        const impuestoDescripcion = item.impuesto_descripcion || '';
-        return `
-            <tr data-index="${index}">
-                <td class="text-center align-middle">${index + 1}</td>
-                <td class="align-middle">
-                    <span class="codigo-display">${item.codigo_item || 'N/A'}</span>
-                    <input type="hidden" name="detalle[${index}][codigo_item]" value="${item.codigo_item || ''}">
-                </td>
-                <td class="align-middle">
-                    <div class="descripcion-tooltip" title="${item.descripcion || 'Sin descripción'}">
-                        ${item.descripcion || 'Sin descripción'}
-                        ${item.marca ? `<small class="text-muted d-block">Marca: ${item.marca}</small>` : ''}
+  function crearFilaItem(item, index) {
+    const cantidad = parseFloat(item.cantidad) || 0;
+    const precioUnitario = 0;
+    const impuesto = parseFloat(item.porcentaje) || 0;
+    const impuestoDescripcion = item.impuesto_descripcion || '';
+    return `
+        <tr data-index="${index}">
+            <td class="text-center align-middle">${index + 1}</td>
+            <td class="align-middle">
+                <span class="codigo-display">${item.codigo_item || 'N/A'}</span>
+                <input type="hidden" name="detalle[${index}][codigo_item]" value="${item.codigo_item || ''}">
+            </td>
+            <td class="align-middle">
+                <div class="descripcion-tooltip" title="${item.descripcion || 'Sin descripción'}">
+                    ${item.descripcion || 'Sin descripción'}
+                    ${item.marca ? `<small class="text-muted d-block">Marca: ${item.marca}</small>` : ''}
+                </div>
+                <input type="hidden" name="detalle[${index}][descripcion]" value="${item.descripcion || ''}">
+                <input type="hidden" name="detalle[${index}][marca]" value="${item.marca || ''}">
+            </td>
+            <td class="text-center align-middle">
+                <span class="unidad-display">${item.unidad_medida || 'UND'}</span>
+                <input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida || 'UND'}">
+            </td>
+            <td>
+                <input type="text"
+                    class="form-control form-control-sm cantidad-pedido text-right"
+                    value="${formatearCantidad(cantidad)}" data-raw-value="${cantidad}" readonly
+                    name="detalle[${index}][cantidad_pedido]">
+            </td>
+            <td>
+                <input type="text"
+                    class="form-control form-control-sm cantidad-proveedor text-right"
+                    value="${formatearCantidad(cantidad)}" data-raw-value="${cantidad}"
+                    name="detalle[${index}][cantidad_proveedor]"
+                    data-original="${cantidad}">
+                <input type="hidden" name="detalle[${index}][estado_item]" value="disponible">
+            </td>
+            <td>
+                <div class="input-group input-group-sm">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text gs">Gs.</span>
                     </div>
-                    <input type="hidden" name="detalle[${index}][descripcion]" value="${item.descripcion || ''}">
-                    <input type="hidden" name="detalle[${index}][marca]" value="${item.marca || ''}">
-                </td>
-                <td class="text-center align-middle">
-                    <span class="unidad-display">${item.unidad_medida || 'UND'}</span>
-                    <input type="hidden" name="detalle[${index}][unidad_medida]" value="${item.unidad_medida || 'UND'}">
-                </td>
-                <td>
-                    <input type="number"
-                        class="form-control form-control-sm cantidad-pedido text-right"
-                        value="${cantidad}" readonly
-                        name="detalle[${index}][cantidad_pedido]">
-                </td>
-                <td>
-                    <input type="number"
-                        class="form-control form-control-sm cantidad-proveedor text-right"
-                        value="${cantidad}"
-                        min="0"
-                        step="0.01"
-                        name="detalle[${index}][cantidad_proveedor]"
-                        data-original="${cantidad}">
-                    <input type="hidden" name="detalle[${index}][estado_item]" value="disponible">
-                </td>
-                <td>
-                    <div class="input-group input-group-sm">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text gs">Gs.</span>
-                        </div>
-                        <input type="text"
-                            class="form-control precio-item"
-                            name="detalle[${index}][precio_unitario]"
-                            value="0"
-                            placeholder="0"
-                            data-original="0"
-                            data-raw-value="0">
-                    </div>
-                </td>
-                <td>
-                    <div class="input-group input-group-sm">
-                        <input type="text"
-                            class="form-control impuesto-item text-center"
-                            value="${impuesto.toFixed(2)}%"
-                            readonly
-                            title="${impuestoDescripcion}"
-                            style="background-color: #e9ecef;">
-                        <input type="hidden" name="detalle[${index}][porcentaje]" value="${impuesto}">
-                        <input type="hidden" name="detalle[${index}][impuesto_descripcion]" value="${impuestoDescripcion}">
-                        <input type="hidden" name="detalle[${index}][divisor_incluido]" value="${item.divisor_incluido || ''}">
-                        <input type="hidden" name="detalle[${index}][id_unidad_medida]" value="${item.id_unidad_medida || ''}">
-                        <input type="hidden" name="detalle[${index}][id_impuesto]" value="${item.id_impuesto || ''}">
-                    </div>
-                </td>
-                <td>
-                    <div class="input-group input-group-sm">
-                        <div class="input-group-prepend">
-                            <span class="input-group-text gs">Gs.</span>
-                        </div>
-                        <input type="text"
-                            class="form-control subtotal-item"
-                            value="0"
-                            readonly
-                            tabindex="-1">
-                    </div>
-                </td>
-                <td>
                     <input type="text"
-                        class="form-control form-control-sm observacion-item"
-                        name="detalle[${index}][observacion]"
-                        placeholder="Observaciones..."
-                        maxlength="255">
-                </td>
-            </tr>
-        `;
-    }
+                        class="form-control precio-item"
+                        name="detalle[${index}][precio_unitario]"
+                        value="0"
+                        placeholder="0"
+                        data-original="0"
+                        data-raw-value="0"
+                        autocomplete="off">
+                </div>
+            </td>
+            <td>
+                <div class="input-group input-group-sm">
+                    <input type="text"
+                        class="form-control impuesto-item text-center"
+                        value="${impuesto.toFixed(2)}%"
+                        readonly
+                        title="${impuestoDescripcion}"
+                        style="background-color: #e9ecef;">
+                    <input type="hidden" name="detalle[${index}][porcentaje]" value="${impuesto}">
+                    <input type="hidden" name="detalle[${index}][impuesto_descripcion]" value="${impuestoDescripcion}">
+                    <input type="hidden" name="detalle[${index}][divisor_incluido]" value="${item.divisor_incluido || ''}">
+                    <input type="hidden" name="detalle[${index}][id_unidad_medida]" value="${item.id_unidad_medida || ''}">
+                    <input type="hidden" name="detalle[${index}][id_impuesto]" value="${item.id_impuesto || ''}">
+                </div>
+            </td>
+            <td>
+                <div class="input-group input-group-sm">
+                    <div class="input-group-prepend">
+                        <span class="input-group-text gs">Gs.</span>
+                    </div>
+                    <input type="text"
+                        class="form-control subtotal-item"
+                        value="0"
+                        readonly
+                        tabindex="-1">
+                </div>
+            </td>
+            <td>
+                <input type="text"
+                    class="form-control form-control-sm observacion-item"
+                    name="detalle[${index}][observacion]"
+                    placeholder="Observaciones..."
+                    maxlength="255">
+            </td>
+        </tr>
+    `;
+}
 
     // ==================== EVENTOS Y CÁLCULOS ====================
 
-    function configurarEventosCalculo() {
-        const $tableBody = $('#detalleCotizacionTable tbody');
-        $tableBody.off('input focus blur keydown', '.cantidad-proveedor, .precio-item');
+   function configurarEventosCalculo() {
+    const $tableBody = $('#detalleCotizacionTable tbody');
+    $tableBody.off('input focus blur keydown', '.cantidad-proveedor, .precio-item');
 
-        // Automático: actualiza estado según cantidad proveedor
-        $tableBody.on('input', '.cantidad-proveedor', function() {
-            const $input = $(this);
-            const $fila = $input.closest('tr');
-            const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
-            const cantidadProveedor = parseFloat($input.val()) || 0;
+    // Automático: actualiza estado según cantidad proveedor
+    $tableBody.on('input', '.cantidad-proveedor', function() {
+        const $input = $(this);
+        const $fila = $input.closest('tr');
+        const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').attr('data-raw-value')) || 0;
+        let valor = $input.val().replace(/[^\d,]/g, '');
+        const cantidadProveedor = limpiarCantidad(valor);
+        $input.attr('data-raw-value', cantidadProveedor);
 
-            // Limpia badges viejos
-            $fila.find('.badge').remove();
-            $fila.find('.descripcion-tooltip').parent().find('.text-warning').remove();
+        // Limpia badges viejos
+        $fila.find('.badge').remove();
+        $fila.find('.descripcion-tooltip').parent().find('.text-warning').remove();
 
-            if (cantidadProveedor === 0) {
-                marcarItemComoNoDisponible($fila);
-            } else if (cantidadProveedor < cantidadPedido) {
-                marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
-            } else {
-                marcarItemComoDisponible($fila);
-            }
-            calcularSubtotalFila($fila);
-            calcularTotales();
-        });
+        if (cantidadProveedor === 0) {
+            marcarItemComoNoDisponible($fila);
+        } else if (cantidadProveedor < cantidadPedido) {
+            marcarItemComoParcial($fila, cantidadPedido - cantidadProveedor);
+        } else {
+            marcarItemComoDisponible($fila);
+        }
+        calcularSubtotalFila($fila);
+        calcularTotales();
+    });
 
-        // Precio editable
-        $tableBody.on('input', '.precio-item', function() {
-            const $input = $(this);
-            let valor = $input.val();
-            valor = valor.replace(/[^\d]/g, '');
-            if (valor === '') {
-                $input.val('0');
-                $input.attr('data-raw-value', '0');
-            } else {
-                const numeroLimpio = parseInt(valor) || 0;
-                $input.attr('data-raw-value', numeroLimpio);
-                $input.val(formatearNumeroInput(numeroLimpio));
-            }
-            const $fila = $input.closest('tr');
-            calcularSubtotalFila($fila);
-            calcularTotales();
-        });
+    // Precio editable
+    $tableBody.on('input', '.precio-item', function() {
+        const $input = $(this);
+        let valor = $input.val();
+        valor = valor.replace(/[^\d]/g, '');
+        if (valor === '') {
+            $input.val('0');
+            $input.attr('data-raw-value', '0');
+        } else {
+            const numeroLimpio = parseInt(valor) || 0;
+            $input.attr('data-raw-value', numeroLimpio);
+            $input.val(formatearNumeroInput(numeroLimpio));
+        }
+        const $fila = $input.closest('tr');
+        calcularSubtotalFila($fila);
+        calcularTotales();
+    });
 
-        // Enter para navegación
-        $tableBody.on('keydown', '.cantidad-proveedor, .precio-item', function(e) {
-            if (e.key === 'Enter') {
-                e.preventDefault();
-                navegarSiguienteCampo($(this));
-            }
-        });
-    }
+    // Enter para navegación
+    $tableBody.on('keydown', '.cantidad-proveedor, .precio-item', function(e) {
+        if (e.key === 'Enter') {
+            e.preventDefault();
+            navegarSiguienteCampo($(this));
+        }
+    });
+
+    // Reformatear cantidad al salir del campo
+    $tableBody.on('blur', '.cantidad-proveedor', function() {
+        const $input = $(this);
+        const rawValue = parseFloat($input.attr('data-raw-value')) || 0;
+        $input.val(formatearCantidad(rawValue));
+    });
+}
 
     // ==================== ESTADOS ====================
 
@@ -864,17 +873,17 @@ $(document).ready(function() {
         $fila.find('input[name*="[estado_item]"]').val('disponible');
         $fila.css('opacity', '1');
     }
-    function marcarItemComoParcial($fila, diferencia) {
-        $fila.removeClass('item-no-disponible').addClass('item-parcial');
-        $fila.find('input[name*="[estado_item]"]').val('parcial');
-        $fila.css('opacity', '1');
-        $fila.find('.codigo-display').parent().append(`<br><span class="badge badge-warning">PARCIAL</span>`);
-        $fila.find('.descripcion-tooltip').parent().append(
-            `<small class="text-warning d-block" style="color: #b3890b !important;">` +
-            `<i class="fas fa-exclamation-triangle"></i> Faltante: ${diferencia} unidades` +
-            `</small>`
-        );
-    }
+ function marcarItemComoParcial($fila, diferencia) {
+    $fila.removeClass('item-no-disponible').addClass('item-parcial');
+    $fila.find('input[name*="[estado_item]"]').val('parcial');
+    $fila.css('opacity', '1');
+    $fila.find('.codigo-display').after(`<span class="badge badge-warning ml-1">PARCIAL</span>`);
+    $fila.find('.descripcion-tooltip').after(
+        `<small class="text-warning" style="color: #b3890b !important; font-size: 0.75em;">` +
+        `<i class="fas fa-exclamation-triangle"></i> Faltante: ${formatearCantidad(diferencia)}` +
+        `</small>`
+    );
+}
     function marcarItemComoNoDisponible($fila) {
         $fila.removeClass('item-parcial').addClass('item-no-disponible');
         $fila.find('input[name*="[estado_item]"]').val('no_disponible');
@@ -883,45 +892,41 @@ $(document).ready(function() {
     }
 
     // ==================== CALCULO DE SUBTOTALES Y TOTALES ====================
+function calcularSubtotalFila($fila) {
+    const cantidad = parseFloat($fila.find('.cantidad-proveedor').attr('data-raw-value')) || 0;
+    const precioRaw = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+    const subtotal = cantidad * precioRaw;
+    $fila.find('.subtotal-item').val(formatearNumeroInput(subtotal));
+    $fila.addClass('fila-calculada');
+    setTimeout(() => $fila.removeClass('fila-calculada'), 1000);
+}
 
-    function calcularSubtotalFila($fila) {
-        const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+
+function calcularTotales() {
+    let subtotalGeneral = 0;
+    let impuestoGeneral = 0;
+    let totalItems = 0;
+
+    $('#detalleCotizacionTable tbody tr').each(function() {
+        const $fila = $(this);
+        const cantidad = parseFloat($fila.find('.cantidad-proveedor').attr('data-raw-value')) || 0;
         const precioRaw = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+        const divisor_incluido = parseFloat($fila.find('input[name*="[divisor_incluido]"]').val()) || 0;
+
         const subtotal = cantidad * precioRaw;
-        $fila.find('.subtotal-item').val(formatearNumeroInput(subtotal));
-        $fila.addClass('fila-calculada');
-        setTimeout(() => $fila.removeClass('fila-calculada'), 1000);
-    }
+        const impuestoMonto = (subtotal / divisor_incluido);
 
-    function calcularTotales() {
-        let subtotalGeneral = 0;
-        let impuestoGeneral = 0;
-        let totalItems = 0;
+        subtotalGeneral += subtotal;
+        impuestoGeneral += impuestoMonto;
 
-        $('#detalleCotizacionTable tbody tr').each(function() {
-            const $fila = $(this);
-            const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
-            const precioRaw = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
-            const divisor_incluido = parseFloat($fila.find('input[name*="[divisor_incluido]"]').val()) || 0;
+        if (cantidad > 0) {
+            totalItems++;
+        }
+    });
 
-
-            const subtotal = cantidad * precioRaw;
-         
-            const impuestoMonto = (subtotal / divisor_incluido);
-
-     
-            subtotalGeneral += subtotal;
-            impuestoGeneral += impuestoMonto;
-        
-
-            if (cantidad > 0) {
-                totalItems++;
-            }
-        });
-
-        const totalGeneral = subtotalGeneral;
-        mostrarResumenTotales(subtotalGeneral, impuestoGeneral, totalGeneral, totalItems);
-    }
+    const totalGeneral = subtotalGeneral;
+    mostrarResumenTotales(subtotalGeneral, impuestoGeneral, totalGeneral, totalItems);
+}
 
     // ==================== RESUMEN DE TOTALES ====================
 
@@ -1095,48 +1100,43 @@ $(document).ready(function() {
             // Armado del detalle
             const filasDetalle = [];
 
-            $('#detalleCotizacionTable tbody tr').each(function() {
-                    const $tr = $(this);
+     $('#detalleCotizacionTable tbody tr').each(function() {
+    const $tr = $(this);
 
-                    const codigo = $tr.find('input[name*="[codigo_item]"]').val();
-                    const descripcion = $tr.find('input[name*="[descripcion]"]').val();
-                    const marca = $tr.find('input[name*="[marca]"]').val();
-                    const unidad_medida = $tr.find('input[name*="[unidad_medida]"]').val();
-                    const cantidad_pedido = $tr.find('.cantidad-pedido').val();
-                    const cantidad_proveedor = $tr.find('.cantidad-proveedor').val();
-                    const precio_unitario = $tr.find('.precio-item').attr('data-raw-value');
-                    const porcentaje = $tr.find('input[name*="[porcentaje]"]').val();
-                    const impuesto_descripcion = $tr.find('input[name*="[impuesto_descripcion]"]').val();
-                    const divisor_incluido = $tr.find('input[name*="[divisor_incluido]"]').val();
-                    const observacion = $tr.find('.observacion-item').val() || "";
-                    const estado_item = $tr.find('input[name*="[estado_item]"]').val();
-                    const id_unidad_medida = $tr.find('input[name*="[id_unidad_medida]"]').val();
-                    const id_impuesto = $tr.find('input[name*="[id_impuesto]"]').val();
+    const codigo = $tr.find('input[name*="[codigo_item]"]').val();
+    const descripcion = $tr.find('input[name*="[descripcion]"]').val();
+    const marca = $tr.find('input[name*="[marca]"]').val();
+    const unidad_medida = $tr.find('input[name*="[unidad_medida]"]').val();
+    const cantidad_pedido = $tr.find('.cantidad-pedido').attr('data-raw-value');
+    const cantidad_proveedor = $tr.find('.cantidad-proveedor').attr('data-raw-value');
+    const precio_unitario = $tr.find('.precio-item').attr('data-raw-value');
+    const porcentaje = $tr.find('input[name*="[porcentaje]"]').val();
+    const impuesto_descripcion = $tr.find('input[name*="[impuesto_descripcion]"]').val();
+    const divisor_incluido = $tr.find('input[name*="[divisor_incluido]"]').val();
+    const observacion = $tr.find('.observacion-item').val() || "";
+    const estado_item = $tr.find('input[name*="[estado_item]"]').val();
+    const id_unidad_medida = $tr.find('input[name*="[id_unidad_medida]"]').val();
+    const id_impuesto = $tr.find('input[name*="[id_impuesto]"]').val();
 
-
-
-
-                    // Solo pushea si hay código y cantidad válida
-                    if (codigo && cantidad_proveedor && parseFloat(cantidad_proveedor) >= 0) {
-                        filasDetalle.push({
-                            codigo_item: codigo,
-                            descripcion: descripcion,
-                            marca: marca,
-                            unidad_medida: unidad_medida,
-                            cantidad_pedido: parseFloat(cantidad_pedido),
-                            cantidad_proveedor: parseFloat(cantidad_proveedor),
-                            precio_unitario: parseFloat(precio_unitario) || 0,
-                            porcentaje: parseFloat(porcentaje) || 0,
-                            impuesto_descripcion: impuesto_descripcion,
-                            divisor_incluido: divisor_incluido,
-                            observacion: observacion,
-                            estado_item: estado_item,
-                            id_unidad_medida: id_unidad_medida,
-                            id_impuesto: id_impuesto
-                        });
-                    }
-                });
-
+    if (codigo && cantidad_proveedor && parseFloat(cantidad_proveedor) >= 0) {
+        filasDetalle.push({
+            codigo_item: codigo,
+            descripcion: descripcion,
+            marca: marca,
+            unidad_medida: unidad_medida,
+            cantidad_pedido: parseFloat(cantidad_pedido),
+            cantidad_proveedor: parseFloat(cantidad_proveedor),
+            precio_unitario: parseFloat(precio_unitario) || 0,
+            porcentaje: parseFloat(porcentaje) || 0,
+            impuesto_descripcion: impuesto_descripcion,
+            divisor_incluido: divisor_incluido,
+            observacion: observacion,
+            estado_item: estado_item,
+            id_unidad_medida: id_unidad_medida,
+            id_impuesto: id_impuesto
+        });
+    }
+});
             // Validar Estado en alta
             if (typeof botonPresionado !== 'undefined' && botonPresionado === 'alta') {
                 const estadoText = $('#estado_id option:selected').text().trim();
@@ -1242,18 +1242,14 @@ $(document).ready(function() {
             if (typeof botonPresionado !== 'undefined') botonPresionado = null;
     });
 
- function validarFormularioCotizacion(botonPresionado) {
+function validarFormularioCotizacion(botonPresionado) {
     let errores = [];
 
-    // 1) Nro Presupuesto solo obligatorio si NO es alta
     if (botonPresionado !== 'alta') {
         if (!$('#nro_presupuesto').val().trim()) errores.push('El campo "Nro Presupuesto" es obligatorio.');
     }
-    // Estado obligatorio siempre
     if (!$('#estado_id').val()) errores.push('Debe seleccionar un Estado de Presupuesto.');
-    // Proveedor (tanto id como nombre)
     if (!$('#id_proveedor').val() || !$('#proveedor').val().trim()) errores.push('Debe seleccionar un Proveedor.');
-    // Fechas obligatorias
     if (!$('#fecha_vigencia').val()) errores.push('La Fecha de Vigencia es obligatoria.');
     if (!$('#fecha_vencimiento').val()) errores.push('La Fecha de Vencimiento es obligatoria.');
 
@@ -1261,24 +1257,21 @@ $(document).ready(function() {
 
     $('#detalleCotizacionTable tbody tr').each(function(index) {
         const $fila = $(this);
-        const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').val()) || 0;
-        const cantidad = parseFloat($fila.find('.cantidad-proveedor').val()) || 0;
+        const cantidadPedido = parseFloat($fila.find('.cantidad-pedido').attr('data-raw-value')) || 0;
+        const cantidad = parseFloat($fila.find('.cantidad-proveedor').attr('data-raw-value')) || 0;
         const precio = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
         const porcentajeImpuesto = parseFloat($fila.find('input[name*="[porcentaje]"]').val()) || 0;
 
-        // Limpia resaltado viejo
         $fila.removeClass('table-danger');
 
         if (cantidad > 0) {
             detalleVacio = false;
 
-            // 1. Si NO es exento (porcentajeImpuesto != 0) y precio es 0: Error
             if (porcentajeImpuesto !== 0 && precio === 0) {
                 $fila.addClass('table-danger');
                 errores.push(`Debe cargar precio mayor a 0 para ítems gravados (fila ${index + 1}).`);
             }
 
-            // 2. Cantidad proveedor NO puede ser mayor que pedido
             if (cantidad > cantidadPedido) {
                 $fila.addClass('table-danger');
                 errores.push(`La cantidad del proveedor no puede superar la cantidad pedida (fila ${index + 1}).`);
@@ -1297,6 +1290,33 @@ $(document).ready(function() {
     return true;
 }
 
+
+function limpiarNumero(valorTexto) {
+    return parseFloat(valorTexto.toString().replace(/\./g, '').replace(/[^\d]/g, '')) || 0;
+}
+
+
+function formatearCantidad(numero) {
+    if (numero === null || numero === undefined || numero === '') return '0';
+    numero = parseFloat(numero);
+    if (isNaN(numero)) return '0';
+    const partes = numero.toString().split('.');
+    const parteEntera = parseInt(partes[0]);
+    const parteDecimal = partes[1] || '';
+    const enteraFormateada = parteEntera.toLocaleString('es-PY');
+    if (parteDecimal) {
+        return enteraFormateada + ',' + parteDecimal;
+    }
+    return enteraFormateada;
+}
+
+function limpiarCantidad(valorTexto) {
+    if (!valorTexto) return 0;
+    const limpio = valorTexto.toString()
+        .replace(/\./g, '')
+        .replace(',', '.');
+    return parseFloat(limpio) || 0;
+}
 
 });
 

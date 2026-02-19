@@ -12,6 +12,7 @@ class NotaCreditoDao:
     def guardar_nota_credito(self, datos_nota_credito):
         """
         Crea la nota de crédito completa con:
+        0. Validación de acumulado de NC previas por ítem
         1. Registro en compra_nota_credito y compra_detalle_nc
         2. Actualización de stock
         3. Registro en cuentas_a_pagar (valor negativo)
@@ -61,6 +62,49 @@ class NotaCreditoDao:
                 nro_nc = datos_nota_credito['nro_nota_credito']
             
             print(f"DEBUG: Proveedor ID: {proveedor_id}, Establecimiento: {establecimiento}, Punto expedición: {punto_expedicion}")
+            
+            # 0. VALIDAR ACUMULADO DE NC PREVIAS POR ÍTEM
+            for detalle in datos_nota_credito['detalle']:
+                id_detalle_fc = detalle['id_detalle_fc_original']
+                cantidad_nueva = float(detalle['cantidad_acreditada'])
+                
+                # Obtener cantidad original facturada
+                cur.execute("""
+                    SELECT cantidad FROM compra_detalle_fac WHERE id = %s
+                """, (id_detalle_fc,))
+                row_fac = cur.fetchone()
+                if not row_fac:
+                    raise Exception(f"Detalle de factura {id_detalle_fc} no encontrado")
+                cantidad_facturada = float(row_fac[0])
+                
+                # Obtener total ya acreditado en NC anteriores (excluyendo anuladas estado_id = 2)
+                cur.execute("""
+                    SELECT COALESCE(SUM(cantidad_acreditada), 0)
+                    FROM compra_detalle_nc dnc
+                    INNER JOIN compra_nota_credito nc ON nc.id_nota_credito = dnc.id_nota_credito
+                    WHERE dnc.id_detalle_fc_original = %s
+                    AND nc.estado_id != 14
+                """, (id_detalle_fc,))
+                ya_acreditado = float(cur.fetchone()[0])
+                
+                disponible = cantidad_facturada - ya_acreditado
+                
+                if cantidad_nueva > disponible:
+                    # Obtener nombre del ítem para mensaje descriptivo
+                    cur.execute("""
+                        SELECT i.descripcion 
+                        FROM items i 
+                        INNER JOIN compra_detalle_fac cdf ON cdf.item_id = i.codigo_item 
+                        WHERE cdf.id = %s
+                    """, (id_detalle_fc,))
+                    nombre_item = cur.fetchone()[0]
+                    raise Exception(
+                        f"Item '{nombre_item}': cantidad a acreditar ({cantidad_nueva}) "
+                        f"supera el disponible ({disponible}). "
+                        f"Facturado: {cantidad_facturada}, Ya acreditado: {ya_acreditado}"
+                    )
+            
+            print("DEBUG: Validación de acumulado NC superada correctamente")
             
             # 1. CREAR CABECERA DE NOTA DE CRÉDITO
             query_cabecera = '''

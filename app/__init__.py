@@ -46,6 +46,8 @@ from app.rutas.compras.fact_compra.factura_compra_rutas import factura_compra_bl
 from app.rutas.compras.nota_remision.nota_remision_rutas import nota_remision_compra_rutas
 from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
 from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
+from app.rutas.compras.compra_nd.compra_nd_rutas import compra_nd_rutas
+
 #referenciales de produccion 
 from app.rutas.referencial.ref_produccion.formula_version.versiones_ruta import versiones_mod
 from app.rutas.referencial.ref_produccion.maquinas.maquinas_ruta import maquinas_mod
@@ -116,6 +118,8 @@ app.register_blueprint(factura_compra_blueprint, url_prefix=f'{modulo_compras}')
 app.register_blueprint(nota_remision_compra_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(ajuste_stock_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(compra_nc_rutas, url_prefix=f'{modulo_compras}')
+app.register_blueprint(compra_nd_rutas, url_prefix=f'{modulo_compras}')
+
 
 #movimiento de produccion
 app.register_blueprint(programa_rutas, url_prefix=f'{modulo_produccion}')

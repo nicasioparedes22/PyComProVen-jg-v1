@@ -16,6 +16,10 @@
 #detalleFacturaCompraTable thead {
     display: block;
 }
+
+.cantidad-recibida {
+    text-align: right !important;
+}
 .deposito-individual {
     width: 130px !important;
 }
@@ -547,10 +551,22 @@ $(document).ready(function() {
 // cantidad recibidad
 
     $('#detalleFacturaCompraTable tbody').on('input', '.cantidad-recibida', function() {
-        const index = $(this).data('index');
-        const valor = $(this).val();
-        actualizarCantidad(index, valor);
+        const $input = $(this);
+        const index = $input.data('index');
+        let valor = $input.val().replace(/[^\d,]/g, '');
+        $input.val(valor);
+        const cantidadRaw = limpiarCantidad(valor);
+        const max = parseFloat($input.attr('data-max')) || 0;
+        const cantidadFinal = max > 0 ? Math.min(cantidadRaw, max) : cantidadRaw;
+        $input.attr('data-raw-value', cantidadFinal);
+        actualizarCantidad(index, cantidadFinal);
     });
+
+    $('#detalleFacturaCompraTable tbody').on('blur', '.cantidad-recibida', function() {
+        const $input = $(this);
+        const rawValue = parseFloat($input.attr('data-raw-value')) || 0;
+        $input.val(formatearCantidad(rawValue));
+    })
 
     // actualizar el lote 
     $('#detalleFacturaCompraTable tbody').on('input', '.lote-input', function() {
@@ -708,11 +724,14 @@ $(document).ready(function() {
                 <td>${item.descripcion || ''}${badgeAdicional}</td>
                 <td class="text-center">${abreviatura}</td>
                 <td class="text-center">${porcentaje}%</td>
-                <td class="text-right">${item.cantidad_cotizada || 0}</td>
+               <td class="text-right">${formatearCantidad(item.cantidad_cotizada)}</td>
                 <td>
-                    <input type="number" class="form-control form-control-sm cantidad-recibida" 
-                           data-index="${index}" value="${item.cantidad_recibida || 0}" 
-                           min="0" max="${item.cantidad_cotizada || 0}">
+                    <input type="text" class="form-control form-control-sm cantidad-recibida" 
+                           data-index="${index}" 
+                           value="${formatearCantidad(item.cantidad_recibida)}" 
+                           data-raw-value="${item.cantidad_recibida || 0}"
+                           data-max="${item.cantidad_cotizada || 0}"
+                           autocomplete="off">
                 </td>
                 <td class="text-right">${formatearMoneda(item.precio_unitario || 0)}</td>
                 <td class="text-right">${formatearMoneda(montoIva)}</td>
@@ -858,7 +877,7 @@ function calcularTotales() {
 
     // Funciones de actualización - CORREGIDAS
 window.actualizarCantidad = function(index, valor) {
-  const cantidad = parseInt(valor) || 0;
+  const cantidad = parseFloat(valor) || 0;
     
     // 1. Actualiza la cantidad en el array de datos
     detalleItems[index].cantidad_recibida = cantidad;
@@ -1698,6 +1717,36 @@ $('#selectItemAdicional').change(function() {
     $('#btnConsultarFacturas').click(function() {
     window.location.href = URLS.consultar_facturas;
 });
+
+
+ function formatearFecha(fecha) {
+        return new Date(fecha).toLocaleDateString('es-PY');
+    }
+
+
+    // === FUNCIONES DE FORMATO PARAGUAYO PARA CANTIDADES ===
+    function formatearCantidad(numero) {
+        if (numero === null || numero === undefined || numero === '') return '0';
+        numero = parseFloat(numero);
+        if (isNaN(numero)) return '0';
+        const partes = numero.toString().split('.');
+        const parteEntera = parseInt(partes[0]);
+        const parteDecimal = partes[1] || '';
+        const enteraFormateada = parteEntera.toLocaleString('es-PY');
+        if (parteDecimal) {
+            return enteraFormateada + ',' + parteDecimal;
+        }
+        return enteraFormateada;
+    }
+
+    function limpiarCantidad(valorTexto) {
+        if (!valorTexto) return 0;
+        const limpio = valorTexto.toString()
+            .replace(/\./g, '')
+            .replace(',', '.');
+        return parseFloat(limpio) || 0;
+    }
+
 });
 </script>
 {% endblock %}

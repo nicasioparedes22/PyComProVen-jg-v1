@@ -109,6 +109,7 @@ class FormulaProductivaDao:
                 con.close()
 
 
+
     def actualizar_formula_productiva(self, datos):
         """
         Actualiza una fórmula productiva existente
@@ -137,7 +138,7 @@ class FormulaProductivaDao:
             estado_actual = resultado[0]
             nombre_formula = resultado[1]
             
-            # Verificar si está anulada (ajusta el ID según tu base de datos)
+            # Obtener ID del estado Anulado
             query_estado_anulado = """
                 SELECT id FROM estados WHERE descripcion = 'Anulado' LIMIT 1
             """
@@ -150,18 +151,21 @@ class FormulaProductivaDao:
                     'message': f'No se puede actualizar la fórmula "{nombre_formula}" porque está anulada.'
                 }
             
-            # 🔹 VALIDACIÓN 2: Si cambió el nombre o versión, verificar que no exista otra combinación
+            # 🔹 VALIDACIÓN 2: Verificar que no exista otra fórmula activa
+            #    con el mismo producto + versión (excluyendo la fórmula actual)
             if 'id_version' in datos:
                 query_validacion_duplicado = """
                     SELECT COUNT(*) 
                     FROM cab_formula 
                     WHERE id_version = %s
+                    AND id_producto_final = %s
                     AND id_formula != %s
                     AND id_estado != %s
                 """
                 
                 cur.execute(query_validacion_duplicado, (
                     datos['id_version'],
+                    datos['id_producto_final'],  # ← fix: agrega producto
                     datos['id_formula'],
                     estado_anulado[0] if estado_anulado else None
                 ))
@@ -171,11 +175,10 @@ class FormulaProductivaDao:
                 if existe_duplicado > 0:
                     return {
                         'success': False,
-                        'message': f'Ya existe otra fórmula con la versión {datos["id_version"]} que no está anulada. Solo puede existir una fórmula activa por versión.'
+                        'message': f'Ya existe otra fórmula activa para el mismo producto con la versión {datos["id_version"]}. No se puede duplicar.'
                     }
             
-            # 🔹 Si las validaciones pasan, proceder con la actualización
-            
+            # 🔹 Actualizar cabecera
             query_update = """
                 UPDATE cab_formula
                 SET nombre_formula = %s,
@@ -197,10 +200,9 @@ class FormulaProductivaDao:
                 datos['id_formula']
             ))
 
-            # Eliminar detalle anterior
+            # 🔹 Eliminar detalle anterior e insertar nuevo
             cur.execute("DELETE FROM detalle_formula WHERE id_formula = %s;", (datos['id_formula'],))
 
-            # Insertar detalle nuevo
             query_det = """
                 INSERT INTO detalle_formula (
                     id_formula,

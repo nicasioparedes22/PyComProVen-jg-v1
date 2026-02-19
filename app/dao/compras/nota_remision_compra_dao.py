@@ -513,12 +513,12 @@ class NotaRemisionCompraDao:
 
                     # B. Sumar al depósito destino
                     query_update_stock_destino = '''
-                        INSERT INTO stock_lote_deposito
-                            (deposito_id, items_codigo, cantidad, lote, fecha_vencimiento, compra_fac_id, proveedor_id)
-                        VALUES (%s, %s, %s, %s, %s, %s, %s)
-                        ON CONFLICT (deposito_id, items_codigo, lote) 
-                        DO UPDATE SET 
-                            cantidad = stock_lote_deposito.cantidad + EXCLUDED.cantidad;
+                      INSERT INTO stock_lote_deposito
+                        (deposito_id, items_codigo, cantidad, lote, fecha_vencimiento, compra_fac_id, proveedor_id)
+                    VALUES (%s, %s, %s, %s, %s, %s, %s)
+                    ON CONFLICT (items_codigo, lote, deposito_id, compra_fac_id) 
+                    DO UPDATE SET 
+                        cantidad = stock_lote_deposito.cantidad + EXCLUDED.cantidad;
                     '''
                    
                     cur.execute(query_update_stock_destino, (

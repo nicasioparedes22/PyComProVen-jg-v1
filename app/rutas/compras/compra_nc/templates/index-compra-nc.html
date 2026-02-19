@@ -377,97 +377,83 @@ const tablaFactura = $('#tablaFacturasParaNC').DataTable({
 });
 
 // --------------------- UTILIDADES ---------------------
-function formatearMoneda(monto) {
-    if (monto === null || monto === undefined) return 'Gs. 0';
-    return 'Gs. ' + parseFloat(Math.abs(monto)).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
-}
+      
 
-function cargarDatosFactura(facturaData) {
-    console.log(facturaData);
+        function cargarDatosFactura(facturaData) {
+            console.log(facturaData);
 
-    // Obtener el cuerpo de la tabla
-    const tableBody = $('#detalleNotaCreditoTable tbody');
-    
-    // Limpiar filas existentes
-    tableBody.empty();
+            const tableBody = $('#detalleNotaCreditoTable tbody');
+            tableBody.empty();
 
-    // Poblar filas de la tabla
-    facturaData.items.forEach((item, index) => {
-        // Calcular impuestos usando la función mejorada con los nuevos campos
-        const impuestos = calcularImpuestoItem(item);
-        
-        // Usar directamente el porcentaje que viene en el JSON
-        const taxPercentage = item.porcentaje || 0;
+            facturaData.items.forEach((item, index) => {
+                const impuestos = calcularImpuestoItem(item);
+                const taxPercentage = item.porcentaje || 0;
 
-        // Crear HTML de la fila con todos los datos fiscales
-        const rowHtml = `
-            <tr data-detalle-id="${item.factura_detalle_id}">
-                <td class="text-center">
-                    <div class="custom-control custom-checkbox">
-                        <input type="checkbox" class="custom-control-input item-select" 
-                               id="itemSelect${index}" 
-                               data-item-id="${item.item_id}"
-                               data-detalle-fc-id="${item.factura_detalle_id}"
-                               data-max-return="${item.cantidad}"
-                               data-unit-price="${item.precio_unitario}"
-                               data-tax-amount="${item.iva_item}"
-                               data-total-value="${item.valor_total}"
-                               data-subtotal-sin-iva="${impuestos.subtotalSinIva}"
-                               data-monto-iva="${impuestos.montoIva}"
-                               data-tax-percentage="${taxPercentage}"
-                               data-factor-aplicacion="${item.factor_aplicacion || 1}"
-                               data-divisor-incluido="${item.divisor_incluido || 1}">
-                        <label class="custom-control-label" for="itemSelect${index}"></label>
-                    </div>
-                </td>
-                <td class="text-center">${item.item_id || 'N/A'}</td>
-                <td>${item.descripcion}</td>
-                <td>${item.lote ? ` ${item.lote}` : ''}</td>
-                <td class="text-right">${item.cantidad}</td>
-                <td class="text-right">
-                    <input type="number" 
-                           class="form-control form-control-sm text-right max-cantidad-devolver" 
-                           min="0" 
-                           max="${item.cantidad}" 
-                           value="0" 
-                           data-item-id="${item.item_id}"
-                           data-detalle-fc-id="${item.factura_detalle_id}"
-                           data-max-original="${item.cantidad}"
-                           disabled>
-                </td>
-                <td class="text-right">${formatNumber(item.precio_unitario)}</td>
-                <td class="text-right">${taxPercentage}%</td>
-                <td class="text-right">
-                    <input type="text" 
-                           class="form-control form-control-sm text-right monto-acreditar" 
-                           data-item-id="${item.item_id}"
-                           data-detalle-fc-id="${item.factura_detalle_id}"
-                           data-raw-value="0"
-                           value="0"
-                           data-max-raw-value="${item.valor_total}"
-                           data-factor-aplicacion="${item.factor_aplicacion || 1}"
-                           data-divisor-incluido="${item.divisor_incluido || 1}"
-                           data-tax-percentage="${taxPercentage}"
-                           readonly>
-                </td>
-            </tr>
-        `;
-        
-        // Agregar fila a la tabla
-        tableBody.append(rowHtml);
-    });
+                const rowHtml = `
+                    <tr data-detalle-id="${item.factura_detalle_id}">
+                        <td class="text-center">
+                            <div class="custom-control custom-checkbox">
+                                <input type="checkbox" class="custom-control-input item-select" 
+                                    id="itemSelect${index}" 
+                                    data-item-id="${item.item_id}"
+                                    data-detalle-fc-id="${item.factura_detalle_id}"
+                                    data-max-return="${item.cantidad}"
+                                    data-unit-price="${item.precio_unitario}"
+                                    data-tax-amount="${item.iva_item}"
+                                    data-total-value="${item.valor_total}"
+                                    data-subtotal-sin-iva="${impuestos.subtotalSinIva}"
+                                    data-monto-iva="${impuestos.montoIva}"
+                                    data-tax-percentage="${taxPercentage}"
+                                    data-factor-aplicacion="${item.factor_aplicacion || 1}"
+                                    data-divisor-incluido="${item.divisor_incluido || 1}">
+                                <label class="custom-control-label" for="itemSelect${index}"></label>
+                            </div>
+                        </td>
+                        <td class="text-center">${item.item_id || 'N/A'}</td>
+                        <td>${item.descripcion}</td>
+                        <td>${item.lote ? ` ${item.lote}` : ''}</td>
+                        <td class="text-right">${formatearCantidad(item.cantidad)}</td>
+                        <td class="text-right">
+                            <input type="text" 
+                                class="form-control form-control-sm text-right max-cantidad-devolver" 
+                                data-raw-value="0"
+                                data-max-raw="${item.cantidad}"
+                                value="0" 
+                                data-item-id="${item.item_id}"
+                                data-detalle-fc-id="${item.factura_detalle_id}"
+                                data-max-original="${item.cantidad}"
+                                autocomplete="off"
+                                disabled>
+                        </td>
+                        <td class="text-right">${formatNumber(item.precio_unitario)}</td>
+                        <td class="text-right">${taxPercentage}%</td>
+                        <td class="text-right">
+                            <input type="text" 
+                                class="form-control form-control-sm text-right monto-acreditar" 
+                                data-item-id="${item.item_id}"
+                                data-detalle-fc-id="${item.factura_detalle_id}"
+                                data-raw-value="0"
+                                value="0"
+                                data-max-raw-value="${item.valor_total}"
+                                data-factor-aplicacion="${item.factor_aplicacion || 1}"
+                                data-divisor-incluido="${item.divisor_incluido || 1}"
+                                data-tax-percentage="${taxPercentage}"
+                                readonly>
+                        </td>
+                    </tr>
+                `;
+                
+                tableBody.append(rowHtml);
+            });
 
-    // Actualizar totales de resumen (inicialmente 0)
-    $('#subtotalNCCredito').text(formatNumber(0));
-    $('#ivaNCCredito').text(formatNumber(0));
-    $('#totalNCCredito').text(formatNumber(0));
+            $('#subtotalNCCredito').text(formatNumber(0));
+            $('#ivaNCCredito').text(formatNumber(0));
+            $('#totalNCCredito').text(formatNumber(0));
 
-    // Mostrar contenedor de detalles
-    $('#detalleNCWrapper').show();
+            $('#detalleNCWrapper').show();
+            setupItemSelectionLogic();
+        }
 
-    // Habilitar interacciones de casillas de verificación
-    setupItemSelectionLogic();
-}
 
 function setupItemSelectionLogic() {
     // Manejar evento de selección/deselección de ítems
@@ -481,12 +467,15 @@ function setupItemSelectionLogic() {
         
         // Si se deselecciona, resetear valores
         if (!isChecked) {
+            cantidadInput.attr('data-raw-value', 0);
             cantidadInput.val(0);
             montoInput.val('0');
             montoInput.attr('data-raw-value', 0);
         } else {
             // Si se selecciona, establecer cantidad máxima
-            cantidadInput.val(cantidadInput.attr('data-max-original'));
+            const maxOriginal = parseFloat(cantidadInput.attr('data-max-original'));
+            cantidadInput.attr('data-raw-value', maxOriginal);
+            cantidadInput.val(formatearCantidad(maxOriginal));
             // Y calcular el monto correspondiente
             actualizarMontoItem(cantidadInput);
         }
@@ -496,28 +485,30 @@ function setupItemSelectionLogic() {
     });
     
     // Manejar cambios en la cantidad a devolver
-    $('.max-cantidad-devolver').on('input', function() {
-        // Validar que no exceda el máximo
+$('.max-cantidad-devolver').on('input', function() {
+        let textoLimpio = $(this).val().replace(/[^\d.,]/g, '');
+        textoLimpio = textoLimpio.replace('.', ',');
+        $(this).val(textoLimpio);
+        
         const max = parseFloat($(this).attr('data-max-original'));
-        let valor = parseFloat($(this).val()) || 0;
+        let valor = limpiarCantidad(textoLimpio);
         
-        if (valor > max) {
-            valor = max;
-            $(this).val(max);
-        }
+        if (valor > max) valor = max;
+        if (valor < 0) valor = 0;
         
-        if (valor < 0) {
-            valor = 0;
-            $(this).val(0);
-        }
-        
-        // Actualizar monto correspondiente
+        $(this).attr('data-raw-value', valor);
         actualizarMontoItem(this);
-        
-        // Recalcular totales
         recalcularTotales();
     });
+
+    $('.max-cantidad-devolver').on('blur', function() {
+        const rawValue = parseFloat($(this).attr('data-raw-value')) || 0;
+        $(this).val(formatearCantidad(rawValue));
+    });
 }
+
+
+
 function recalcularTotales() {
     let subtotal = 0;
     let montoIva = 0;
@@ -553,7 +544,7 @@ function recalcularTotales() {
 
 function actualizarMontoItem(cantidadInput) {
     const $row = $(cantidadInput).closest('tr');
-    const cantidad = parseFloat($(cantidadInput).val()) || 0;
+    const cantidad = parseFloat($(cantidadInput).attr('data-raw-value')) || limpiarCantidad($(cantidadInput).val());
     const cantidadOriginal = parseFloat($row.find('.item-select').attr('data-max-return')) || 0;
     const valorTotal = parseFloat($row.find('.item-select').attr('data-total-value')) || 0;
     
@@ -610,7 +601,7 @@ function validarStockDisponible() {
         const $cantidadInput = $row.find('.max-cantidad-devolver');
         
         const itemId = $checkbox.data('item-id');
-        const cantidadSolicitada = parseFloat($cantidadInput.val()) || 0;
+        const cantidadSolicitada = parseFloat($cantidadInput.attr('data-raw-value')) || limpiarCantidad($cantidadInput.val());
         
         if (cantidadSolicitada > 0) {
             itemsParaValidar.push({
@@ -671,8 +662,8 @@ function mostrarErroresStock(errores) {
     
     errores.forEach(error => {
         mensajeError += `<li><strong>${'('+ error.item_id+ ')' }${error.descripcion}</strong>: `;
-        mensajeError += `Soli: ${error.cantidad_solicitada}, `;
-        mensajeError += `Disp: ${error.stock_actual}</li>`;
+        mensajeError += `Soli: ${formatearCantidad(error.cantidad_solicitada)}, `;
+        mensajeError += `Disp: ${formatearCantidad(error.stock_actual)}</li>`;
     });
     
     mensajeError += '</ul></div>';
@@ -695,9 +686,9 @@ function mostrarResumenStockAfectado(detalleAfectacion) {
                 <td>${'( '+ detalle.item_id+' )'} ${ detalle.descripcion}</td>
                 <td>${deposito.deposito_nombre}</td>
                 <td>${deposito.lote}</td>
-                <td>${deposito.stock_actual}</td>
-                <td>${deposito.cantidad_a_descontar}</td>
-                <td>${deposito.stock_final}</td>
+                <td class="text-right">${formatearCantidad(deposito.stock_actual)}</td>
+                <td class="text-right">${formatearCantidad(deposito.cantidad_a_descontar)}</td>
+                <td class="text-right">${formatearCantidad(deposito.stock_final)}</td>
             </tr>`;
         });
     });
@@ -726,10 +717,29 @@ function procederConNotaCredito(detalleAfectacion) {
 function guardarNotaCreditoConStock(detalleAfectacion) {
     const total = parseFloat($('#totalNCCredito').text().replace(/\./g, '')) || 0;
     if (total <= 0) { 
-        alert('Debe acreditar un monto mayor a cero.'); 
+        Swal.fire('Error', 'Debe acreditar un monto mayor a cero.', 'warning');
         return; 
     }
 
+    // Validar timbrado seleccionado
+    const timbrado = $('#selectTimbradoNC').val();
+    if (!timbrado || timbrado === '' || timbrado === 'Seleccione timbrado...') {
+        Swal.fire('Error', 'Debe seleccionar un timbrado válido para la Nota de Crédito.', 'warning');
+        return;
+    }
+
+    // Validar N° NC
+    const nroNC = $('#nroNotaCredito').val().trim();
+    if (!nroNC || !/^\d{3}-\d{3}-\d{7}$/.test(nroNC)) {
+        Swal.fire('Error', 'Debe ingresar un número de NC válido (formato: 001-001-0000001).', 'warning');
+        return;
+    }
+
+    // Validar motivo
+    if (!$('#motivoNC').val().trim()) {
+        Swal.fire('Error', 'Debe ingresar un motivo para la Nota de Crédito.', 'warning');
+        return;
+    }
     const detalleAcreditar = [];
     
     $('.item-select:checked').each(function() {
@@ -737,8 +747,8 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
         const $row = $checkbox.closest('tr');
         const $cantInput = $row.find('.max-cantidad-devolver');
 
-        const cantidadAcreditar = parseFloat($cantInput.val()) || 0;
-        
+       const cantidadAcreditar = parseFloat($cantInput.attr('data-raw-value')) || limpiarCantidad($cantInput.val());
+
         if (cantidadAcreditar > 0) {
             const itemId = $checkbox.data('item-id');
             const detalleFcId = $checkbox.data('detalle-fc-id'); // CORREGIDO: usar nombre consistente
@@ -962,8 +972,8 @@ function validarYRecalcularTotal() {
         if (!$checkbox.is(':checked')) return true;
 
         const $cantInput = $(this).find('.max-cantidad-devolver');
-        const cantidadAcreditar = parseFloat($cantInput.val()) || 0;
-        
+        const cantidadAcreditar = parseFloat($cantInput.attr('data-raw-value')) || limpiarCantidad($cantInput.val());
+
         if (cantidadAcreditar > 0) {
             const cantidadOriginal = parseFloat($checkbox.data('max-return')) || 0;
             const proporcion = cantidadOriginal > 0 ? (cantidadAcreditar / cantidadOriginal) : 0;
@@ -1294,9 +1304,38 @@ $(document).ready(function() {
         });
     });
 
+
+
+
+
     $('#btnGuardarNotaCredito').on('click', guardarNotaCredito);
     $('#nroNotaCredito, #motivoNC').on('change input', validarYRecalcularTotal);
 });
+
+
+  function formatearMoneda(monto) {
+            if (monto === null || monto === undefined) return 'Gs. 0';
+            return 'Gs. ' + parseFloat(Math.abs(monto)).toFixed(0).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+        }
+
+    function formatearCantidad(numero) {
+        if (numero === null || numero === undefined || numero === '') return '0';
+        numero = parseFloat(numero);
+        if (isNaN(numero)) return '0';
+        const partes = numero.toString().split('.');
+        const enteraFormateada = parseInt(partes[0]).toLocaleString('es-PY');
+        if (partes[1]) {
+            return enteraFormateada + ',' + partes[1];
+        }
+        return enteraFormateada;
+    }
+
+    
+    function limpiarCantidad(valorTexto) {
+        if (!valorTexto) return 0;
+        const limpio = valorTexto.toString().replace(/\./g, '').replace(',', '.');
+        return parseFloat(limpio) || 0;
+    }
 
 </script>
 {% endblock %}

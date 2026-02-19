@@ -122,7 +122,7 @@ def guardar_nota_credito():
             'detalle'
         ]
         for campo in campos_requeridos:
-            if campo not in data:
+            if campo not in data or not data[campo]:
                 return jsonify({
                     'success': False,
                     'message': f'Falta el campo requerido: {campo}'
@@ -132,6 +132,14 @@ def guardar_nota_credito():
                 'success': False,
                 'message': 'Falta el detalle'
             }), 400
+        
+        # Validar timbrado válido
+        if not data.get('id_timbrado_nc') or data['id_timbrado_nc'] in ('', 'Seleccione timbrado...'):
+            return jsonify({
+                'success': False,
+                'message': 'Debe seleccionar un timbrado válido para la Nota de Crédito.'
+            }), 400
+       
         
         #validar formato
         nro_nc = data['nro_nota_credito'].strip()
