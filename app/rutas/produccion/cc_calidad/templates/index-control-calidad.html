@@ -1,0 +1,353 @@
+{% extends "home/index.html" %}
+{% block page_title %}Control de Calidad{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+
+        <!-- Header -->
+        <div class="card card-primary">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <h3 class="card-title mb-0">
+                  <i class="fas fa-flask"></i> Control de Calidad
+                </h3>
+              </div>
+              <div class="col-md-4 text-right">
+                <span class="badge badge-primary">Gestión de Producción</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABS -->
+        <div class="card card-outline card-primary">
+          <div class="card-header p-0 pt-1">
+            <ul class="nav nav-tabs" id="tabsCC" role="tablist">
+              <li class="nav-item">
+                <a class="nav-link active" data-toggle="tab" href="#tab-ops-finalizadas" role="tab">
+                  <i class="fas fa-clipboard-check"></i> OPs Finalizadas
+                  <span class="badge badge-danger ml-1" id="badge-ops">0</span>
+                </a>
+              </li>
+              <li class="nav-item">
+                <a class="nav-link" data-toggle="tab" href="#tab-en-revision" role="tab">
+                  <i class="fas fa-search"></i> En Revisión / Pendientes
+                  <span class="badge badge-warning ml-1" id="badge-revision">0</span>
+                </a>
+              </li>
+            </ul>
+          </div>
+
+          <div class="card-body">
+            <div class="tab-content">
+
+              <!-- TAB 1: OPs Finalizadas sin CC -->
+              <div class="tab-pane fade show active" id="tab-ops-finalizadas" role="tabpanel">
+                <div class="row mb-3">
+                  <div class="col-md-5">
+                    <div class="input-group">
+                      <input type="text" id="buscar-op" class="form-control"
+                             placeholder="Buscar por N° orden o producto...">
+                      <div class="input-group-append">
+                        <span class="input-group-text"><i class="fas fa-search"></i></span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <div class="table-responsive">
+                  <table class="table table-bordered table-hover table-sm">
+                    <thead class="thead-dark">
+                      <tr>
+                        <th>N° Orden</th>
+                        <th>Producto</th>
+                        <th class="text-right">Cant. Planificada</th>
+                        <th class="text-right">Cant. Producida</th>
+                        <th>Fecha Inicio</th>
+                        <th>Fecha Fin</th>
+                        <th class="text-center">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-ops">
+                      <tr>
+                        <td colspan="7" class="text-center py-3">
+                          <i class="fas fa-spinner fa-spin"></i> Cargando...
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- TAB 2: CCs Pendientes / En Revisión -->
+              <div class="tab-pane fade" id="tab-en-revision" role="tabpanel">
+                <div class="table-responsive">
+                  <table class="table table-bordered table-hover table-sm">
+                    <thead class="thead-dark">
+                      <tr>
+                        <th>N° Orden</th>
+                        <th>Producto</th>
+                        <th class="text-right">Total</th>
+                        <th class="text-right">Aprobado</th>
+                        <th class="text-right">Rechazado</th>
+                        <th>Estado</th>
+                        <th>Fecha Inicio CC</th>
+                        <th class="text-center">Acción</th>
+                      </tr>
+                    </thead>
+                    <tbody id="tbody-cc">
+                      <tr>
+                        <td colspan="8" class="text-center py-3">
+                          <i class="fas fa-spinner fa-spin"></i> Cargando...
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- MODAL CONFIRMAR INICIO CC -->
+<div class="modal fade" id="modalIniciarCC" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header bg-primary text-white">
+        <h5 class="modal-title">
+          <i class="fas fa-flask"></i> Iniciar Control de Calidad
+        </h5>
+        <button type="button" class="close text-white" data-dismiss="modal">
+          <span>&times;</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <p class="mb-1">¿Confirma iniciar el Control de Calidad para la orden:</p>
+        <h5 id="modal-nro-orden" class="text-primary font-weight-bold"></h5>
+        <p class="text-muted mb-1">Producto: <strong id="modal-producto"></strong></p>
+        <p class="text-muted">Cantidad producida: <strong id="modal-cantidad"></strong> unidades</p>
+        <div class="alert alert-info mb-0">
+          <i class="fas fa-info-circle"></i>
+          Los lotes de <strong>Empaquetado</strong> serán movidos a
+          <strong>DEP-CUARENTENA</strong> para su revisión.
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-secondary" data-dismiss="modal">
+          <i class="fas fa-times"></i> Cancelar
+        </button>
+        <button type="button" class="btn btn-primary" id="btn-confirmar-iniciar">
+          <i class="fas fa-play"></i> Confirmar Inicio
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock dynamic_content %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+.nav-tabs .nav-link {
+    color: #495057;
+    font-weight: 500;
+}
+.nav-tabs .nav-link.active {
+    color: #007bff;
+    font-weight: bold;
+}
+.table td, .table th {
+    vertical-align: middle;
+}
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+let opSeleccionada = null;
+
+$(document).ready(function () {
+    cargarOpsFinalizadas();
+    cargarCCsPendientes();
+
+    $('#buscar-op').on('keyup', function () {
+        const filtro = $(this).val().toLowerCase();
+        $('#tbody-ops tr').filter(function () {
+            $(this).toggle($(this).text().toLowerCase().indexOf(filtro) > -1);
+        });
+    });
+
+    $('a[data-toggle="tab"]').on('shown.bs.tab', function (e) {
+        if ($(e.target).attr('href') === '#tab-en-revision') {
+            cargarCCsPendientes();
+        }
+    });
+});
+
+function cargarOpsFinalizadas() {
+    $.get("{{ url_for('cc_calidad_rutas.api_ops_finalizadas') }}", function (res) {
+        const tbody = $('#tbody-ops');
+        tbody.empty();
+
+        if (!res.success || res.data.length === 0) {
+            tbody.append(`
+                <tr>
+                  <td colspan="7" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-2x d-block mb-2"></i>
+                    No hay órdenes finalizadas pendientes de CC
+                  </td>
+                </tr>`);
+            $('#badge-ops').text('0');
+            return;
+        }
+
+        $('#badge-ops').text(res.data.length);
+
+        res.data.forEach(op => {
+            tbody.append(`
+                <tr>
+                    <td><span class="badge badge-secondary">${op.nro_orden}</span></td>
+                    <td>${op.producto_nombre}</td>
+                    <td class="text-right">${formatNum(op.cantidad_planificada)}</td>
+                    <td class="text-right"><strong class="text-success">${formatNum(op.cantidad_producida)}</strong></td>
+                    <td>${op.fecha_inicio_solo || '-'}</td>
+                    <td>${op.fecha_fin_solo || '-'}</td>
+                    <td class="text-center">
+                        <button class="btn btn-primary btn-sm btn-iniciar-cc"
+                            data-id="${op.id}"
+                            data-orden="${op.nro_orden}"
+                            data-producto="${op.producto_nombre}"
+                            data-cantidad="${formatNum(op.cantidad_producida)}">
+                            <i class="fas fa-flask"></i> Iniciar CC
+                        </button>
+                    </td>
+                </tr>
+            `);
+        });
+
+        $('.btn-iniciar-cc').on('click', function () {
+            opSeleccionada = {
+                id:       $(this).data('id'),
+                orden:    $(this).data('orden'),
+                producto: $(this).data('producto'),
+                cantidad: $(this).data('cantidad')
+            };
+            $('#modal-nro-orden').text(opSeleccionada.orden);
+            $('#modal-producto').text(opSeleccionada.producto);
+            $('#modal-cantidad').text(opSeleccionada.cantidad);
+            $('#modalIniciarCC').modal('show');
+        });
+
+    }).fail(function () {
+        toastr.error('Error al cargar las órdenes finalizadas');
+    });
+}
+
+function cargarCCsPendientes() {
+    $.get("{{ url_for('cc_calidad_rutas.api_ccs_pendientes') }}", function (res) {
+        const tbody = $('#tbody-cc');
+        tbody.empty();
+
+        if (!res.success || res.data.length === 0) {
+            tbody.append(`
+                <tr>
+                  <td colspan="8" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-2x d-block mb-2"></i>
+                    No hay revisiones pendientes
+                  </td>
+                </tr>`);
+            $('#badge-revision').text('0');
+            return;
+        }
+
+        $('#badge-revision').text(res.data.length);
+
+        res.data.forEach(cc => {
+            const badgeEstado = cc.estado_id === 5
+                ? '<span class="badge badge-warning">Pendiente</span>'
+                : '<span class="badge badge-info">En Revisión</span>';
+
+            tbody.append(`
+                <tr>
+                    <td><span class="badge badge-secondary">${cc.nro_orden}</span></td>
+                    <td>${cc.producto_nombre}</td>
+                    <td class="text-right">${formatNum(cc.cantidad_total)}</td>
+                    <td class="text-right text-success"><strong>${formatNum(cc.cantidad_aprobada)}</strong></td>
+                    <td class="text-right text-danger"><strong>${formatNum(cc.cantidad_rechazada)}</strong></td>
+                    <td>${badgeEstado}</td>
+                    <td>${formatFecha(cc.fecha_creacion)}</td>
+                    <td class="text-center">
+                        <a href="/produccion/revision-control-calidad/${cc.orden_produccion_id}"
+                           class="btn btn-warning btn-sm">
+                            <i class="fas fa-search"></i> Revisar
+                        </a>
+                    </td>
+                </tr>
+            `);
+        });
+
+    }).fail(function () {
+        toastr.error('Error al cargar las revisiones');
+    });
+}
+
+$('#btn-confirmar-iniciar').on('click', function () {
+    if (!opSeleccionada) return;
+
+    const btn = $(this);
+    btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Procesando...');
+
+    $.ajax({
+        url: "{{ url_for('cc_calidad_rutas.api_iniciar_cc') }}",
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ orden_produccion_id: opSeleccionada.id }),
+        success: function (res) {
+            $('#modalIniciarCC').modal('hide');
+            if (res.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'CC Iniciado',
+                    text: res.message,
+                    timer: 1500,
+                    showConfirmButton: false
+                }).then(() => {
+                    window.location.href = `/produccion/revision-control-calidad/${opSeleccionada.id}`;
+                });
+            } else {
+                Swal.fire('Error', res.message, 'error');
+                btn.prop('disabled', false).html('<i class="fas fa-play"></i> Confirmar Inicio');
+            }
+        },
+        error: function () {
+            Swal.fire('Error', 'Error al iniciar el Control de Calidad', 'error');
+            btn.prop('disabled', false).html('<i class="fas fa-play"></i> Confirmar Inicio');
+        }
+    });
+});
+
+function formatNum(n) {
+    if (!n) return '0';
+    return parseFloat(n).toLocaleString('es-PY', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+
+function formatFecha(f) {
+    if (!f) return '-';
+    try {
+        const d = new Date(f);
+        return d.toLocaleDateString('es-PY') + ' ' + d.toLocaleTimeString('es-PY', { hour: '2-digit', minute: '2-digit' });
+    } catch (e) { return '-'; }
+}
+</script>
+{% endblock %}

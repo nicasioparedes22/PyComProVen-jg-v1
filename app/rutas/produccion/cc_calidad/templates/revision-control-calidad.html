@@ -1,0 +1,492 @@
+{% extends "home/index.html" %}
+{% block page_title %}Revisión Control de Calidad{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+    <div class="row">
+      <div class="col-12">
+
+        <!-- Header -->
+        <div class="card card-warning">
+          <div class="card-header">
+            <div class="row align-items-center">
+              <div class="col-md-8">
+                <h3 class="card-title mb-0">
+                  <i class="fas fa-search"></i> Revisión de Control de Calidad
+                  <span class="ml-2" id="lbl-nro-orden">...</span>
+                </h3>
+              </div>
+              <div class="col-md-4 text-right">
+                <span id="badge-estado" class="badge badge-warning" style="font-size:0.85rem; padding:5px 10px;">
+                  Cargando...
+                </span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- INFO CABECERA -->
+        <div class="card card-outline card-primary">
+          <div class="card-body pb-2">
+            <div class="row">
+              <div class="col-md-2">
+                <small class="text-muted d-block">Producto</small>
+                <strong id="lbl-producto">-</strong>
+              </div>
+              <div class="col-md-2">
+                <small class="text-muted d-block">Total Planificada</small>
+                <strong class="text-secondary" id="lbl-planificada">-</strong>
+              </div>
+              <div class="col-md-2">
+                <small class="text-muted d-block">Total Producido</small>
+                <strong class="text-primary" id="lbl-total">-</strong>
+              </div>
+              <div class="col-md-2">
+                <small class="text-muted d-block">Aprobado</small>
+                <strong class="text-success" id="lbl-aprobado">-</strong>
+              </div>
+              <div class="col-md-2">
+                <small class="text-muted d-block">Rechazado</small>
+                <strong class="text-danger" id="lbl-rechazado">-</strong>
+              </div>
+              <div class="col-md-2">
+                <small class="text-muted d-block">Destino</small>
+                <span class="badge badge-success">✓ Aprobados → DEP-PT</span>
+                <span class="badge badge-danger ml-1">✗ Rechazados → DEP-DESCARTE</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TABLA LOTES -->
+        <div class="card card-outline card-warning">
+          <div class="card-header">
+            <h3 class="card-title">
+              <i class="fas fa-boxes"></i> Lotes de Empaquetado
+            </h3>
+          </div>
+          <div class="card-body p-0">
+            <div class="table-responsive">
+              <table class="table table-bordered table-sm mb-0">
+                <thead class="thead-dark">
+                  <tr>
+                    <th class="text-center" style="width:40px">#</th>
+                    <th>N° Lote</th>
+                    <th class="text-right" style="width:120px">Producido</th>
+                    <th class="text-right" style="width:150px">
+                      <i class="fas fa-check text-success"></i> Aprobado
+                    </th>
+                    <th class="text-right" style="width:150px">
+                      <i class="fas fa-times text-danger"></i> Rechazado
+                    </th>
+                    <th style="width:190px">Motivo Rechazo</th>
+                    <th style="width:145px">
+                      <i class="fas fa-calendar-alt text-warning"></i> Fecha Vencimiento
+                    </th>
+                    <th>Observaciones</th>
+                  </tr>
+                </thead>
+                <tbody id="tbody-lotes">
+                  <tr>
+                    <td colspan="8" class="text-center py-3">
+                      <i class="fas fa-spinner fa-spin"></i> Cargando lotes...
+                    </td>
+                  </tr>
+                </tbody>
+                <tfoot>
+                  <tr class="bg-light font-weight-bold">
+                    <td colspan="2" class="text-right pr-3">TOTALES:</td>
+                    <td class="text-right text-primary pr-2"  id="tfoot-total">0</td>
+                    <td class="text-right text-success pr-2" id="tfoot-aprobado">0</td>
+                    <td class="text-right text-danger pr-2"  id="tfoot-rechazado">0</td>
+                    <td colspan="3"></td>
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          </div>
+        </div>
+
+        <!-- ACCIONES (solo si CC no está completado) -->
+        <div class="card" id="card-acciones" style="display:none">
+          <div class="card-body">
+            <div class="row align-items-end">
+              <div class="col-md-6">
+                <label>Observaciones Generales</label>
+                <textarea id="obs-generales" class="form-control" rows="2"
+                          placeholder="Observaciones del coordinador CC..."></textarea>
+              </div>
+              <div class="col-md-6 text-right">
+                <a href="{{ url_for('cc_calidad_rutas.index_control_calidad') }}"
+                   class="btn btn-secondary mr-2">
+                  <i class="fas fa-arrow-left"></i> Volver
+                </a>
+                <button class="btn btn-info mr-2" id="btn-en-revision">
+                  <i class="fas fa-search"></i> Marcar En Revisión
+                </button>
+                <button class="btn btn-success" id="btn-completar-cc">
+                  <i class="fas fa-check-double"></i> Completar CC
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Solo volver (CC completado) -->
+        <div class="card" id="card-solo-volver" style="display:none">
+          <div class="card-body text-right">
+            <div class="alert alert-success d-inline-block mr-3 mb-0 py-2">
+              <i class="fas fa-check-circle"></i> Control de Calidad completado
+            </div>
+            <a href="{{ url_for('cc_calidad_rutas.index_control_calidad') }}"
+               class="btn btn-secondary">
+              <i class="fas fa-arrow-left"></i> Volver
+            </a>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock dynamic_content %}
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+.table td, .table th {
+    vertical-align: middle;
+}
+.inp-aprobado, .inp-rechazado, .inp-motivo, .inp-obs, .inp-vencimiento {
+    font-size: 0.85rem;
+}
+.border-danger {
+    border: 1px solid #dc3545 !important;
+}
+</style>
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+const ORDEN_PRODUCCION_ID = {{ orden_produccion_id }};
+let ccData       = null;
+let ccCompletado = false;
+
+$(document).ready(function () {
+    cargarDetalle();
+});
+
+// ── Cargar detalle CC ──────────────────────────────────────
+function cargarDetalle() {
+    $.get("{{ url_for('cc_calidad_rutas.api_detalle_cc', orden_produccion_id=0) }}".replace('/0', '/' + ORDEN_PRODUCCION_ID), function (res) {
+        if (!res.success) {
+            Swal.fire('Error', res.message || 'Error al cargar el CC', 'error');
+            return;
+        }
+        ccData = res.data;
+        renderCabecera(ccData);
+        renderLotes(ccData.detalle);
+    }).fail(function () {
+        Swal.fire('Error', 'Error al cargar el Control de Calidad', 'error');
+    });
+}
+
+// ── Renderizar Cabecera ────────────────────────────────────
+function renderCabecera(data) {
+    $('#lbl-nro-orden').html(`<span class="badge badge-secondary">${data.nro_orden}</span>`);
+    $('#lbl-producto').text(data.producto_nombre);
+    $('#lbl-planificada').text(formatNum(data.cantidad_planificada) + ' unid.');
+    $('#lbl-total').text(formatNum(data.cantidad_total) + ' unid.');
+    $('#lbl-aprobado').text(formatNum(data.cantidad_aprobada) + ' unid.');
+    $('#lbl-rechazado').text(formatNum(data.cantidad_rechazada) + ' unid.');
+
+    const badges = {
+        5:  ['badge-warning', 'Pendiente'],
+        20: ['badge-info',    'En Revisión'],
+        3:  ['badge-success', 'Aprobado']
+    };
+    const [cls, txt] = badges[data.estado_id] || ['badge-secondary', data.estado];
+    $('#badge-estado')
+        .removeClass('badge-warning badge-info badge-success badge-secondary')
+        .addClass(cls).text(txt);
+
+    ccCompletado = data.estado_id === 3;
+    if (ccCompletado) {
+        $('#card-solo-volver').show();
+    } else {
+        $('#card-acciones').show();
+        if (data.estado_id === 20) {
+            $('#btn-en-revision').hide();
+        }
+    }
+}
+
+// ── Renderizar Lotes ───────────────────────────────────────
+function renderLotes(lotes) {
+    const tbody = $('#tbody-lotes');
+    tbody.empty();
+
+    if (!lotes || lotes.length === 0) {
+        tbody.append('<tr><td colspan="8" class="text-center py-3 text-muted">No hay lotes</td></tr>');
+        return;
+    }
+
+    lotes.forEach((lote, idx) => {
+        const readonly     = ccCompletado ? 'readonly' : '';
+        const cantAprobada = ccCompletado
+            ? (lote.cantidad_aprobado || 0)
+            : (lote.cantidad_producida || 0);
+        const cantRechazada   = lote.cantidad_rechazada || 0;
+        const fechaVencimiento = lote.fecha_vencimiento || '';
+
+        let badgeLote = '';
+        if (ccCompletado && lote.aprobado === true)  badgeLote = '<span class="badge badge-success ml-1">Aprobado</span>';
+        if (ccCompletado && lote.aprobado === false) badgeLote = '<span class="badge badge-danger ml-1">Rechazado</span>';
+
+        tbody.append(`
+            <tr data-detalle-id="${lote.id}">
+                <td class="text-center">${idx + 1}</td>
+                <td>
+                    <span class="badge badge-dark">${lote.nro_lote}</span>
+                    ${badgeLote}
+                </td>
+                <td class="text-right font-weight-bold text-primary">
+                    ${formatNum(lote.cantidad_producida)}
+                </td>
+                <td class="text-right">
+                    <input type="text"
+                           class="form-control form-control-sm text-right inp-aprobado"
+                           value="${formatNum(cantAprobada)}"
+                           ${readonly}
+                           data-producida="${lote.cantidad_producida}">
+                </td>
+                <td class="text-right">
+                    <input type="text"
+                           class="form-control form-control-sm text-right bg-light inp-rechazado"
+                           value="${formatNum(cantRechazada)}" readonly>
+                </td>
+                <td>
+                    <input type="text"
+                           class="form-control form-control-sm inp-motivo"
+                           placeholder="Motivo de rechazo..."
+                           value="${lote.motivo_rechazado || ''}"
+                           ${readonly}>
+                </td>
+                <td>
+                    <input type="date"
+                           class="form-control form-control-sm inp-vencimiento"
+                           value="${fechaVencimiento}"
+                           ${readonly}>
+                </td>
+                <td>
+                    <input type="text"
+                           class="form-control form-control-sm inp-obs"
+                           placeholder="Observaciones..."
+                           value="${lote.observaciones || ''}"
+                           ${readonly}>
+                </td>
+            </tr>
+        `);
+    });
+
+    actualizarTotales();
+
+    if (!ccCompletado) {
+        $(document).off('input', '.inp-aprobado').on('input', '.inp-aprobado', function () {
+            const fila      = $(this).closest('tr');
+            const producida = parseFloat($(this).data('producida')) || 0;
+
+            let rawVal   = $(this).val().replace(/\./g, '').replace(',', '.');
+            let aprobada = parseFloat(rawVal) || 0;
+
+            if (aprobada > producida) {
+                aprobada = producida;
+            }
+
+            const rechazada = producida - aprobada;
+
+            $(this).val(formatNum(aprobada));
+            fila.find('.inp-rechazado').val(formatNum(rechazada));
+
+            if (rechazada > 0) {
+                fila.find('.inp-motivo').addClass('border-danger');
+            } else {
+                fila.find('.inp-motivo').removeClass('border-danger is-invalid');
+            }
+
+            actualizarTotales();
+        });
+    }
+}
+
+// ── Actualizar totales ─────────────────────────────────────
+function actualizarTotales() {
+    let totalProd = 0, totalApro = 0, totalRech = 0;
+    $('#tbody-lotes tr').each(function () {
+        totalProd += parseFloat($(this).find('.inp-aprobado').data('producida')) || 0;
+        totalApro += parseFloat($(this).find('.inp-aprobado').val().replace(/\./g, '').replace(',', '.')) || 0;
+        totalRech += parseFloat($(this).find('.inp-rechazado').val().replace(/\./g, '').replace(',', '.')) || 0;
+    });
+    $('#tfoot-total').text(formatNum(totalProd));
+    $('#tfoot-aprobado').text(formatNum(totalApro));
+    $('#tfoot-rechazado').text(formatNum(totalRech));
+    $('#lbl-aprobado').text(formatNum(totalApro) + ' unid.');
+    $('#lbl-rechazado').text(formatNum(totalRech) + ' unid.');
+}
+
+// ── Marcar En Revisión ─────────────────────────────────────
+$('#btn-en-revision').on('click', function () {
+    if (!ccData) return;
+    const btn = $(this);
+    btn.prop('disabled', true);
+
+    $.ajax({
+        url: "{{ url_for('cc_calidad_rutas.api_iniciar_revision') }}",
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({ cc_id: ccData.id }),
+        success: function (res) {
+            if (res.success) {
+                Swal.fire({
+                    icon: 'success',
+                    title: 'En Revisión',
+                    text: 'CC marcado como En Revisión',
+                    timer: 1500,
+                    showConfirmButton: false
+                });
+                btn.hide();
+                $('#badge-estado')
+                    .removeClass('badge-warning badge-success badge-secondary')
+                    .addClass('badge-info').text('En Revisión');
+            } else {
+                Swal.fire('Error', res.message, 'error');
+                btn.prop('disabled', false);
+            }
+        },
+        error: function () {
+            Swal.fire('Error', 'Error al actualizar el estado', 'error');
+            btn.prop('disabled', false);
+        }
+    });
+});
+
+// ── Completar CC ───────────────────────────────────────────
+$('#btn-completar-cc').on('click', function () {
+    if (!ccData) return;
+
+    // Validar motivo de rechazo y fecha vencimiento en lotes aprobados
+    let valido = true;
+    $('#tbody-lotes tr').each(function () {
+        const aprobado  = parseFloat($(this).find('.inp-aprobado').val().replace(/\./g, '').replace(',', '.')) || 0;
+        const rechazado = parseFloat($(this).find('.inp-rechazado').val().replace(/\./g, '').replace(',', '.')) || 0;
+        const motivo    = $(this).find('.inp-motivo').val().trim();
+        const venc      = $(this).find('.inp-vencimiento').val();
+
+        if (rechazado > 0 && !motivo) {
+            Swal.fire('Atención', 'Ingrese el motivo de rechazo para los lotes con unidades rechazadas', 'warning');
+            $(this).find('.inp-motivo').addClass('is-invalid').focus();
+            valido = false;
+            return false;
+        }
+        if (aprobado > 0 && !venc) {
+            Swal.fire('Atención', 'Ingrese la fecha de vencimiento para los lotes con unidades aprobadas', 'warning');
+            $(this).find('.inp-vencimiento').addClass('is-invalid').focus();
+            valido = false;
+            return false;
+        }
+    });
+
+    if (!valido) return;
+
+    const detalleLotes = [];
+    $('#tbody-lotes tr').each(function () {
+        detalleLotes.push({
+            detalle_id:        parseInt($(this).data('detalle-id')),
+            cantidad_aprobado:  parseFloat($(this).find('.inp-aprobado').val().replace(/\./g, '').replace(',', '.')) || 0,
+            cantidad_rechazada: parseFloat($(this).find('.inp-rechazado').val().replace(/\./g, '').replace(',', '.')) || 0,
+            motivo_rechazado:   $(this).find('.inp-motivo').val().trim(),
+            fecha_vencimiento:  $(this).find('.inp-vencimiento').val() || null,
+            observaciones:      $(this).find('.inp-obs').val().trim()
+        });
+    });
+
+    Swal.fire({
+        title: '¿Confirmar Control de Calidad?',
+        html: `
+            <div class="text-left">
+                <p>Se realizarán los siguientes movimientos de stock:</p>
+                <ul>
+                    <li class="text-success">Aprobados → <strong>DEP-PT</strong></li>
+                    <li class="text-danger">Rechazados → <strong>DEP-DESCARTE</strong></li>
+                </ul>
+                <p class="text-muted small">Esta acción no puede deshacerse.</p>
+            </div>
+        `,
+        icon: 'question',
+        showCancelButton: true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor: '#6c757d',
+        confirmButtonText: '<i class="fas fa-check-double"></i> Confirmar',
+        cancelButtonText: 'Cancelar'
+    }).then((result) => {
+        if (!result.isConfirmed) return;
+
+        const btn = $('#btn-completar-cc');
+        btn.prop('disabled', true).html('<i class="fas fa-spinner fa-spin"></i> Procesando...');
+
+        $.ajax({
+            url: "{{ url_for('cc_calidad_rutas.api_completar_cc') }}",
+            method: 'POST',
+            contentType: 'application/json',
+            data: JSON.stringify({
+                cc_id:         ccData.id,
+                detalle_lotes: detalleLotes,
+                observaciones: $('#obs-generales').val()
+            }),
+            success: function (res) {
+                if (res.success) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'CC Completado',
+                        html: `
+                            <p>${res.message}</p>
+                            <div class="row mt-2">
+                                <div class="col-6 text-success">
+                                    <strong>Aprobados:</strong><br>
+                                    <h4>${formatNum(res.total_aprobado)}</h4>
+                                </div>
+                                <div class="col-6 text-danger">
+                                    <strong>Rechazados:</strong><br>
+                                    <h4>${formatNum(res.total_rechazado)}</h4>
+                                </div>
+                            </div>
+                        `,
+                        timer: 2500,
+                        showConfirmButton: false
+                    }).then(() => {
+                        window.location.reload();
+                    });
+                } else {
+                    Swal.fire('Error', res.message, 'error');
+                    btn.prop('disabled', false).html('<i class="fas fa-check-double"></i> Completar CC');
+                }
+            },
+
+            error: function () {
+                Swal.fire('Error', 'Error al completar el Control de Calidad', 'error');
+                btn.prop('disabled', false).html('<i class="fas fa-check-double"></i> Completar CC');
+            }
+        });
+    });
+});
+
+// ── Helper ─────────────────────────────────────────────────
+function formatNum(n) {
+    if (n === null || n === undefined) return '0';
+    return parseFloat(n).toLocaleString('es-PY', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+}
+</script>
+{% endblock %}
