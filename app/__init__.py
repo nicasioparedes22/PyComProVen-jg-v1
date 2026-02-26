@@ -62,6 +62,7 @@ from app.rutas.produccion.materia_prima.materia_prima_rutas import materia_prima
 from app.rutas.produccion.orden_produccion.orden_produccion_rutas import orden_produccion_rutas
 from app.rutas.produccion.orden_produccion.prod_operaciones_rutas import prod_operaciones_rutas
 from app.rutas.produccion.cc_calidad.cc_calidad_rutas import cc_calidad_rutas
+from app.rutas.produccion.costo_produccion.costos_produccion_rutas import costos_produccion_rutas
 
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
@@ -128,7 +129,7 @@ app.register_blueprint(materia_prima_rutas, url_prefix=f'{modulo_produccion}')
 app.register_blueprint(orden_produccion_rutas, url_prefix=f'{modulo_produccion}')
 app.register_blueprint(prod_operaciones_rutas, url_prefix=f'{modulo_produccion}')
 app.register_blueprint(cc_calidad_rutas, url_prefix=f'{modulo_produccion}' )
-
+app.register_blueprint(costos_produccion_rutas, url_prefix = f'{modulo_produccion}')
 
 
 

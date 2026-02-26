@@ -1,0 +1,1059 @@
+{% extends "home/index.html" %}
+{% block page_title %}Gestión de Costos de Producción{% endblock page_title %}
+
+{% block dynamic_content %}
+<section class="content">
+  <div class="container-fluid">
+
+    <!-- HEADER -->
+    <div class="card card-primary card-outline">
+      <div class="card-header">
+        <h3 class="card-title mb-0">
+          <i class="fas fa-calculator mr-2"></i>Gestión de Costos de Producción
+        </h3>
+        <div class="card-tools">
+          <small class="text-muted">OPs con CC Aprobado · Costos MP+MOD · Lista de precios por categoría</small>
+        </div>
+      </div>
+    </div>
+
+    <!-- STATS -->
+    <div class="row">
+      <div class="col-6 col-md-2">
+        <div class="info-box shadow-sm mb-3">
+          <span class="info-box-icon bg-primary"><i class="fas fa-industry"></i></span>
+          <div class="info-box-content">
+            <span class="info-box-text">Total OPs</span>
+            <span class="info-box-number">{{ estadisticas.total_ops }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="info-box shadow-sm mb-3">
+          <span class="info-box-icon bg-danger"><i class="fas fa-exclamation-circle"></i></span>
+          <div class="info-box-content">
+            <span class="info-box-text">Sin costo</span>
+            <span class="info-box-number">{{ estadisticas.sin_costo }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-2">
+        <div class="info-box shadow-sm mb-3">
+          <span class="info-box-icon bg-warning"><i class="fas fa-edit"></i></span>
+          <div class="info-box-content">
+            <span class="info-box-text">Borradores</span>
+            <span class="info-box-number">{{ estadisticas.borradores }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="info-box shadow-sm mb-3">
+          <span class="info-box-icon bg-success"><i class="fas fa-check-circle"></i></span>
+          <div class="info-box-content">
+            <span class="info-box-text">Confirmados</span>
+            <span class="info-box-number">{{ estadisticas.confirmados }}</span>
+          </div>
+        </div>
+      </div>
+      <div class="col-6 col-md-3">
+        <div class="info-box shadow-sm mb-3">
+          <span class="info-box-icon bg-secondary"><i class="fas fa-ban"></i></span>
+          <div class="info-box-content">
+            <span class="info-box-text">Anulados</span>
+            <span class="info-box-number">{{ estadisticas.anulados }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TABLA OPs -->
+    <div class="card card-outline card-primary">
+      <div class="card-header">
+        <h3 class="card-title"><i class="fas fa-list mr-1"></i>Órdenes de Producción — CC Aprobado</h3>
+        <div class="card-tools d-flex align-items-center">
+          <input id="buscar" type="text" class="form-control form-control-sm mr-2"
+                 placeholder="Buscar OP, producto..." style="width:180px">
+          <select id="filtro" class="form-control form-control-sm" style="width:130px">
+            <option value="">Todos</option>
+            <option value="pendiente">Sin costo</option>
+            <option value="borrador">Borrador</option>
+            <option value="confirmado">Confirmado</option>
+            <option value="anulado">Anulado</option>
+          </select>
+        </div>
+      </div>
+      <div class="card-body p-0">
+        <div class="table-responsive">
+          <table id="tbl" class="table table-bordered table-sm table-hover mb-0">
+            <thead class="thead-dark">
+              <tr>
+                <th>N° Orden</th>
+                <th>Producto</th>
+                <th class="text-right">Cant. Aprobada</th>
+                <th>Fecha Fin</th>
+                <th class="text-center">Estado Costo</th>
+                <th class="text-right">Costo Total</th>
+                <th class="text-right">Costo Unitario</th>
+                <th class="text-center">Acción</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for op in ops %}
+                {% set es_id = op.costo_estado_id %}
+                {% if es_id == 3 %}
+                  {% set badge_class = 'confirmado' %}
+                  {% set badge_lte   = 'badge-success' %}
+                {% elif es_id == 14 %}
+                  {% set badge_class = 'anulado' %}
+                  {% set badge_lte   = 'badge-secondary' %}
+                {% elif es_id == 5 and op.costo_id %}
+                  {% set badge_class = 'borrador' %}
+                  {% set badge_lte   = 'badge-warning' %}
+                {% else %}
+                  {% set badge_class = 'pendiente' %}
+                  {% set badge_lte   = 'badge-light' %}
+                {% endif %}
+
+                <tr data-ec="{{ badge_class }}" data-q="{{ op.producto_descripcion|lower }}{{ op.nro_orden|lower }}">
+                  <td>
+                    <span class="font-weight-bold text-primary">{{ op.nro_orden }}</span>
+                    {% if op.nro_revision and op.nro_revision > 1 %}
+                      <small class="text-muted">(rev.{{ op.nro_revision }})</small>
+                    {% endif %}
+                  </td>
+                  <td><small>{{ op.producto_descripcion }}</small></td>
+                  <td class="text-right font-weight-bold text-success">
+                    {{ '{:,.0f}'.format(op.cantidad_aprobada or 0) }}
+                  </td>
+                  <td>{{ op.fecha_fin_solo.strftime('%d/%m/%Y') if op.fecha_fin_solo else '—' }}</td>
+                  <td class="text-center">
+                    <span class="badge {{ badge_lte }}">{{ op.costo_estado or 'Pendiente' }}</span>
+                  </td>
+                  <td class="text-right">
+                    {% if op.costo_total %}
+                      ₲ {{ '{:,.0f}'.format(op.costo_total) }}
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                  </td>
+                  <td class="text-right">
+                    {% if op.costo_unitario %}
+                      ₲ {{ '{:,.4f}'.format(op.costo_unitario) }}
+                    {% else %}<span class="text-muted">—</span>{% endif %}
+                  </td>
+                  <td class="text-center">
+                    <button class="btn btn-xs btn-outline-primary"
+                            onclick="abrirModal({{ op.orden_id }}, '{{ op.nro_orden }}', '{{ op.producto_descripcion | replace("'","") }}')">
+                      <i class="fas fa-calculator mr-1"></i>
+                      {% if badge_class == 'confirmado' %}Ver / Gestionar
+                      {% elif badge_class == 'borrador'  %}Editar
+                      {% elif badge_class == 'anulado'   %}Ver
+                      {% else %}Calcular{% endif %}
+                    </button>
+                  </td>
+                </tr>
+              {% else %}
+                <tr><td colspan="8" class="text-center py-3 text-muted">No hay OPs con CC Aprobado</td></tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </div><!-- /container-fluid -->
+</section>
+
+
+<!-- ============================================================
+     MODAL COSTOS
+============================================================ -->
+<div class="modal fade" id="mCostos" tabindex="-1" role="dialog">
+  <div class="modal-dialog modal-xl" role="document">
+    <div class="modal-content" id="mContenido">
+
+      <div class="modal-header bg-dark">
+        <div>
+          <h5 class="modal-title text-white mb-0" id="mTitulo">Costos</h5>
+          <small id="mSub" class="text-white-50"></small>
+        </div>
+        <div class="ml-auto d-flex align-items-center">
+          <span id="mBadge" class="mr-2"></span>
+          <button class="close text-white" data-dismiss="modal">
+            <span>&times;</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="modal-body p-3">
+
+        <!-- Spinner -->
+        <div id="mSpinner" class="text-center py-5">
+          <div class="spinner-border text-primary" role="status"></div>
+          <p class="mt-2 text-muted small">Calculando costos desde el sistema...</p>
+        </div>
+
+        <!-- Cuerpo -->
+        <div id="mBody" style="display:none">
+          <input type="hidden" id="hOrden">
+          <input type="hidden" id="hCantAprobada">
+          <input type="hidden" id="hMpCalc">
+          <input type="hidden" id="hMoCalc">
+
+          <!-- Banner de estado -->
+          <div id="bannerEstado" style="display:none"></div>
+
+          <div class="row">
+
+            <!-- IZQUIERDA -->
+            <div class="col-lg-6">
+
+              <!-- Costos calculados -->
+              <div class="card card-outline card-info mb-3">
+                <div class="card-header py-2">
+                  <h3 class="card-title text-sm">
+                    <i class="fas fa-microchip mr-1"></i>Costos calculados (sistema)
+                  </h3>
+                  <div class="card-tools">
+                    <button type="button" class="btn btn-xs btn-outline-secondary"
+                            data-toggle="collapse" data-target="#detMP">
+                      <i class="fas fa-list mr-1"></i>MP
+                    </button>
+                    <button type="button" class="btn btn-xs btn-outline-secondary ml-1"
+                            data-toggle="collapse" data-target="#detMO">
+                      <i class="fas fa-users mr-1"></i>MOD
+                    </button>
+                  </div>
+                </div>
+                <div class="card-body py-2">
+                  <div class="row">
+                    <div class="col-4">
+                      <small class="text-muted d-block">Costo MP</small>
+                      <strong class="text-primary" id="dMpCalc">₲ 0</strong>
+                    </div>
+                    <div class="col-4">
+                      <small class="text-muted d-block">Costo MOD</small>
+                      <strong class="text-primary" id="dMoCalc">₲ 0</strong>
+                    </div>
+                    <div class="col-4">
+                      <small class="text-muted d-block">Cant. aprobada</small>
+                      <strong class="text-secondary" id="dCantAprobada">0</strong>
+                    </div>
+                  </div>
+
+                  <!-- Detalle MP -->
+                  <div class="collapse mt-2" id="detMP">
+                    <div class="table-responsive">
+                      <table class="table table-bordered table-sm mb-0">
+                        <thead class="thead-light">
+                          <tr><th>Cód.</th><th>Insumo</th><th>U/M</th>
+                              <th class="text-right">Cant.</th>
+                              <th class="text-right">Precio</th>
+                              <th class="text-right">Total</th></tr>
+                        </thead>
+                        <tbody id="tbMP"></tbody>
+                      </table>
+                    </div>
+                  </div>
+
+                  <!-- Detalle MOD -->
+                  <div class="collapse mt-2" id="detMO">
+                    <div class="table-responsive">
+                      <table class="table table-bordered table-sm mb-0">
+                        <thead class="thead-light">
+                          <tr><th>Funcionario</th><th>Etapa</th>
+                              <th class="text-right">Horas</th>
+                              <th class="text-right">₲/hora</th>
+                              <th class="text-right">Total</th></tr>
+                        </thead>
+                        <tbody id="tbMO"></tbody>
+                      </table>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Ajustes manuales -->
+              <div class="card card-outline card-warning mb-3">
+                <div class="card-header py-2">
+                  <h3 class="card-title text-sm">
+                    <i class="fas fa-pen mr-1"></i>Ajustes de costos
+                  </h3>
+                </div>
+                <div class="card-body py-2">
+                  <div class="row">
+
+                    <!-- MP -->
+                    <div class="col-6">
+                      <div class="form-group mb-2">
+                        <label class="text-sm font-weight-bold mb-1">
+                          Costo MP (₲)
+                          <span id="lblMpAjuste" class="badge badge-info ml-1" style="display:none;font-size:.65rem">ajustado</span>
+                        </label>
+                        <input type="text" id="inpMpAj"
+                               class="form-control form-control-sm inp-aj text-right"
+                               oninput="fmtAj(this)" onblur="fmtAjBlur(this)">
+                        <small class="text-muted" id="lblMpCalcRef"></small>
+                      </div>
+                    </div>
+
+                    <!-- MOD -->
+                    <div class="col-6">
+                      <div class="form-group mb-2">
+                        <label class="text-sm font-weight-bold mb-1">
+                          Costo MOD (₲)
+                          <span id="lblMoAjuste" class="badge badge-info ml-1" style="display:none;font-size:.65rem">ajustado</span>
+                        </label>
+                        <input type="text" id="inpMoAj"
+                               class="form-control form-control-sm inp-aj text-right"
+                               oninput="fmtAj(this)" onblur="fmtAjBlur(this)">
+                        <small class="text-muted" id="lblMoCalcRef"></small>
+                      </div>
+                    </div>
+
+                    <!-- Gastos adicionales -->
+                    <div class="col-12">
+                      <hr class="mt-1 mb-2">
+                      <label class="text-sm font-weight-bold mb-1">
+                        <i class="fas fa-plus-circle mr-1 text-warning"></i>Otros gastos adicionales
+                      </label>
+                      <div id="rubrosContainer">
+                        <!-- Se genera dinámicamente -->
+                      </div>
+                      <button type="button" class="btn btn-xs btn-outline-warning mt-1" id="btnAgregarRubro"
+                              onclick="agregarRubro()">
+                        <i class="fas fa-plus mr-1"></i>Agregar rubro
+                      </button>
+                    </div>
+
+                    <!-- Observaciones -->
+                    <div class="col-12 mt-2">
+                      <div class="form-group mb-0">
+                        <label class="text-sm font-weight-bold mb-1">Observaciones</label>
+                        <textarea id="inpObs" class="form-control form-control-sm" rows="2"
+                                  placeholder="Justificación del ajuste..."></textarea>
+                      </div>
+                    </div>
+
+                  </div>
+                </div>
+              </div>
+
+            </div><!-- /col izq -->
+
+            <!-- DERECHA -->
+            <div class="col-lg-6">
+
+              <!-- Resumen total -->
+              <div class="card bg-dark text-white mb-3">
+                <div class="card-body py-3">
+                  <small class="text-uppercase text-white-50">Costo Total de Producción</small>
+                  <h2 class="font-weight-bold mt-1 mb-0" id="dTotal">₲ 0</h2>
+                  <div class="text-white-50 mt-1" style="font-size:.88rem">
+                    Costo unitario: <span id="dUnitario">₲ 0</span>
+                    &nbsp;·&nbsp; Cant.: <span id="dCantRes">0</span> ud.
+                  </div>
+                  <div class="mt-1" style="font-size:.8rem;color:#fbbf24">
+                    <span id="dAdicionalRes" style="display:none"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Márgenes por categoría -->
+              <div class="card card-outline card-success mb-3">
+                <div class="card-header py-2">
+                  <h3 class="card-title text-sm">
+                    <i class="fas fa-tags mr-1"></i>Lista de precios por categoría de cliente
+                  </h3>
+                </div>
+                <div class="card-body py-2">
+                  <div class="table-responsive">
+                    <table id="tblMargenes" class="table table-bordered table-sm mb-0">
+                      <thead class="thead-light">
+                        <tr>
+                          <th>Categoría</th>
+                          <th class="text-center">Margen %</th>
+                          <th class="text-right">Precio Sugerido</th>
+                          <th class="text-right">Precio Vigente</th>
+                        </tr>
+                      </thead>
+                      <tbody id="tbCategorias">
+                        <tr><td colspan="4" class="text-center text-muted">Cargando...</td></tr>
+                      </tbody>
+                    </table>
+                  </div>
+                  <small class="text-muted mt-2 d-block">
+                    <i class="fas fa-info-circle mr-1"></i>
+                    Al confirmar, <strong>items.costo</strong> se actualiza con el precio <strong>Minorista</strong>.
+                  </small>
+                </div>
+              </div>
+
+            </div><!-- /col der -->
+
+          </div><!-- /row -->
+        </div><!-- /mBody -->
+      </div><!-- /modal-body -->
+
+      <div class="modal-footer bg-light">
+        <button class="btn btn-secondary btn-sm" data-dismiss="modal">
+          <i class="fas fa-times mr-1"></i>Cerrar
+        </button>
+        <button class="btn btn-outline-primary btn-sm" id="btnBorrador" onclick="guardarBorrador()">
+          <i class="fas fa-save mr-1"></i>Guardar borrador
+        </button>
+        <button class="btn btn-success btn-sm" id="btnConfirmar" onclick="confirmarCostos()">
+          <i class="fas fa-check-circle mr-1"></i>Confirmar y generar lista de precios
+        </button>
+        <button class="btn btn-warning btn-sm" id="btnReprocesar" style="display:none"
+                onclick="abrirAccion('reprocesar')">
+          <i class="fas fa-redo mr-1"></i>Reprocesar
+        </button>
+        <button class="btn btn-outline-danger btn-sm" id="btnAnular" style="display:none"
+                onclick="abrirAccion('anular')">
+          <i class="fas fa-ban mr-1"></i>Anular
+        </button>
+        <button class="btn btn-primary btn-sm" id="btnNuevoCalculo" style="display:none"
+                onclick="nuevoCalculo()">
+          <i class="fas fa-plus-circle mr-1"></i>Nuevo cálculo
+        </button>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+
+<!-- ============================================================
+     MODAL MOTIVO: ANULAR / REPROCESAR
+============================================================ -->
+<div class="modal fade" id="mAccion" tabindex="-1" role="dialog">
+  <div class="modal-dialog" role="document">
+    <div class="modal-content">
+      <div class="modal-header" id="mAccionHeader">
+        <h5 class="modal-title" id="mAccionTitulo"></h5>
+        <button class="close" data-dismiss="modal"><span>&times;</span></button>
+      </div>
+      <div class="modal-body">
+        <p id="mAccionDesc" class="text-muted small mb-2"></p>
+        <div class="form-group mb-0">
+          <label class="font-weight-bold">Motivo <span class="text-danger">*</span></label>
+          <textarea id="inpMotivo" class="form-control" rows="3"
+                    placeholder="Ingresá el motivo..."></textarea>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary btn-sm" data-dismiss="modal">Cancelar</button>
+        <button class="btn btn-sm" id="btnEjecutarAccion" onclick="ejecutarAccion()">Confirmar</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock dynamic_content %}
+
+
+{% block stylesheets %}
+{{ super() }}
+<style>
+/* Tabla */
+#tbl td, #tbl th { vertical-align: middle; }
+#tbl tbody tr:hover { background: #f0f7ff; }
+
+/* Costos calculados - valores */
+#dMpCalc, #dMoCalc, #dCantAprobada { font-size: .95rem; }
+
+/* Inputs ajuste */
+.inp-aj { font-size: .85rem; }
+.inp-margen { width: 85px; text-align: center; font-weight: 700; font-size: .9rem; }
+.precio-cat { font-weight: 700; color: #28a745; font-size: .88rem; }
+/* Rubros adicionales */
+.rubro-row { display:flex; gap:.4rem; align-items:center; margin-bottom:.4rem; }
+.rubro-row .rubro-tipo  { flex: 0 0 145px; font-size:.82rem; }
+.rubro-row .rubro-monto { flex: 0 0 120px; font-size:.82rem; text-align:right; }
+.rubro-row .rubro-desc  { flex: 1; font-size:.82rem; }
+.rubro-row .btn-del     { flex: 0 0 26px; }
+
+/* Banners de estado */
+.banner-estado     { border-radius: 6px; padding: .7rem 1rem; font-size: .85rem; margin-bottom: 1rem; }
+.banner-confirmado { background: #d1fae5; border: 1px solid #6ee7b7; color: #065f46; }
+.banner-anulado    { background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; }
+.banner-reproceso  { background: #ffedd5; border: 1px solid #fdba74; color: #9a3412; }
+
+/* Modo confirmado — bloquea edición */
+.modo-conf .inp-aj,
+.modo-conf .inp-margen,
+.modo-conf textarea,
+.modo-conf .rubro-tipo,
+.modo-conf .rubro-monto,
+.modo-conf .rubro-desc,
+.modo-conf .btn-del,
+.modo-conf #btnAgregarRubro  { pointer-events: none; opacity:.7; background: #f8f9fa !important; }
+.modo-conf #btnBorrador,
+.modo-conf #btnConfirmar          { display: none !important; }
+
+@keyframes slideInRight {
+    from { opacity: 0; transform: translateX(60px); }
+    to   { opacity: 1; transform: translateX(0); }
+}
+
+/* Modo anulado — todo readonly */
+.modo-anulado .inp-aj,
+.modo-anulado .inp-margen,
+.modo-anulado textarea,
+.modo-anulado .rubro-tipo,
+.modo-anulado .rubro-monto,
+.modo-anulado .rubro-desc,
+.modo-anulado .btn-del,
+.modo-anulado #btnAgregarRubro { pointer-events: none; opacity:.7; background: #f8f9fa !important; }
+.modo-anulado #btnBorrador,
+.modo-anulado #btnConfirmar,
+.modo-anulado #btnAnular,
+.modo-anulado #btnReprocesar      { display: none !important; }
+</style>
+{% endblock %}
+
+
+{% block javascripts %}
+{{ super() }}
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+<script>
+// ---- URLs desde servidor ----
+const URLS = {
+    obtenerDatosCostos : "{{ url_for('costos_produccion.api_costos_datos', orden_id=0) }}".replace('/0', '/'),
+    guardarBorrador    : "{{ url_for('costos_produccion.api_costos_borrador') }}",
+    confirmarCostos    : "{{ url_for('costos_produccion.api_costos_confirmar') }}",
+    anularCostos       : "{{ url_for('costos_produccion.api_costos_anular') }}",
+    reprocesarCostos   : "{{ url_for('costos_produccion.api_costos_reprocesar') }}",
+    nuevoCostos        : "{{ url_for('costos_produccion.api_costos_nuevo_calculo') }}",
+};
+const SESSION_USER_ID = {{ session.get('id_usuario', 0) }};
+
+// ---- Estado global ----
+let ordenActual  = null;
+let categorias   = [];
+let mpCalc = 0, moCalc = 0, cantAprobada = 0;
+let accionActual = null;
+
+// Rubros adicionales: [{tipo, descripcion, monto}]
+let rubros = [];
+const RUBROS_PREDEFINIDOS = ['Packaging / envases','Flete / transporte','Energía eléctrica','Merma / desperdicio','Otro'];
+
+// ================================================================
+// FORMATO GUARANÍES
+// gs(v)        → display: "₲ 12.607.650"
+// fmtNum(v)    → input:   "12.607.650"   (sin símbolo)
+// parseFmt(v)  → número:  12607650       (para calcular/enviar)
+// ================================================================
+function gs(v, dec = 0) {
+    return '₲ ' + (parseFloat(v) || 0).toLocaleString('es-PY', {
+        minimumFractionDigits: dec,
+        maximumFractionDigits: dec
+    });
+}
+function fmtNum(v) {
+    return Math.round(parseFloat(v) || 0)
+        .toLocaleString('es-PY', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+}
+function parseFmt(v) {
+    // "12.607.650" → 12607650  |  "12607650" → 12607650  |  "12.650,50" → 12650.50
+    return parseFloat(String(v || '').replace(/\./g, '').replace(',', '.')) || 0;
+}
+
+// ---- Formateo en tiempo real en inputs ----
+function fmtAj(el) {
+    // Solo recalcula mientras escribe; no reformatea para no molestar el cursor
+    recalc();
+}
+function fmtAjBlur(el) {
+    // Al perder foco: limpiar y formatear con puntos de miles
+    el.value = fmtNum(parseFmt(el.value));
+    recalc();
+}
+
+// ---- Filtros ----
+$('#buscar').on('input', filtrar);
+$('#filtro').on('change', filtrar);
+function filtrar() {
+    const q = $('#buscar').val().toLowerCase();
+    const f = $('#filtro').val();
+    $('#tbl tbody tr').each(function () {
+        const matchQ = ($(this).data('q') || '').includes(q);
+        const matchF = !f || $(this).data('ec') === f;
+        $(this).toggle(matchQ && matchF);
+    });
+}
+
+// ---- Abrir modal principal ----
+function abrirModal(ordenId, nro, producto) {
+    ordenActual = ordenId;
+    $('#mTitulo').text('Costos — OP ' + nro);
+    $('#mSub').text(producto);
+    $('#mBadge').html('');
+    $('#mBody').hide();
+    $('#mSpinner').show();
+    $('#bannerEstado').hide();
+
+    $('#mContenido').removeClass('modo-conf modo-anulado');
+    $('#btnBorrador, #btnConfirmar').show();
+    $('#btnAnular, #btnReprocesar, #btnNuevoCalculo').hide();
+
+    $('#mCostos').modal('show');
+    cargarDatos(ordenId);
+}
+
+// ---- Cargar datos ----
+function cargarDatos(ordenId) {
+    $.get(URLS.obtenerDatosCostos + ordenId, function (d) {
+        $('#mSpinner').hide();
+
+        if (!d.success) {
+            $('#mBody').html('<div class="alert alert-danger">' + d.message + '</div>').show();
+            return;
+        }
+
+        mpCalc       = d.costo_mp_calculado || 0;
+        moCalc       = d.costo_mo_calculado || 0;
+        cantAprobada = d.cantidad_aprobada  || 0;
+        categorias   = d.categorias         || [];
+
+        $('#hOrden').val(ordenId);
+        $('#hCantAprobada').val(cantAprobada);
+        $('#hMpCalc').val(mpCalc);
+        $('#hMoCalc').val(moCalc);
+        $('#dMpCalc').text(gs(mpCalc));
+        $('#dMoCalc').text(gs(moCalc));
+        $('#dCantAprobada').text(cantAprobada.toLocaleString('es-PY'));
+
+        const reg = d.registro_existente;
+        if (reg) {
+            // MP: si tiene ajuste usa ese, sino usa el calculado
+            const mpVal = (reg.costo_mp_ajustado > 0) ? reg.costo_mp_ajustado : mpCalc;
+            const moVal = (reg.costo_mo_ajustado > 0) ? reg.costo_mo_ajustado : moCalc;
+            $('#inpMpAj').val(fmtNum(mpVal));
+            $('#inpMoAj').val(fmtNum(moVal));
+            actualizarLabelAjuste('mp', reg.costo_mp_ajustado > 0);
+            actualizarLabelAjuste('mo', reg.costo_mo_ajustado > 0);
+            $('#inpObs').val(reg.observaciones || '');
+            // Cargar rubros guardados
+            try {
+                rubros = JSON.parse(reg.descripcion_adicional || '[]');
+                if (!Array.isArray(rubros)) rubros = [];
+            } catch(e) { rubros = []; }
+            renderRubros();
+
+            const estId = reg.estado_id;
+
+            if (estId === 3) {
+                $('#mContenido').addClass('modo-conf');
+                $('#mBadge').html('<span class="badge badge-success">Aprobado</span>');
+                mostrarBanner('confirmado', reg);
+                if (String(reg.usuario_confirmacion_id) === String(SESSION_USER_ID)) {
+                    $('#btnAnular, #btnReprocesar').show();
+                }
+            } else if (estId === 14) {
+                $('#mContenido').addClass('modo-anulado');
+                $('#mBadge').html('<span class="badge badge-secondary">Anulado</span>');
+                mostrarBanner('anulado', reg);
+                $('#btnNuevoCalculo').show();
+            } else if (estId === 5) {
+                $('#mBadge').html('<span class="badge badge-warning">Pendiente</span>');
+                if (reg.motivo_reproceso) mostrarBanner('reproceso', reg);
+            }
+        } else {
+            // Primera vez: pre-cargar con valores calculados del sistema
+            $('#inpMpAj').val(fmtNum(mpCalc));
+            $('#inpMoAj').val(fmtNum(moCalc));
+            actualizarLabelAjuste('mp', false);
+            actualizarLabelAjuste('mo', false);
+            rubros = [];
+            renderRubros();
+        }
+
+        // Detalle MP
+        const tbMP = $('#tbMP').empty();
+        (d.consumos_mp || []).forEach(function (m) {
+            const total = (m.cantidad_consumida || 0) * (m.precio_compra || 0);
+            tbMP.append(`
+                <tr>
+                    <td>${m.items_codigo}</td>
+                    <td>${m.descripcion_item || '—'}</td>
+                    <td>${m.unidad_medida || ''}</td>
+                    <td class="text-right">${(m.cantidad_consumida || 0).toLocaleString('es-PY', {maximumFractionDigits: 4})}</td>
+                    <td class="text-right">${gs(m.precio_compra)}</td>
+                    <td class="text-right font-weight-bold">${gs(total)}</td>
+                </tr>`);
+        });
+        if (!d.consumos_mp?.length)
+            tbMP.append('<tr><td colspan="6" class="text-center text-muted">Sin consumos registrados</td></tr>');
+
+        // Detalle MOD
+        const tbMO = $('#tbMO').empty();
+        (d.operarios || []).forEach(function (op) {
+            tbMO.append(`
+                <tr>
+                    <td>${op.funcionario_nombre}</td>
+                    <td>${op.etapa_nombre || '—'}</td>
+                    <td class="text-right">${(op.horas_trabajadas || 0).toLocaleString('es-PY', {maximumFractionDigits: 2})} hs</td>
+                    <td class="text-right">${gs(op.costo_hora)}</td>
+                    <td class="text-right font-weight-bold">${gs(op.costo_mo)}</td>
+                </tr>`);
+        });
+        if (!d.operarios?.length)
+            tbMO.append('<tr><td colspan="5" class="text-center text-muted">Sin operarios asignados</td></tr>');
+
+        renderCategorias();
+        $('#mBody').show();
+        recalc();
+
+    }).fail(function () {
+        $('#mSpinner').hide();
+        $('#mBody').html('<div class="alert alert-danger">Error al cargar los datos</div>').show();
+    });
+}
+
+// ---- Banner de estado ----
+function mostrarBanner(tipo, reg) {
+    let html = '';
+    if (tipo === 'confirmado') {
+        const fecha = reg.fecha_confirmacion
+            ? new Date(reg.fecha_confirmacion).toLocaleString('es-PY') : '—';
+        html = `<div class="banner-estado banner-confirmado">
+            <i class="fas fa-check-circle mr-1"></i>
+            <strong>Confirmado</strong> por <strong>${reg.usuario_confirmo_nombre || 'N/A'}</strong> el ${fecha}.
+            Los precios vigentes fueron actualizados.
+        </div>`;
+    } else if (tipo === 'anulado') {
+        html = `<div class="banner-estado banner-anulado">
+            <i class="fas fa-ban mr-1"></i>
+            <strong>Anulado</strong> — Motivo: <em>${reg.motivo_anulacion || '—'}</em>
+            <br><small>Los precios vigentes no fueron revertidos.</small>
+        </div>`;
+    } else if (tipo === 'reproceso') {
+        html = `<div class="banner-estado banner-reproceso">
+            <i class="fas fa-redo mr-1"></i>
+            <strong>Reprocesado</strong> (rev. #${reg.nro_revision || 1}) — Motivo: <em>${reg.motivo_reproceso || '—'}</em>
+        </div>`;
+    }
+    $('#bannerEstado').html(html).show();
+}
+
+// ---- Render tabla de márgenes ----
+function renderCategorias() {
+    const tb = $('#tbCategorias').empty();
+    categorias.forEach(function (cat) {
+        tb.append(`
+            <tr>
+                <td class="font-weight-bold">${cat.nombre}</td>
+                <td class="text-center">
+                    <input type="number" class="form-control form-control-sm inp-margen"
+                           id="margen_${cat.cat_cliente_id}"
+                           value="${cat.margen_pct || 30}"
+                           min="0" max="999" step="0.5"
+                           oninput="actualizarPrecioCat(${cat.cat_cliente_id})">
+                </td>
+                <td class="text-right">
+                    <span class="precio-cat" id="precio_${cat.cat_cliente_id}">₲ 0</span>
+                </td>
+                <td class="text-right text-muted small">
+                    ${cat.precio_venta_actual > 0 ? gs(cat.precio_venta_actual) : '—'}
+                </td>
+            </tr>`);
+    });
+    categorias.forEach(cat => actualizarPrecioCat(cat.cat_cliente_id));
+}
+
+// ---- Recalcular totales ----
+// Usa parseFmt para leer correctamente "12.600.250" → 12600250
+function totalRubros() {
+    return rubros.reduce((s, r) => s + (parseFloat(r.monto) || 0), 0);
+}
+
+function recalc() {
+    const mp       = parseFmt($('#inpMpAj').val());
+    const mo       = parseFmt($('#inpMoAj').val());
+    const adi      = totalRubros();
+    const total    = mp + mo + adi;
+    const cant     = parseFloat($('#hCantAprobada').val()) || 1;
+    const unitario = total / cant;
+    $('#dTotal').text(gs(total));
+    $('#dUnitario').text(gs(unitario, 4));
+    $('#dCantRes').text(cant.toLocaleString('es-PY'));
+    // Mostrar badge si hay rubros
+    $('#dAdicionalRes').text(adi > 0 ? ' + ' + gs(adi) + ' adicionales' : '').toggle(adi > 0);
+    categorias.forEach(cat => actualizarPrecioCat(cat.cat_cliente_id));
+    // Badge ajuste MP/MOD
+    actualizarLabelAjuste('mp', parseFmt($('#inpMpAj').val()) !== mpCalc);
+    actualizarLabelAjuste('mo', parseFmt($('#inpMoAj').val()) !== moCalc);
+}
+
+function actualizarPrecioCat(catId) {
+    const mp       = parseFmt($('#inpMpAj').val());
+    const mo       = parseFmt($('#inpMoAj').val());
+    const adi      = totalRubros();
+    const total    = mp + mo + adi;
+    const cant     = parseFloat($('#hCantAprobada').val()) || 1;
+    const unitario = total / cant;
+    const margen   = parseFloat($('#margen_' + catId).val()) || 0;
+    $('#precio_' + catId).text(gs(unitario * (1 + margen / 100), 2));
+}
+
+// ---- Label "ajustado" en MP/MOD ----
+function actualizarLabelAjuste(campo, esAjustado) {
+    const badge   = campo === 'mp' ? '#lblMpAjuste' : '#lblMoAjuste';
+    const ref     = campo === 'mp' ? '#lblMpCalcRef' : '#lblMoCalcRef';
+    const calcVal = campo === 'mp' ? mpCalc : moCalc;
+    if (esAjustado) {
+        $(badge).show();
+        $(ref).text('Calculado: ' + gs(calcVal));
+    } else {
+        $(badge).hide();
+        $(ref).text('Valor del sistema');
+    }
+}
+
+// ---- Render rubros adicionales ----
+function renderRubros() {
+    const cont = $('#rubrosContainer').empty();
+    if (rubros.length === 0) {
+        cont.append('<p class="text-muted small mb-1"><i>Sin gastos adicionales</i></p>');
+    }
+    rubros.forEach(function(r, idx) {
+        cont.append(`
+            <div class="rubro-row" data-idx="${idx}">
+                <select class="form-control rubro-tipo" onchange="rubros[${idx}].tipo=this.value;recalc()">
+                    ${RUBROS_PREDEFINIDOS.map(t => `<option value="${t}" ${r.tipo===t?'selected':''}>${t}</option>`).join('')}
+                </select>
+                <input type="text" class="form-control rubro-monto inp-aj"
+                       value="${fmtNum(r.monto||0)}"
+                       oninput="rubros[${idx}].monto=parseFmt(this.value);recalc()"
+                       onblur="this.value=fmtNum(parseFmt(this.value))">
+                <input type="text" class="form-control rubro-desc"
+                       value="${r.descripcion||''}"
+                       placeholder="descripción..."
+                       oninput="rubros[${idx}].descripcion=this.value">
+                <button class="btn btn-xs btn-outline-danger btn-del"
+                        onclick="eliminarRubro(${idx})">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>`);
+    });
+    recalc();
+}
+
+function agregarRubro() {
+    rubros.push({tipo: RUBROS_PREDEFINIDOS[0], monto: 0, descripcion: ''});
+    renderRubros();
+    // Focus en el monto del último rubro
+    setTimeout(() => $('.rubro-monto').last().focus(), 50);
+}
+
+function eliminarRubro(idx) {
+    rubros.splice(idx, 1);
+    renderRubros();
+}
+
+// ---- Armar payload — convierte texto formateado a número antes de enviar ----
+function armarPayload() {
+    return {
+        orden_id             : parseInt($('#hOrden').val()),
+        costo_mp_calculado   : parseFloat($('#hMpCalc').val())    || 0,
+        costo_mo_calculado   : parseFloat($('#hMoCalc').val())    || 0,
+        costo_mp_ajustado    : parseFmt($('#inpMpAj').val()),
+        costo_mo_ajustado    : parseFmt($('#inpMoAj').val()),
+        costo_adicional      : totalRubros(),
+        descripcion_adicional: JSON.stringify(rubros),
+        observaciones        : $('#inpObs').val(),
+        cantidad_aprobada    : parseFloat($('#hCantAprobada').val()) || 0,
+        margenes_categorias  : categorias.map(cat => ({
+            cat_cliente_id: cat.cat_cliente_id,
+            margen_pct    : parseFloat($('#margen_' + cat.cat_cliente_id).val()) || 0
+        })),
+    };
+}
+
+// ---- Guardar borrador ----
+function guardarBorrador() {
+    $.ajax({
+        url        : URLS.guardarBorrador,
+        method     : 'POST',
+        contentType: 'application/json',
+        data       : JSON.stringify(armarPayload()),
+        success    : function (res) {
+            if (res.success) {
+                toastOk('Borrador guardado. Total: ' + gs(res.costo_total));
+                setTimeout(() => location.reload(), 1200);
+            } else {
+                toastErr(res.message);
+            }
+        },
+        error: function () { toastErr('Error al guardar el borrador'); }
+    });
+}
+
+// ---- Confirmar costos (Swal) ----
+function confirmarCostos() {
+    const p     = armarPayload();
+    const lista = categorias.map(cat => {
+        const m  = $('#margen_' + cat.cat_cliente_id).val() || 0;
+        const pr = $('#precio_' + cat.cat_cliente_id).text() || '';
+        return `<li><strong>${cat.nombre}:</strong> ${m}% → ${pr}</li>`;
+    }).join('');
+
+    Swal.fire({
+        title            : '¿Confirmar costos?',
+        html             : `<p class="text-left mb-1">Se generará la siguiente lista de precios:</p>
+                            <ul class="text-left">${lista}</ul>
+                            <p class="text-muted small">El precio <strong>Minorista</strong> se aplicará en <code>items.costo</code>.</p>`,
+        icon             : 'question',
+        showCancelButton : true,
+        confirmButtonColor: '#28a745',
+        cancelButtonColor : '#6c757d',
+        confirmButtonText : '<i class="fas fa-check-circle"></i> Confirmar',
+        cancelButtonText  : 'Cancelar'
+    }).then(result => {
+        if (!result.isConfirmed) return;
+
+        $.ajax({
+            url: URLS.guardarBorrador, method: 'POST',
+            contentType: 'application/json', data: JSON.stringify(p),
+            success: function (res) {
+                if (!res.success) { toastErr(res.message); return; }
+                $.ajax({
+                    url        : URLS.confirmarCostos,
+                    method     : 'POST',
+                    contentType: 'application/json',
+                    data       : JSON.stringify({orden_id: p.orden_id, margenes_categorias: p.margenes_categorias}),
+                    success    : function (res2) {
+                        if (res2.success) {
+                            Swal.fire({
+                                icon : 'success',
+                                title: 'Costos confirmados',
+                                text : res2.message,
+                                timer: 2000,
+                                showConfirmButton: false
+                            }).then(() => location.reload());
+                        } else {
+                            toastErr(res2.message);
+                        }
+                    },
+                    error: function () { toastErr('Error al confirmar los costos'); }
+                });
+            },
+            error: function () { toastErr('Error al guardar el borrador'); }
+        });
+    });
+}
+
+// ---- Abrir modal de motivo (anular/reprocesar) ----
+function abrirAccion(tipo) {
+    accionActual = tipo;
+    $('#inpMotivo').val('');
+
+    if (tipo === 'anular') {
+        $('#mAccionTitulo').text('Anular costos confirmados');
+        $('#mAccionDesc').text('Los precios vigentes en items y lista de precios NO serán revertidos. Solo se invalida este registro.');
+        $('#mAccionHeader').css({'background': '#dc3545', 'color': '#fff'});
+        $('#btnEjecutarAccion').removeClass('btn-warning').addClass('btn-danger').text('Confirmar anulación');
+    } else {
+        $('#mAccionTitulo').text('Reprocesar costos');
+        $('#mAccionDesc').text('El registro volverá a Pendiente para que puedas corregir los costos y volver a confirmar.');
+        $('#mAccionHeader').css({'background': '#fd7e14', 'color': '#fff'});
+        $('#btnEjecutarAccion').removeClass('btn-danger').addClass('btn-warning').text('Enviar a reproceso');
+    }
+    $('#mAccion').modal('show');
+}
+
+// ---- Ejecutar anular/reprocesar ----
+function ejecutarAccion() {
+    const motivo = $('#inpMotivo').val().trim();
+    if (!motivo) { toastWarn('Debe ingresar un motivo'); return; }
+
+    const url = accionActual === 'anular' ? URLS.anularCostos : URLS.reprocesarCostos;
+
+    $.ajax({
+        url        : url,
+        method     : 'POST',
+        contentType: 'application/json',
+        data       : JSON.stringify({orden_id: ordenActual, motivo: motivo}),
+        success    : function (res) {
+            if (res.success) {
+                $('#mAccion').modal('hide');
+                Swal.fire({
+                    icon : 'success',
+                    title: accionActual === 'anular' ? 'Anulado' : 'Enviado a reproceso',
+                    text : res.message,
+                    timer: 2000,
+                    showConfirmButton: false
+                }).then(() => location.reload());
+            } else {
+                toastErr(res.message);
+            }
+        },
+        error: function () { toastErr('Error al procesar la acción'); }
+    });
+}
+
+// ---- Nuevo cálculo desde Anulado ----
+function nuevoCalculo() {
+    Swal.fire({
+        title            : '¿Iniciar nuevo cálculo?',
+        html             : '<p>El registro anulado quedará como historial y se creará un nuevo cálculo en blanco para esta OP.</p>',
+        icon             : 'question',
+        showCancelButton : true,
+        confirmButtonColor: '#007bff',
+        cancelButtonColor : '#6c757d',
+        confirmButtonText : '<i class="fas fa-plus-circle"></i> Sí, crear nuevo',
+        cancelButtonText  : 'Cancelar'
+    }).then(result => {
+        if (!result.isConfirmed) return;
+        $.ajax({
+            url        : URLS.nuevoCostos,
+            method     : 'POST',
+            contentType: 'application/json',
+            data       : JSON.stringify({orden_id: ordenActual}),
+            success    : function (res) {
+                if (res.success) {
+                    Swal.fire({
+                        icon : 'success',
+                        title: 'Nuevo cálculo iniciado',
+                        text : res.message,
+                        timer: 2000,
+                        showConfirmButton: false
+                    }).then(() => location.reload());
+                } else {
+                    toastErr(res.message);
+                }
+            },
+            error: function () { toastErr('Error al crear nuevo cálculo'); }
+        });
+    });
+}
+
+// ---- Toasts (arriba derecha, más visibles) ----
+function toastOk(msg)   { _toast('success', 'fas fa-check-circle', msg); }
+function toastErr(msg)  { _toast('danger',  'fas fa-exclamation-circle', msg, 7000); }
+function toastWarn(msg) { _toast('warning', 'fas fa-exclamation-triangle', msg); }
+function _toast(tipo, icon, msg, dur = 4500) {
+    const id   = 't' + Date.now();
+    const bgs  = { success: '#28a745', danger: '#dc3545', warning: '#fd7e14' };
+    const bg   = bgs[tipo] || '#343a40';
+    $('body').append(`
+        <div id="${id}" style="
+            position:fixed; top:1rem; right:1rem; z-index:99999;
+            min-width:320px; max-width:420px;
+            background:${bg}; color:#fff;
+            border-radius:8px; padding:.85rem 1rem;
+            box-shadow:0 4px 18px rgba(0,0,0,.25);
+            display:flex; align-items:flex-start; gap:.65rem;
+            animation: slideInRight .25s ease;">
+            <i class="${icon} mt-1" style="font-size:1.15rem;flex-shrink:0"></i>
+            <span style="flex:1;font-size:.88rem;line-height:1.45">${msg}</span>
+            <button onclick="$('#${id}').remove()"
+                    style="background:none;border:none;color:#fff;opacity:.8;
+                           font-size:1.1rem;cursor:pointer;padding:0;margin-left:.5rem">
+                &times;
+            </button>
+        </div>`);
+    setTimeout(() => $('#' + id).fadeOut(300, function(){ $(this).remove(); }), dur);
+}
+</script>
+{% endblock %}
