@@ -474,11 +474,12 @@ class FacturaCompraDAO:
             
             stock_data = []
             for item in data['items']:
+                cantidad_redondeada = round(float(item['cantidad_recibida']), 2)  # Redondear aquí a 2 decimales
                 stock_data.append((
                     item['codigo_item'],           # items_codigo
                     item['lote'],                  # lote
                     item['id_deposito'],           # deposito_id  
-                    item['cantidad_recibida'],     # cantidad
+                    cantidad_redondeada ,     # cantidad
                     item['fecha_vencimiento'],     # fecha_vencimiento
                     id_compra_fac,                 # compra_fac_id
                     data['id_proveedor'],          # proveedor_id

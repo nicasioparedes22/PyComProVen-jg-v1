@@ -166,3 +166,83 @@ def guardar_nota_credito():
             'success': False,
             'message': 'Error interno del servidor'
         }), 500
+    
+
+    ## listar nota de credito 
+
+
+@compra_nc_rutas.route('/index-compra-consultar-nc')
+def index_compra_consultar_nc():
+    segmento = get_segment(request)
+    page_title = "Consultar Notas de Crédito"
+    fecha_hora_actual = fecha_hora_actual_gmt(-3)  
+    fecha_actual = fecha_hora_actual[0]
+
+    return render_template('index-compra-consultar-nc.html',
+                            segment=segmento,
+                            current_date=fecha_actual,
+                            page_title=page_title)
+
+
+@compra_nc_rutas.route('/get_nc_listar')
+def get_nc_listar():
+    try:
+        dao = NotaCreditoDao()
+        
+        proveedor_id = request.args.get('proveedor_id')
+        estado_id = request.args.get('estado_id')
+        fecha_desde = request.args.get('fecha_desde')
+        fecha_hasta = request.args.get('fecha_hasta')
+        
+        notas = dao.get_notas_credito(
+            proveedor_id=proveedor_id,
+            estado_id=estado_id,
+            fecha_desde=fecha_desde,
+            fecha_hasta=fecha_hasta
+        )
+        return jsonify(notas)
+    except Exception as e:
+        print(f"Error en get_nc_listar: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify([]), 500
+    
+
+@compra_nc_rutas.route('/get_nc_detalle/<int:id_nc>')
+def get_nc_detalle(id_nc):
+    try:
+        dao = NotaCreditoDao()
+        detalle = dao.get_detalle_nc(id_nc)
+        if not detalle:
+            return jsonify({"success": False, "message": "Nota de crédito no encontrada"}), 404
+        return jsonify({"success": True, "cabecera": detalle.get('cabecera', {}), "items": detalle.get('items', [])})
+    except Exception as e:
+        print(f"Error en get_nc_detalle: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({"success": False, "message": "Error interno"}), 500
+    
+
+@compra_nc_rutas.route('/anular_nc', methods=['POST'])
+def anular_nc():
+    try:
+        data = request.get_json()
+        id_nc = data.get('id_nota_credito')
+        motivo = data.get('motivo_anulacion', '')
+        id_usuario = session.get('id_usuario')
+        
+        if not id_nc or not motivo:
+            return jsonify({'success': False, 'message': 'Faltan datos (ID o motivo)'}), 400
+        
+        dao = NotaCreditoDao()
+        resultado = dao.anular_nota_credito(id_nc, motivo, id_usuario)
+        if resultado['success']:
+            return jsonify(resultado)
+        else:
+            return jsonify(resultado), 400
+        
+    except Exception as e:
+        print(f"Error en anular_nc: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({'success': False, 'message': 'Error interno del servidor'}), 500

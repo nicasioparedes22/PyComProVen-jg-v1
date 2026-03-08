@@ -35,21 +35,21 @@
                     </div>
                   </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-4">
                   <div class="form-group">
                     <label for="funcionario">Solicitante <span class="text-danger">*</span></label>
                     <select class="form-control select2bs4" id="funcionario" name="funcionario" required>
                       <option value="">Seleccione...</option>
                       {% for fun in dicc_funcionarios %}
-                        <option value="{{ fun.funcionario_id }}"
-                                {% if solicitud and solicitud.id_funcionario == fun.funcionario_id %}selected{% endif %}>
-                          Nro°Legajo: {{ fun.nro_legajo }} {{ fun.nombres }} {{ fun.apellidos }} {{ fun.nombre_gerencia }}
-                        </option>
+                          <option value="{{ fun.funcionario_id }}"
+                                  {% if solicitud and solicitud.id_funcionario == fun.funcionario_id %}selected{% endif %}>
+                            Nro°Legajo: {{ fun.nro_legajo }} - {{ fun.nombres }} {{ fun.apellidos }} - {{ fun.nombre_gerencia }} ({{ fun.nombre_cargo }})
+                          </option>
                       {% endfor %}
                     </select>
                   </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                   <div class="form-group">
                     <label for="estado">Estado <span class="text-danger">*</span></label>
                     <select class="form-control select2bs4" id="estado" name="estado" required>
@@ -67,13 +67,14 @@
                     </select>
                   </div>
                 </div>
-                <div class="col-md-3">
+                <div class="col-md-2">
                   <div class="form-group">
                     <label for="fechaEntrega">Fecha de Entrega <span class="text-danger">*</span></label>
                     <input type="date" class="form-control" id="fechaEntrega" name="fechaEntrega" value="{{ solicitud.fechaEntrega if solicitud else '' }}" required>
                   </div>
                 </div>
               </div>
+
               <div class="card card-info mb-2">
                 <div class="card-header">
                   <h3 class="card-title mb-0">Detalle de Ítems</h3>

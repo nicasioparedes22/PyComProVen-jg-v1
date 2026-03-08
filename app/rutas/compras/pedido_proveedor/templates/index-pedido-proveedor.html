@@ -439,6 +439,8 @@
    let tablaSolicitudes;
    let tablaProveedores;
    let tablaPedidoProveedores;
+   let cargandoPedido = false; // ← agregar acá
+
   const extra_settings_select2 = {
         placeholder: "...",
         theme: "bootstrap4",
@@ -1213,14 +1215,22 @@
 
       // validar que la fecha 
 
-      $('#fechaEntrega').on('change', function() {
-        const fechaSeleccionada = $(this).val();                              // "YYYY-MM-DD"
-        const hoy = new Date().toISOString().split('T')[0];                   // "YYYY-MM-DD"
-        if (fechaSeleccionada < hoy) {
-          mostrarFlash('La fecha de entrega debe ser hoy o una fecha posterior', 'danger');
-          $(this).val(hoy);                                                   // opcional: forzar al menos hoy
-        }
-      });
+ $('#fechaEntrega').on('change', function() {
+    if (cargandoPedido) return;
+
+    const fechaSeleccionada = $(this).val();
+    const hoy = new Date();
+    const hoyStr = hoy.getFullYear() + '-' + 
+                   String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
+                   String(hoy.getDate()).padStart(2, '0');
+
+    console.log('Seleccionada:', fechaSeleccionada, 'Hoy:', hoyStr); // ← ver qué valores tienen
+
+    if (fechaSeleccionada < hoyStr) {
+        mostrarFlash('La fecha de entrega debe ser hoy o una fecha posterior', 'danger');
+        $(this).val(hoyStr);
+    }
+});
       
   });
 

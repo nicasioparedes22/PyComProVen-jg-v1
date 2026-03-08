@@ -2358,6 +2358,246 @@ class OrdenProduccionDao:
 
 
 
+    def anular_orden(self, orden_id, motivo_anulacion, usuario_id):
+        """
+        Anula una Orden de Producción en estado Pendiente (5).
+        ✅ Revierte stock automáticamente
+        ✅ Todo en una sola transacción atómica
+        """
+        conexion = None
+        try:
+            print(f"🚫 Iniciando anulación de orden {orden_id}...")
+
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+
+            # ══════════════════════════════════════════════
+            # 1. VERIFICAR QUE LA ORDEN EXISTE Y ESTÁ PENDIENTE
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                SELECT id, nro_orden, estado_id, pedido_mp_id
+                FROM orden_produccion_cabecera
+                WHERE id = %s AND activo = TRUE
+            """, (orden_id,))
+
+            orden = cur.fetchone()
+
+            if not orden:
+                return {
+                    'success': False,
+                    'message': f'No se encontró la orden con ID {orden_id}'
+                }
+
+            nro_orden  = orden[1]
+            estado_id  = orden[2]
+            pedido_mp_id = orden[3]
+
+            if estado_id != 5:
+                return {
+                    'success': False,
+                    'message': f'La orden {nro_orden} no está en estado Pendiente. No se puede anular.'
+                }
+
+            # ══════════════════════════════════════════════
+            # 2. VERIFICAR QUE NO HAY CICLOS INICIADOS
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                SELECT COUNT(*)
+                FROM prod_lotes_ciclos_fisicos cf
+                WHERE cf.orden_produccion_id = %s
+                AND cf.estado IN ('en_proceso', 'completado')
+            """, (orden_id,))
+
+            ciclos_activos = cur.fetchone()[0]
+
+            if ciclos_activos > 0:
+                return {
+                    'success': False,
+                    'message': f'La orden {nro_orden} tiene {ciclos_activos} ciclo(s) en proceso o completados. No se puede anular.'
+                }
+
+            # ══════════════════════════════════════════════
+            # 3. REVERTIR STOCK (FIFO INVERSO)
+            # ══════════════════════════════════════════════
+            print(f"🔄 Revirtiendo stock para orden {nro_orden}...")
+
+            cur.execute("""
+                SELECT 
+                    cmd.stock_lote_deposito_id,
+                    cmd.cantidad_consumida,
+                    cmd.items_codigo,
+                    cmd.stock_antes_consumo
+                FROM prod_consumos_detalle_mp cmd
+                WHERE cmd.orden_produccion_id = %s
+                AND cmd.activo = TRUE
+            """, (orden_id,))
+
+            consumos = cur.fetchall()
+            stock_revertido = 0
+
+            for consumo in consumos:
+                stock_lote_id      = consumo[0]
+                cantidad_consumida = float(consumo[1])
+                items_codigo       = consumo[2]
+                stock_antes        = float(consumo[3]) if consumo[3] else 0
+
+                # Revertir stock sumando lo que se había descontado
+                cur.execute("""
+                    UPDATE stock_lote_deposito
+                    SET cantidad = cantidad + %s
+                    WHERE id = %s
+                """, (cantidad_consumida, stock_lote_id))
+
+                stock_revertido += cantidad_consumida
+                print(f"   ✅ Item {items_codigo}: +{cantidad_consumida} devuelto al stock")
+
+            print(f"   📊 Total stock revertido: {stock_revertido}")
+
+            # ══════════════════════════════════════════════
+            # 4. ANULAR CONSUMOS DE MP
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE prod_consumos_detalle_mp
+                SET activo = FALSE,
+                    observaciones = CONCAT(
+                        COALESCE(observaciones, ''), 
+                        ' | ANULADO: ', %s
+                    )
+                WHERE orden_produccion_id = %s
+                AND activo = TRUE
+            """, (motivo_anulacion, orden_id))
+
+            consumos_anulados = cur.rowcount
+            print(f"   ✅ Consumos anulados: {consumos_anulados}")
+
+            # ══════════════════════════════════════════════
+            # 5. ANULAR CICLOS FÍSICOS
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE prod_lotes_ciclos_fisicos
+                SET estado = 'anulado',
+                    observaciones = CONCAT(
+                        COALESCE(observaciones, ''), 
+                        ' | ANULADO: ', %s
+                    )
+                WHERE orden_produccion_id = %s
+            """, (motivo_anulacion, orden_id))
+
+            ciclos_anulados = cur.rowcount
+            print(f"   ✅ Ciclos físicos anulados: {ciclos_anulados}")
+
+            # ══════════════════════════════════════════════
+            # 6. ANULAR LOTES
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE prod_lotes
+                SET aprobado = FALSE
+                WHERE etapa_id IN (
+                    SELECT id FROM prod_orden_produccion_etapas
+                    WHERE orden_produccion_id = %s
+                    AND activo = TRUE
+                )
+            """, (orden_id,))
+
+            lotes_anulados = cur.rowcount
+            print(f"   ✅ Lotes anulados: {lotes_anulados}")
+
+            # ══════════════════════════════════════════════
+            # 7. ANULAR OPERARIOS DE ETAPAS
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE prod_etapa_operarios
+                SET activo = FALSE
+                WHERE etapa_id IN (
+                    SELECT id FROM prod_orden_produccion_etapas
+                    WHERE orden_produccion_id = %s
+                    AND activo = TRUE
+                )
+            """, (orden_id,))
+
+            operarios_anulados = cur.rowcount
+            print(f"   ✅ Operarios desasignados: {operarios_anulados}")
+
+            # ══════════════════════════════════════════════
+            # 8. ANULAR ETAPAS
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE prod_orden_produccion_etapas
+                SET estado_id = 14,
+                    activo    = FALSE
+                WHERE orden_produccion_id = %s
+                AND activo = TRUE
+            """, (orden_id,))
+
+            etapas_anuladas = cur.rowcount
+            print(f"   ✅ Etapas anuladas: {etapas_anuladas}")
+
+            # ══════════════════════════════════════════════
+            # 9. ANULAR CABECERA
+            # ══════════════════════════════════════════════
+            cur.execute("""
+                UPDATE orden_produccion_cabecera
+                SET estado_id    = 14,
+                    observaciones = CONCAT(
+                        COALESCE(observaciones, ''), 
+                        ' | ANULADO por usuario ', %s,
+                        ': ', %s
+                    )
+                WHERE id = %s
+            """, (str(usuario_id), motivo_anulacion, orden_id))
+
+            print(f"   ✅ Cabecera anulada: {nro_orden}")
+
+            # ══════════════════════════════════════════════
+            # 10. COMMIT ÚNICO
+            # ══════════════════════════════════════════════
+            con.commit()
+
+            print(f"\n🎉 ORDEN {nro_orden} ANULADA EXITOSAMENTE")
+            print(f"   🔄 Stock revertido:      {stock_revertido}")
+            print(f"   🧪 Consumos anulados:    {consumos_anulados}")
+            print(f"   🔄 Ciclos anulados:      {ciclos_anulados}")
+            print(f"   📦 Lotes anulados:       {lotes_anulados}")
+            print(f"   👥 Operarios removidos:  {operarios_anulados}")
+            print(f"   🏭 Etapas anuladas:      {etapas_anuladas}")
+
+            return {
+                'success': True,
+                'message': f'Orden {nro_orden} anulada correctamente',
+                'nro_orden': nro_orden,
+                'resumen': {
+                    'stock_revertido'    : stock_revertido,
+                    'consumos_anulados'  : consumos_anulados,
+                    'ciclos_anulados'    : ciclos_anulados,
+                    'lotes_anulados'     : lotes_anulados,
+                    'operarios_removidos': operarios_anulados,
+                    'etapas_anuladas'    : etapas_anuladas
+                }
+            }
+
+        except Exception as e:
+            if conexion:
+                con.rollback()
+                print(f"🔄 ROLLBACK ejecutado")
+            print(f"❌ ERROR al anular orden {orden_id}: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return {
+                'success': False,
+                'message': f'Error al anular orden: {str(e)}'
+            }
+        finally:
+            if conexion:
+                con.close()
+                print("🔌 Conexión cerrada")
+
+
+
+
+
+
+    
 
 
 
@@ -2365,7 +2605,6 @@ class OrdenProduccionDao:
 
 
 
-   
 
 
 
@@ -2389,13 +2628,6 @@ class OrdenProduccionDao:
 
 
 
-
-
-
-
-
-
-
-   
+    
 
 

@@ -464,17 +464,28 @@ $(document).ready(function() {
         const hoy = new Date(), inicio = new Date(sucursal.validez_ini_timbrado), fin = new Date(sucursal.validez_timbrado_doc);
         const esValido = (hoy >= inicio && hoy <= fin);
         $('#estadoTimbrado').text(esValido ? "Timbrado Vigente" : "Timbrado Vencido").removeClass('badge-success badge-danger').addClass(esValido ? 'badge-success' : 'badge-danger');
-        if (!$('#id_orden_compra').val()) $('#docFechaEmision').val(new Date().toISOString().split('T')[0]);
-                $('#btnGenerarOC').prop('disabled', !esValido);
-
-         // Si la OC no está emitida, habilitamos el botón
-        if ($('#docEstadoOC').val().toLowerCase() == 'anulado'){
-                $('#btnGenerarOC').prop('disabled', true);
-
+        
+        if (!$('#id_orden_compra').val()) {
+            const hoy = new Date();
+            const hoyStr = hoy.getFullYear() + '-' + 
+                        String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
+                        String(hoy.getDate()).padStart(2, '0');
+            $('#docFechaEmision').val(hoyStr);
         }
-         if ($('#docEstadoOC').val().toLowerCase() == 'facturado'){
-                $('#btnGenerarOC').prop('disabled', true);
 
+        const estadoActual = ($('#docEstadoOC').val() || '').toLowerCase();
+
+        if (estadoActual === 'emitido') {
+            $('#btnGenerarOC')
+                .removeClass('btn-primary btn-secondary')
+                .addClass('btn-danger')
+                .html('<i class="fas fa-ban"></i> Anular OC')
+                .prop('disabled', false)
+                .attr('name', 'anular');
+        } else if (estadoActual === 'anulado' || estadoActual === 'facturado') {
+            $('#btnGenerarOC').prop('disabled', true);
+        } else {
+            $('#btnGenerarOC').prop('disabled', !esValido);
         }
 
     });

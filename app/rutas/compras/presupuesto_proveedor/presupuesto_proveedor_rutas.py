@@ -5,8 +5,10 @@ from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,fecha_
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option
 from app.dao.compras.presupuesto_proveedor_dao import PresupuestoProveedorDAO
 from app.dao.compras.pedido_proveedor_dao import PedidoProveedorDAO
+from app.dao.ref_sistema.MatrizAprobadoresDAO import MatrizAprobadoresDAO
 
 presupuesto_proveedor_blueprint = Blueprint('presupuesto_proveedor', __name__, template_folder='templates')
+TIPO_PROCESO_PRESUPUESTO = "apr_presupuesto"
 
 @presupuesto_proveedor_blueprint.route('index-presupuesto-proveedor')
 def index_presupuesto_proveedor():
@@ -79,9 +81,19 @@ def get_presupuesto_by_id(id):
     if not id:
         return jsonify({'error': 'ID de presupuesto no proporcionado'}), 400
     presupuesto_dao = PresupuestoProveedorDAO()
+    matriz_dao = MatrizAprobadoresDAO() # Instanciamos el DAO de la matriz
     try:
         presupuesto = presupuesto_dao.get_presupuesto_by_id(id)
         if presupuesto:
+            # LÓGICA DE PERMISO
+            user_id_logueado = session.get('funcionario_id')
+            # Buscamos quiénes son los autorizados para este proceso (debe retornar [10])
+            aprobadores_autorizados = matriz_dao.get_presupuesto_aprobador(TIPO_PROCESO_PRESUPUESTO)
+            print(aprobadores_autorizados)
+            # Verificamos si el que está usando la PC es el Gerente
+            can_approve = (user_id_logueado in aprobadores_autorizados)
+            presupuesto['can_approve'] = (user_id_logueado in aprobadores_autorizados)
+   
             return jsonify(presupuesto), 200
         else:
             return jsonify({'error': 'Presupuesto no encontrado'}), 404
@@ -159,9 +171,6 @@ def registrar_cotizacion():
                 id_solicitud = int(datos.get('id_solicitud') or 0)
                 detalle = datos.get('detalle', [])
 
-                print(fecha_vigencia)
-                print(fecha_entrega)
-                print(fecha_vencimiento)
 
                 pedido_presu = pedido_proveedor_dao.actualizar_cotizacion(
                     pedido_presupuesto_id,

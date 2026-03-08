@@ -182,7 +182,15 @@
                         </div>
 
                         <div class="card-footer text-center text-md-right">
+                             
                             <div class="row">
+                                   <div class="col-12 col-md-auto">
+                                    <a href="{{ url_for('compra_nd_rutas.index_compra_consultar_nd') }}" 
+                                    class="btn btn-info btn-block btn-md-inline">
+                                        <i class="fas fa-list"></i> Consultar ND
+                                    </a>
+                                </div>
+                                
                                 <div class="col-12 col-md-auto mb-2 mb-md-0">
                                     <button type="submit" class="btn btn-warning btn-block btn-md-inline" id="btnGuardarNotaDebito" disabled>
                                         <i class="fas fa-plus-circle"></i> Generar Nota de Débito

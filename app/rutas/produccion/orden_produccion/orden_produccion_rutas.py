@@ -870,3 +870,77 @@ def obtener_detalle_orden(orden_id):
                 'success': False,
                 'message': f'Error: {str(e)}'
             }), 500
+
+@orden_produccion_rutas.route('anular-orden', methods=['POST'])
+def anular_orden():
+    """
+    Anula una Orden de Producción en estado Pendiente.
+    ✅ Revierte stock automáticamente
+    ✅ Transacción atómica
+    """
+    try:
+        datos      = request.get_json(force=True)
+        usuario_id = session.get('id_usuario', 1)
+
+        # ══════════════════════════════════════════════
+        # VALIDACIONES
+        # ══════════════════════════════════════════════
+        orden_id         = datos.get('orden_id')
+        motivo_anulacion = datos.get('motivo_anulacion', '').strip()
+
+        if not orden_id:
+            return jsonify({
+                'success': False,
+                'message': 'El ID de la orden es obligatorio'
+            }), 400
+
+        if not motivo_anulacion:
+            return jsonify({
+                'success': False,
+                'message': 'El motivo de anulación es obligatorio'
+            }), 400
+
+        if len(motivo_anulacion) < 5:
+            return jsonify({
+                'success': False,
+                'message': 'El motivo debe tener al menos 5 caracteres'
+            }), 400
+
+        # ══════════════════════════════════════════════
+        # EJECUTAR ANULACIÓN
+        # ══════════════════════════════════════════════
+        logger.info(f"🚫 Usuario {usuario_id} anulando orden {orden_id}")
+        logger.info(f"📝 Motivo: {motivo_anulacion}")
+
+        orden_dao  = OrdenProduccionDao()
+        resultado  = orden_dao.anular_orden(
+            orden_id         = int(orden_id),
+            motivo_anulacion = motivo_anulacion,
+            usuario_id       = usuario_id
+        )
+
+        # ══════════════════════════════════════════════
+        # RESPUESTA
+        # ══════════════════════════════════════════════
+        if resultado.get('success'):
+            logger.info(f"✅ Orden {resultado.get('nro_orden')} anulada correctamente")
+            return jsonify({
+                'success' : True,
+                'message' : resultado.get('message'),
+                'nro_orden': resultado.get('nro_orden'),
+                'resumen' : resultado.get('resumen', {})
+            }), 200
+        else:
+            logger.warning(f"⚠️ No se pudo anular: {resultado.get('message')}")
+            return jsonify({
+                'success': False,
+                'message': resultado.get('message', 'No se pudo anular la orden')
+            }), 400
+
+    except Exception as e:
+        logger.exception(f"❌ Error crítico en anular_orden: {str(e)}")
+        return jsonify({
+            'success': False,
+            'message': f'Error interno del servidor: {str(e)}',
+            'codigo_error': 'SERVER_ERROR'
+        }), 500

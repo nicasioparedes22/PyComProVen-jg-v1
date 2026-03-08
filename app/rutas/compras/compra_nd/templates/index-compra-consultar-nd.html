@@ -1,0 +1,422 @@
+{% extends "home/index.html" %}
+
+{% block page_title %}
+    {{ page_title }}
+{% endblock page_title %}
+
+<style>
+.badge-anulado {
+    background-color: #dc3545;
+    color: white;
+}
+.badge-aprobado {
+    background-color: #28a745;
+    color: white;
+}
+.badge-pendiente {
+    background-color: #ffc107;
+    color: black;
+}
+</style>
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="card card-warning">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-file-invoice-dollar mr-2"></i>
+                    Consultar Notas de Débito
+                </h3>
+            </div>
+            <div class="card-body">
+
+                <!-- Filtros -->
+                <div class="row mb-3">
+                    <div class="col-md-3">
+                        <label for="filtroProveedor">Proveedor:</label>
+                        <select class="form-control select2" id="filtroProveedor">
+                            <option value="">Todos los proveedores</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filtroEstado">Estado:</label>
+                        <select class="form-control select2" id="filtroEstado">
+                            <option value="">Todos</option>
+                            <option value="3">Aprobado</option>
+                            <option value="14">Anulado</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filtroFechaDesde">Desde:</label>
+                        <input type="date" class="form-control" id="filtroFechaDesde">
+                    </div>
+                    <div class="col-md-2">
+                        <label for="filtroFechaHasta">Hasta:</label>
+                        <input type="date" class="form-control" id="filtroFechaHasta">
+                    </div>
+                    <div class="col-md-3 d-flex align-items-end">
+                        <button class="btn btn-warning mr-2" id="btnFiltrar">
+                            <i class="fas fa-search"></i> Filtrar
+                        </button>
+                        <button class="btn btn-secondary" id="btnLimpiarFiltros">
+                            <i class="fas fa-broom"></i> Limpiar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Tabla -->
+                <table id="tablaND" class="table table-bordered table-striped w-100">
+                    <thead>
+                        <tr>
+                            <th>N° ND</th>
+                            <th>Proveedor</th>
+                            <th>Factura Original</th>
+                            <th>Fecha Emisión</th>
+                            <th>Motivo</th>
+                            <th>Subtotal</th>
+                            <th>Total IVA</th>
+                            <th>Total</th>
+                            <th>Estado</th>
+                            <th>Acciones</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal Ver Detalle ND -->
+    <div class="modal fade" id="modalVerND" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning">
+                    <h5 class="modal-title">
+                        <i class="fas fa-file-invoice-dollar mr-2"></i>
+                        Detalle de Nota de Débito
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div id="detalleNDContenido"></div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary"
+                            data-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</section>
+{% endblock %}
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+
+<script>
+let tablaND;
+
+// ══════════════════════════════════════════════
+// URLS
+// ══════════════════════════════════════════════
+const URLS = {
+    getNotasDebito : "{{ url_for('compra_nd_rutas.get_nd_listar') }}",
+    getDetalleND   : "{{ url_for('compra_nd_rutas.get_nd_detalle', id_nd=0) }}",
+    anularND       : "{{ url_for('compra_nd_rutas.anular_nd') }}"
+};
+
+// ══════════════════════════════════════════════
+// UTILIDADES
+// ══════════════════════════════════════════════
+function formatearMonedaEntera(valor) {
+    return 'Gs. ' + Number(Math.round(valor)).toLocaleString('es-PY');
+}
+
+function formatearCantidadDecimal(valor) {
+    return valor.toLocaleString('es-PY', {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2
+    });
+}
+
+// ══════════════════════════════════════════════
+// INICIALIZAR DATATABLE
+// ══════════════════════════════════════════════
+function inicializarTabla() {
+    if ($.fn.DataTable.isDataTable('#tablaND')) {
+        $('#tablaND').DataTable().clear().destroy();
+    }
+
+    tablaND = $('#tablaND').DataTable({
+        ajax: {
+            url: URLS.getNotasDebito,
+            data: function(d) {
+                d.proveedor_id = $('#filtroProveedor').val();
+                d.estado_id    = $('#filtroEstado').val();
+                d.fecha_desde  = $('#filtroFechaDesde').val();
+                d.fecha_hasta  = $('#filtroFechaHasta').val();
+            },
+            dataSrc: ''
+        },
+        columns: [
+            { data: 'nro_nota_debito' },
+            { data: 'proveedor' },
+            { data: 'nro_factura_original' },
+            { data: 'fecha_emision' },
+            { data: 'motivo' },
+            {
+                data: 'subtotal',
+                render: $.fn.dataTable.render.number('.', ',', 0, 'Gs. ')
+            },
+            {
+                data: 'total_iva',
+                render: $.fn.dataTable.render.number('.', ',', 0, 'Gs. ')
+            },
+            {
+                data: 'monto_total',
+                render: $.fn.dataTable.render.number('.', ',', 0, 'Gs. ')
+            },
+            {
+                data: 'estado',
+                render: function(data) {
+                    let cls = 'badge-secondary';
+                    if (data === 'Anulado')   cls = 'badge-anulado';
+                    if (data === 'Aprobado')  cls = 'badge-aprobado';
+                    if (data === 'Pendiente') cls = 'badge-pendiente';
+                    return `<span class="badge ${cls}">${data}</span>`;
+                }
+            },
+            {
+                data: 'id_nota_debito',
+                render: function(data, type, row) {
+                    const deshabilitado = row.estado_id === 14 ? 'disabled' : '';
+                    return `
+                        <button class="btn btn-info btn-sm ver-detalle"
+                                data-id="${data}">
+                            <i class="fas fa-eye"></i> Ver
+                        </button>
+                        <button class="btn btn-danger btn-sm anular-nd"
+                                data-id="${data}" ${deshabilitado}>
+                            <i class="fas fa-ban"></i> Anular
+                        </button>`;
+                }
+            }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.11.5/i18n/es-ES.json' },
+        order: [[3, 'desc']],
+        responsive: true
+    });
+
+    configurarEventosTabla();
+}
+
+// ══════════════════════════════════════════════
+// EVENTOS DE BOTONES EN TABLA
+// ══════════════════════════════════════════════
+function configurarEventosTabla() {
+    $('#tablaND tbody').off('click');
+
+    $('#tablaND tbody').on('click', '.ver-detalle', function() {
+        const idND = $(this).data('id');
+        cargarDetalleND(idND);
+    });
+
+    $('#tablaND tbody').on('click', '.anular-nd', function() {
+        const idND = $(this).data('id');
+        confirmarAnulacionND(idND);
+    });
+}
+
+// ══════════════════════════════════════════════
+// CARGAR DETALLE EN MODAL
+// ══════════════════════════════════════════════
+function cargarDetalleND(idND) {
+    const url = URLS.getDetalleND.replace(/0$/, idND);
+
+    $.get(url, function(res) {
+        if (!res.success) {
+            Swal.fire('Error', res.message || 'No se pudo obtener el detalle', 'error');
+            return;
+        }
+
+        const c = res.cabecera;
+
+        let html = `
+            <div class="row mb-3">
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <td><b>N° ND:</b></td>
+                            <td>${c.nro_nota_debito}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Proveedor:</b></td>
+                            <td>${c.proveedor}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Factura Original:</b></td>
+                            <td>${c.nro_factura_original}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Fecha Emisión:</b></td>
+                            <td>${c.fecha_emision}</td>
+                        </tr>
+                    </table>
+                </div>
+                <div class="col-md-6">
+                    <table class="table table-sm table-borderless">
+                        <tr>
+                            <td><b>Motivo:</b></td>
+                            <td>${c.motivo}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Estado:</b></td>
+                            <td>${c.estado}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Usuario:</b></td>
+                            <td>${c.usuario_creacion || '-'}</td>
+                        </tr>
+                        <tr>
+                            <td><b>Fecha Creación:</b></td>
+                            <td>${c.fecha_creacion || '-'}</td>
+                        </tr>
+                    </table>
+                </div>
+            </div>
+            <hr>
+            <table class="table table-sm table-bordered">
+                <thead class="thead-warning">
+                    <tr>
+                        <th>Item</th>
+                        <th>Descripción</th>
+                        <th>Concepto</th>
+                        <th>% IVA</th>
+                        <th>Subtotal</th>
+                        <th>IVA</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>`;
+
+        res.items.forEach(i => {
+            html += `
+                <tr>
+                    <td>${i.item_id}</td>
+                    <td>${i.descripcion}</td>
+                    <td>${i.concepto || '-'}</td>
+                    <td class="text-center">${i.porcentaje_iva}%</td>
+                    <td class="text-right">${formatearMonedaEntera(i.subtotal_linea)}</td>
+                    <td class="text-right">${formatearMonedaEntera(i.iva_linea)}</td>
+                    <td class="text-right">${formatearMonedaEntera(i.total_linea)}</td>
+                </tr>`;
+        });
+
+        html += `
+                </tbody>
+                <tfoot class="bg-light">
+                    <tr>
+                        <td colspan="4" class="text-right"><b>Totales:</b></td>
+                        <td class="text-right">
+                            <b>${formatearMonedaEntera(c.subtotal)}</b>
+                        </td>
+                        <td class="text-right">
+                            <b>${formatearMonedaEntera(c.total_iva)}</b>
+                        </td>
+                        <td class="text-right">
+                            <b>${formatearMonedaEntera(c.monto_total)}</b>
+                        </td>
+                    </tr>
+                </tfoot>
+            </table>`;
+
+        $('#detalleNDContenido').html(html);
+        $('#modalVerND').modal('show');
+
+    }).fail(() => {
+        Swal.fire('Error', 'No se pudo obtener el detalle', 'error');
+    });
+}
+
+// ══════════════════════════════════════════════
+// CONFIRMAR ANULACIÓN
+// ══════════════════════════════════════════════
+function confirmarAnulacionND(idND) {
+    Swal.fire({
+        title: '¿Confirmas anular esta Nota de Débito?',
+        input: 'textarea',
+        inputLabel: 'Motivo de anulación',
+        inputPlaceholder: 'Escribe el motivo aquí...',
+        showCancelButton: true,
+        confirmButtonText: 'Sí, anular',
+        confirmButtonColor: '#dc3545',
+        cancelButtonText: 'Cancelar',
+        inputValidator: (value) => {
+            if (!value) return 'Debes escribir un motivo';
+        }
+    }).then((result) => {
+        if (result.isConfirmed) {
+            $.ajax({
+                url: URLS.anularND,
+                method: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    id_nota_debito   : idND,
+                    motivo_anulacion : result.value
+                }),
+                success: function(resp) {
+                    if (resp.success) {
+                        Swal.fire(
+                            'Anulada',
+                            'La Nota de Débito fue anulada correctamente',
+                            'success'
+                        );
+                        tablaND.ajax.reload(null, false);
+                    } else {
+                        Swal.fire(
+                            'Error',
+                            resp.message || 'No se pudo anular',
+                            'error'
+                        );
+                    }
+                },
+                error: () => Swal.fire('Error', 'Error en el servidor', 'error')
+            });
+        }
+    });
+}
+
+// ══════════════════════════════════════════════
+// INICIALIZACIÓN
+// ══════════════════════════════════════════════
+$(document).ready(function() {
+
+    // Inicializar Select2
+    $('.select2').select2({ theme: 'bootstrap4', width: '100%' });
+
+    // Inicializar tabla
+    inicializarTabla();
+
+    // Botón Filtrar
+    $('#btnFiltrar').on('click', function() {
+        tablaND.ajax.reload();
+    });
+
+    // Botón Limpiar Filtros
+    $('#btnLimpiarFiltros').on('click', function() {
+        $('#filtroProveedor').val('').trigger('change');
+        $('#filtroEstado').val('').trigger('change');
+        $('#filtroFechaDesde').val('');
+        $('#filtroFechaHasta').val('');
+        tablaND.ajax.reload();
+    });
+});
+</script>
+{% endblock %}

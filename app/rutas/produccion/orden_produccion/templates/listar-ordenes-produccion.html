@@ -646,28 +646,196 @@ $(document).ready(function() {
     }, 800);
   }
 
+ 
+
+
+
   function anularOrden(ordenId, nroOrden) {
     Swal.fire({
-      title: '¿Anular Orden?',
-      html: `¿Está seguro de anular la orden <strong>${nroOrden}</strong>?<br>Esta acción no se puede deshacer.`,
-      icon: 'warning',
-      showCancelButton: true,
-      confirmButtonText: 'Sí, Anular',
-      cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#dc3545'
+        title: `¿Anular Orden ${nroOrden}?`,
+        html: `
+            <div class="text-left">
+                <p class="text-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <strong>Esta acción no se puede deshacer.</strong>
+                </p>
+                <p>Al anular se realizará lo siguiente:</p>
+                <ul class="text-left small">
+                    <li>✅ Se revertirá el stock consumido</li>
+                    <li>✅ Se anularán etapas, lotes y ciclos</li>
+                    <li>✅ Se desasignarán los operarios</li>
+                </ul>
+                <div class="form-group mt-3">
+                    <label><strong>Motivo de anulación <span class="text-danger">*</span></strong></label>
+                    <textarea id="motivo-anulacion" 
+                              class="form-control" 
+                              rows="3"
+                              placeholder="Escribe el motivo aquí..."></textarea>
+                </div>
+            </div>
+        `,
+        icon: 'warning',
+        showCancelButton: true,
+        confirmButtonText: '<i class="fas fa-ban"></i> Sí, Anular',
+        cancelButtonText: '<i class="fas fa-times"></i> Cancelar',
+        confirmButtonColor: '#dc3545',
+        cancelButtonColor: '#6c757d',
+        width: '500px',
+        preConfirm: () => {
+            const motivo = $('#motivo-anulacion').val().trim();
+            if (!motivo) {
+                Swal.showValidationMessage('El motivo de anulación es obligatorio');
+                return false;
+            }
+            if (motivo.length < 5) {
+                Swal.showValidationMessage('El motivo debe tener al menos 5 caracteres');
+                return false;
+            }
+            return motivo;
+        }
     }).then((result) => {
-      if (result.isConfirmed) {
-        // Aquí harías la llamada AJAX para anular
-        Swal.fire('Anulada', 'La orden ha sido anulada', 'success');
-      }
+        if (result.isConfirmed) {
+            ejecutarAnulacion(ordenId, nroOrden, result.value);
+        }
     });
-  }
+}
 
-  function actualizarEstadisticas() {
-    // Recalcular estadísticas basadas en filas visibles
-    const filasVisibles = $('#tabla-ordenes tbody tr:visible').length;
-    $('#total-ordenes').text(filasVisibles);
-  }
+function ejecutarAnulacion(ordenId, nroOrden, motivo) {
+    Swal.fire({
+        title: 'Anulando...',
+        html: `Procesando anulación de <strong>${nroOrden}</strong>`,
+        allowOutsideClick: false,
+        didOpen: () => Swal.showLoading()
+    });
+
+    $.ajax({
+        url: '/produccion/anular-orden',
+        method: 'POST',
+        contentType: 'application/json',
+        data: JSON.stringify({
+            orden_id        : ordenId,
+            motivo_anulacion: motivo
+        }),
+        success: function(response) {
+            Swal.close();
+
+            if (response.success) {
+                const resumen = response.resumen || {};
+
+                Swal.fire({
+                    title: '✅ Orden Anulada',
+                    html: `
+                        <p>La orden <strong>${nroOrden}</strong> fue anulada correctamente.</p>
+                        <hr>
+                        <div class="text-left small">
+                            <table class="table table-sm">
+                                <tr>
+                                    <td>🔄 Stock revertido:</td>
+                                    <td><strong>${(resumen.stock_revertido || 0).toLocaleString('es-PY')}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>🧪 Consumos anulados:</td>
+                                    <td><strong>${resumen.consumos_anulados || 0}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>🔄 Ciclos anulados:</td>
+                                    <td><strong>${resumen.ciclos_anulados || 0}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>📦 Lotes anulados:</td>
+                                    <td><strong>${resumen.lotes_anulados || 0}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>👥 Operarios removidos:</td>
+                                    <td><strong>${resumen.operarios_removidos || 0}</strong></td>
+                                </tr>
+                                <tr>
+                                    <td>🏭 Etapas anuladas:</td>
+                                    <td><strong>${resumen.etapas_anuladas || 0}</strong></td>
+                                </tr>
+                            </table>
+                        </div>
+                    `,
+                    icon: 'success',
+                    confirmButtonText: 'Aceptar',
+                    confirmButtonColor: '#28a745'
+                }).then(() => {
+                    // ✅ Actualizar fila en tabla sin recargar página
+                    actualizarFilaAnulada(ordenId, nroOrden);
+                });
+
+            } else {
+                Swal.fire({
+                    title: 'Error',
+                    text: response.message || 'No se pudo anular la orden',
+                    icon: 'error',
+                    confirmButtonColor: '#dc3545'
+                });
+            }
+        },
+        error: function(xhr) {
+            Swal.close();
+            const mensaje = xhr.responseJSON
+                ? xhr.responseJSON.message
+                : 'Error de conexión con el servidor';
+            Swal.fire('Error', mensaje, 'error');
+        }
+    });
+}
+
+// ══════════════════════════════════════════════
+// ACTUALIZAR FILA EN TABLA SIN RECARGAR
+// ══════════════════════════════════════════════
+function actualizarFilaAnulada(ordenId, nroOrden) {
+    const $fila = $(`tr[data-orden-id="${ordenId}"]`);
+
+    if ($fila.length) {
+        // Cambiar badge de estado
+        $fila.find('.badge')
+             .removeClass('badge-warning badge-primary badge-success badge-secondary')
+             .addClass('badge-danger')
+             .text('Anulado');
+
+        // Remover botón anular
+        $fila.find('.btn-anular-orden').remove();
+
+        // Remover botón avances
+        $fila.find('a.btn-warning').remove();
+
+        // Resaltar fila como anulada
+        $fila.addClass('table-danger').css('opacity', '0.7');
+
+        // Actualizar estadísticas
+        actualizarContadoresEstadisticas();
+
+    } else {
+        // Si no encuentra la fila recargar página
+        location.reload();
+    }
+}
+
+// ══════════════════════════════════════════════
+// ACTUALIZAR CONTADORES DEL DASHBOARD
+// ══════════════════════════════════════════════
+function actualizarContadoresEstadisticas() {
+    const pendientes = $('#tabla-ordenes tbody tr:visible')
+        .find('.badge-warning:contains("Pendiente")').length;
+
+    const enProceso = $('#tabla-ordenes tbody tr:visible')
+        .find('.badge-primary:contains("En Proceso")').length;
+
+    const completadas = $('#tabla-ordenes tbody tr:visible')
+        .find('.badge-success:contains("Completado")').length;
+
+    const total = $('#tabla-ordenes tbody tr').length;
+
+    $('#total-ordenes').text(total);
+    $('#ordenes-pendientes').text(pendientes);
+    $('#ordenes-proceso').text(enProceso);
+    $('#ordenes-completadas').text(completadas);
+}
+
+
 });
 
 </script>

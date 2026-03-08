@@ -86,3 +86,109 @@ def guardar_nota_debito():
             'success': False,
             'message': 'Error interno del servidor'
         }), 500
+    
+
+
+
+# ══════════════════════════════════════════════════════════════════════════
+# RUTAS NUEVAS
+# ══════════════════════════════════════════════════════════════════════════
+
+
+
+@compra_nd_rutas.route('/index-compra-consultar-nd')
+def index_compra_consultar_nd():
+    segmento = get_segment(request)
+    page_title = "Consultar Notas de Débito"
+    fecha_hora_actual = fecha_hora_actual_gmt(-3)
+    fecha_actual = fecha_hora_actual[0]
+    return render_template('index-compra-consultar-nd.html',
+                           segment=segmento,
+                           current_date=fecha_actual,
+                           page_title=page_title)
+
+
+@compra_nd_rutas.route('/get_nd_listar')
+def get_nd_listar():
+    try:
+        dao = NotaDebitoDao()
+
+        proveedor_id = request.args.get('proveedor_id')
+        estado       = request.args.get('estado')        # ← 'APROBADO','ANULADO'
+        fecha_desde  = request.args.get('fecha_desde')
+        fecha_hasta  = request.args.get('fecha_hasta')
+
+        notas = dao.get_notas_debito(
+            proveedor_id = proveedor_id,
+            estado_id    = estado,
+            fecha_desde  = fecha_desde,
+            fecha_hasta  = fecha_hasta
+        )
+        return jsonify(notas)
+
+    except Exception as e:
+        print(f"Error en get_nd_listar: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify([]), 500
+
+
+@compra_nd_rutas.route('/get_nd_detalle/<int:id_nd>')
+def get_nd_detalle(id_nd):
+    try:
+        dao     = NotaDebitoDao()
+        detalle = dao.get_detalle_nd(id_nd)
+
+        if not detalle:
+            return jsonify({
+                'success': False,
+                'message': 'Nota de débito no encontrada'
+            }), 404
+
+        return jsonify({
+            'success'  : True,
+            'cabecera' : detalle.get('cabecera', {}),
+            'items'    : detalle.get('items', [])
+        })
+
+    except Exception as e:
+        print(f"Error en get_nd_detalle: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'message': 'Error interno'
+        }), 500
+
+
+@compra_nd_rutas.route('/anular_nd', methods=['POST'])
+def anular_nd():
+    try:
+        data = request.get_json()
+
+        id_nd   = data.get('id_nota_debito')
+        motivo  = data.get('motivo_anulacion', '')
+        id_usuario = session.get('id_usuario')
+
+        if not id_nd or not motivo:
+            return jsonify({
+                'success': False,
+                'message': 'Faltan datos (ID o motivo)'
+            }), 400
+
+        dao       = NotaDebitoDao()
+        resultado = dao.anular_nota_debito(id_nd, motivo, id_usuario)
+
+        if resultado['success']:
+            return jsonify(resultado)
+        else:
+            return jsonify(resultado), 400
+
+    except Exception as e:
+        print(f"Error en anular_nd: {e}")
+        import traceback
+        traceback.print_exc()
+        return jsonify({
+            'success': False,
+            'message': 'Error interno del servidor'
+        }), 500

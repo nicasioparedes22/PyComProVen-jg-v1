@@ -185,8 +185,14 @@
           <!-- Footer con botones -->
           <div class="card-footer text-right sticky-form-footer">
             <button type="submit" name="alta" id="btnGuardar" class="btn btn-success"> <i class="fas fa-save"></i> Guardar</button>
-            <button type="submit" name="aprobar" class="btn btn-info" id="btnAprobar" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %}><i class="fas fa-check"> </i> Aprobar</button>
-            <button type="submit" id="btnAnular"  name="anular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} > <i class="fas fa-ban"></i> Anular</button>
+            <button type="submit" 
+                    name="aprobar" 
+                    class="btn btn-info" 
+                    id="btnAprobar" 
+                    {% if modo == 'alta_pedido_proveedor' or not can_approve %} disabled {% endif %}
+                    title="{% if not can_approve %}Solo el Gerente de Abastecimiento puede aprobar{% endif %}">
+                <i class="fas fa-check"></i> Aprobar
+            </button>            <button type="submit" id="btnAnular"  name="anular" class="btn btn-danger" {% if modo =='alta_pedido_proveedor' %}disabled{% endif %} > <i class="fas fa-ban"></i> Anular</button>
             <button type="button" id="btnLimpiar" class="btn btn-secondary"> <i class="fas fa-broom"></i> Limpiar</button>
           </div>
           <!-- /card-footer -->
@@ -291,7 +297,6 @@ const extra_settings_select2 = {
     placeholder: "...",
     theme: "bootstrap4",
 };
-
 // proviene del servidor
 const data_from_server = {
     url_obtener_pedido: "{{ url_for('pedidoprovemod.get_pedido_proveedor_sin_presupuesto') }}",
@@ -557,12 +562,23 @@ $(document).ready(function() {
                      
 
                         if (json.estado_id === 9) { //creado
-                            $('#btnAprobar,#btnAnular,#btnGuardar').prop('disabled', false);
+                            $('#btnAnular,#btnGuardar').prop('disabled', false);
+                           // IMPORTANTE: Aquí usamos la constante que definimos arriba
+                            if (json.can_approve === true) {
+                                $('#btnAprobar,#btnAnular').prop('disabled', false);
+                                $('#btnAprobar').attr('title', 'Aprobar Presupuesto');
+                            } else {
+                                $('#btnAprobar').prop('disabled', true);
+                                $('#btnAprobar').attr('title', 'Solo el (Gerente) puede aprobar');
+                            }
                         }
+
 
                         if (json.estado_id === 7) {
                             $('#btnAnular,#btnGuardar').prop('disabled', true);
                         }
+
+                      
                  
                     
                     // --- Ocultar el modal ---
