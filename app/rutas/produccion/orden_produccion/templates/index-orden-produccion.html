@@ -410,7 +410,8 @@
     // Variables globales
     const MAQUINAS = {{ maquinas_json|safe }};
     const FUNCIONARIOS = {{ funcionarios_json|safe }};
-    
+    console.table(MAQUINAS);
+
     let pasoActual = 1;
     let etapaActualModal = null;
     
@@ -820,10 +821,8 @@
     necesidades.forEach(item => {
         // ✅ FORMATO PARAGUAYO: punto (miles) y coma (decimales)
         const cantidad = parseFloat(item.cantidad_solicitar);
-        const cantidadFormateada = cantidad.toLocaleString('es-PY', {
-            minimumFractionDigits: 2,
-            maximumFractionDigits: 2
-        });
+          const cantidadFormateada = formatearNumeroInteligente(item.cantidad_solicitar);
+
         
         html += `
             <tr>
@@ -839,6 +838,8 @@
     $('#necesidadesContainer').html(html);
 }
 
+
+
     // ============================================
     // PASO 2: CONFIGURAR ETAPAS
     // ============================================
@@ -853,98 +854,82 @@
         });
     }
 
+
     function mostrarEtapasConfiguración(etapas) {
-        let html = '<div class="row">';
+    let html = '<div class="row">';
+    
+    etapas.forEach((etapa, index) => {
+        // 1. Determinar si la etapa es manual (si no hay máquina sugerida o es explícitamente MANUAL)
+        const esManual = !etapa.maquina_sugerida_id || etapa.maquina_sugerida_id === "" || etapa.maquina_sugerida_id === "MANUAL";
         
-        etapas.forEach((etapa, index) => {
-            let opcionesMaquinas = '<option value="">Seleccione máquina...</option>';
-            opcionesMaquinas += '<option value="MANUAL">⚙️ PROCESO MANUAL</option>';
-            
-            MAQUINAS.forEach(maq => {
-                const selected = (parseInt(etapa.maquina_sugerida_id) === parseInt(maq.id)) ? 'selected' : '';
-                opcionesMaquinas += `
-                    <option value="${maq.id}" ${selected}>
-                        ${maq.nombre} (${maq.codigo})
-                    </option>
-                `;
-            });
-            
-            html += `
-                <div class="col-md-6 mb-4">
-                    <div class="etapa-card-compact" data-etapa-id="${etapa.id}">
-                        <div class="etapa-header-compact">
-                            <div class="row align-items-center">
-                                <div class="col-md-4">
-                                    <span class="badge badge-primary badge-lg">Etapa ${etapa.orden || index + 1}</span>
-                                    <br><small class="text-muted">${etapa.codigo}</small>
-                                </div>
-                                <div class="col-md-8">
-                                    <strong>${etapa.nombre}</strong>
-                                    <br><small class="text-muted">${etapa.descripcion || ''}</small>
-                                </div>
+        let opcionesMaquinas = '<option value="">Seleccione máquina...</option>';
+        opcionesMaquinas += `<option value="MANUAL" ${esManual ? 'selected' : ''}>⚙️ PROCESO MANUAL</option>`;
+        
+        MAQUINAS.forEach(maq => {
+            const selected = (parseInt(etapa.maquina_sugerida_id) === parseInt(maq.id)) ? 'selected' : '';
+            opcionesMaquinas += `
+                <option value="${maq.id}" ${selected}>
+                    ${maq.nombre} (${maq.codigo})
+                </option>
+            `;
+        });
+        
+        html += `
+            <div class="col-md-6 mb-4">
+                <div class="etapa-card-compact" data-etapa-id="${etapa.id}">
+                    <div class="etapa-header-compact">
+                        <div class="row align-items-center">
+                            <div class="col-md-4">
+                                <span class="badge badge-primary badge-lg">Etapa ${etapa.orden || index + 1}</span>
+                                <br><small class="text-muted">${etapa.codigo}</small>
+                            </div>
+                            <div class="col-md-8">
+                                <strong>${etapa.nombre}</strong>
+                                <br><small class="text-muted">${etapa.descripcion || ''}</small>
                             </div>
                         </div>
-                        <div class="etapa-body-compact">
-                            <div class="form-group mb-3">
-                                <label>Máquina / Proceso <span class="text-danger">*</span></label>
-                                <select class="form-control maquina_etapa" data-etapa-id="${etapa.id}" required>
-                                    ${opcionesMaquinas}
-                                </select>
-                                <small class="form-text text-muted">Sugerida: ${etapa.maquina_nombre || 'N/A'}</small>
-                            </div>
-                            
-                            <div class="manual-config" style="display: none;">
-                                <div class="row">
-                                    <div class="col-6">
-                                        <div class="form-group">
-                                            <label>Capacidad/Lote</label>
-                                            <input type="text" class="form-control capacidad-manual formato-miles" value="1.000" data-valor="1000">
-                                            <small class="form-text text-muted">unidades por lote</small>
-                                        </div>
+                    </div>
+                    <div class="etapa-body-compact">
+                        <div class="form-group mb-3">
+                            <label>Máquina / Proceso <span class="text-danger">*</span></label>
+                            <select class="form-control maquina_etapa" data-etapa-id="${etapa.id}" disabled required style="background-color: #e9ecef; cursor: not-allowed;">
+                                ${opcionesMaquinas}
+                            </select>
+                            <small class="form-text text-muted">Sugerida: ${etapa.maquina_nombre || 'Proceso Manual'}</small>
+                        </div>
+                        
+                        <div class="manual-config" style="display: ${esManual ? 'block' : 'none'};">
+                            <div class="row">
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label>Capacidad/Lote</label>
+                                        <input type="text" class="form-control capacidad-manual formato-miles" value="1.000">
+                                        <small class="form-text text-muted">unidades por lote</small>
                                     </div>
-                                    <div class="col-6">
-                                        <div class="form-group">
-                                            <label>Tiempo (min)</label>
-                                            <input type="number" class="form-control tiempo-manual" value="60" min="1">
-                                            <small class="form-text text-muted">minutos por lote</small>
-                                        </div>
+                                </div>
+                                <div class="col-6">
+                                    <div class="form-group">
+                                        <label>Tiempo (min)</label>
+                                        <input type="number" class="form-control tiempo-manual" value="60" min="1">
+                                        <small class="form-text text-muted">minutos por lote</small>
                                     </div>
                                 </div>
                             </div>
                         </div>
                     </div>
                 </div>
-            `;
-        });
-        
-        html += '</div>';
-        $('#etapas-configuracion').html(html);
+            </div>
+        `;
+    });
+    
+    html += '</div>';
+    $('#etapas-configuracion').html(html);
 
-        // Aplicar formato de miles
-        $('.capacidad-manual').each(function() {
-            aplicarFormatoMiles(this);
-        });
-
-        // Evento para mostrar/ocultar configuración manual
-        $('.maquina_etapa').on('change', function() {
-            const card = $(this).closest('.etapa-card-compact');
-            const manualConfig = card.find('.manual-config');
-            
-            if ($(this).val() === 'MANUAL') {
-                manualConfig.slideDown();
-                setTimeout(() => {
-                    card.find('.capacidad-manual').each(function() {
-                        if (!$(this).hasClass('formato-aplicado')) {
-                            aplicarFormatoMiles(this);
-                            $(this).addClass('formato-aplicado');
-                        }
-                    });
-                }, 100);
-            } else {
-                manualConfig.slideUp();
-            }
-        });
-    }
+    // Aplicar formato de miles a los inputs recién creados
+    $('.capacidad-manual').each(function() {
+        aplicarFormatoMiles(this);
+    });
+}
 
     function guardarConfiguracionEtapas() {
         datosOrden.etapas = {};
@@ -1604,6 +1589,37 @@
 
 
     console.log('✅ Wizard inicializado con lotes con campos fecha/hora separados');
+
+    function formatearNumeroInteligente(numero, decimalesMax = 4) {
+    // Validar entrada
+    if (numero === null || numero === undefined || numero === "") return "0";
+    
+    // Limpiar si viene como string formateado
+    if (typeof numero === "string") {
+        numero = numero.replace(/\./g, "").replace(",", ".");
+    }
+    
+    const num = Number(numero);
+    if (isNaN(num)) return "0";
+    
+    // Verificar si es entero (sin decimales significativos)
+    const esEntero = Math.abs(num - Math.round(num)) < 0.0001;
+    
+    if (esEntero) {
+        // Formato sin decimales: 5.000
+        return num.toLocaleString('es-PY', {
+            minimumFractionDigits: 0,
+            maximumFractionDigits: 0
+        });
+    } else {
+        // Formato con decimales variables: 0,05 o 1.234,5678
+        return num.toLocaleString('es-PY', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: decimalesMax
+        });
+    }
+}
+
 });
 
 </script>

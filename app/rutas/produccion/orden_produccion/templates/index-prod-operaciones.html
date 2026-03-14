@@ -717,139 +717,139 @@ function formatearNumero(numero, decimales = 0) {
 
     // ✅ FUNCIÓN ÚNICA Y CORREGIDA PARA RENDERIZAR ETAPAS
 
-function renderEtapas(ciclos){
-    ciclosGlobal = ciclos;
-    
-    console.log("🔄 Renderizando", ciclos.length, "ciclos");
-    
-    generarFiltrosDinamicos(ciclos);
-    
-    let html = "";
+        function renderEtapas(ciclos){
+            ciclosGlobal = ciclos;
+            
+            console.log("🔄 Renderizando", ciclos.length, "ciclos");
+            
+            generarFiltrosDinamicos(ciclos);
+            
+            let html = "";
 
-    ciclos.forEach((c,i)=>{
-        const cicloNumero = c.ciclo_numero || 1;
-        
-        const estadoClass = {
-            5:"estado-pendiente",     
-            18:"estado-proceso",      
-            17:"estado-completado",   
-            4:"estado-pausado"
-        }[c.estado_id];
+            ciclos.forEach((c,i)=>{
+                const cicloNumero = c.ciclo_numero || 1;
+                
+                const estadoClass = {
+                    5:"estado-pendiente",     
+                    18:"estado-proceso",      
+                    17:"estado-completado",   
+                    4:"estado-pausado"
+                }[c.estado_id];
 
-        const estadoNombre = {
-            5:"Pendiente", 
-            18:"En Proceso", 
-            17:"Completado",          
-            4:"Pausado"
-        }[c.estado_id];
+                const estadoNombre = {
+                    5:"Pendiente", 
+                    18:"En Proceso", 
+                    17:"Completado",          
+                    4:"Pausado"
+                }[c.estado_id];
 
-        const badgeClass = {
-            5:"badge-pendiente", 
-            18:"badge-proceso", 
-            17:"badge-completado",    
-            4:"badge-pausado"
-        }[c.estado_id];
+                const badgeClass = {
+                    5:"badge-pendiente", 
+                    18:"badge-proceso", 
+                    17:"badge-completado",    
+                    4:"badge-pausado"
+                }[c.estado_id];
 
-        const cantidadPlanificada = c.cantidad_planificada || 0;
-        const cantidadProducida = c.cantidad_real_producida || 0;
-        const capacidadFisica = c.capacidad_fisica || 0;
-        
-        // ✅ Obtener desperdicios
-        const totalMerma = c.total_merma || 0;
-        const totalRechazado = c.total_rechazado || 0;
-        const totalPerdida = c.total_perdida || 0;
-        
-        // ✅ CALCULAR TOTAL PROCESADO (para mostrar)
-        const totalProcesado = cantidadProducida + totalMerma + totalRechazado + totalPerdida;
-        const totalDesperdicios = totalMerma + totalRechazado + totalPerdida;
+                const cantidadPlanificada = c.cantidad_planificada || 0;
+                const cantidadProducida = c.cantidad_real_producida || 0;
+                const capacidadFisica = c.capacidad_fisica || 0;
+                
+                // ✅ Obtener desperdicios
+                const totalMerma = c.total_merma || 0;
+                const totalRechazado = c.total_rechazado || 0;
+                const totalPerdida = c.total_perdida || 0;
+                
+                // ✅ CALCULAR TOTAL PROCESADO (para mostrar)
+                const totalProcesado = cantidadProducida + totalMerma + totalRechazado + totalPerdida;
+                const totalDesperdicios = totalMerma + totalRechazado + totalPerdida;
 
-        // ✅ PORCENTAJE BASADO EN UNIDADES BUENAS (no en total procesado)
-        const porcAvance = cantidadPlanificada > 0 
-            ? Math.min(Math.round((cantidadProducida / cantidadPlanificada) * 100), 100)
-            : 0;
-        
-        // ✅ PORCENTAJE PARA LA BARRA DE PROGRESO (basado en total procesado)
-        const porcProcesado = cantidadPlanificada > 0 
-            ? Math.min(Math.round((totalProcesado / cantidadPlanificada) * 100), 100)
-            : 0;
+                // ✅ PORCENTAJE BASADO EN UNIDADES BUENAS (no en total procesado)
+                const porcAvance = cantidadPlanificada > 0 
+                    ? Math.min(Math.round((cantidadProducida / cantidadPlanificada) * 100), 100)
+                    : 0;
+                
+                // ✅ PORCENTAJE PARA LA BARRA DE PROGRESO (basado en total procesado)
+                const porcProcesado = cantidadPlanificada > 0 
+                    ? Math.min(Math.round((totalProcesado / cantidadPlanificada) * 100), 100)
+                    : 0;
 
-        const esEtapaSinProd = esEtapaSinProduccion(c.nombre);
-        let botonesAcciones = `<div class="text-center">${accionesCiclo(c)}</div>`;
-        console.log(esEtapaSinProduccion(c.nombre));
-        const clasesFiltro = `ciclo-card filtro-todos filtro-ciclo-${cicloNumero}`;
+                const esEtapaSinProd = esEtapaSinProduccion(c.nombre);
+                let botonesAcciones = `<div class="text-center">${accionesCiclo(c)}</div>`;
+                console.log(esEtapaSinProduccion(c.nombre));
+                const clasesFiltro = `ciclo-card filtro-todos filtro-ciclo-${cicloNumero}`;
 
-        html += `
-        <div class="col-md-6 ${clasesFiltro}" data-ciclo-numero="${cicloNumero}">
-            <div class="etapa-card ${estadoClass} p-0 mb-3">
+                html += `
+                <div class="col-md-6 ${clasesFiltro}" data-ciclo-numero="${cicloNumero}">
+                    <div class="etapa-card ${estadoClass} p-0 mb-3">
 
-                <div class="card-header">
-                    <div class="row">
-                        <div class="col-7">
-                            <h6 class="mb-0">
-                                <span class="badge badge-primary">Etapa ${c.orden}</span>
-                                <span class="badge badge-secondary">Ciclo ${cicloNumero}</span><br>
-                                <small>${c.nombre}</small>
-                            </h6>
-                        </div>
-                        <div class="col-5 text-right">
-                            <span class="badge ${badgeClass}">${estadoNombre}</span><br>
-                            <small>${c.maquina_nombre || "PROCESO MANUAL"}</small>
-                        </div>
-                    </div>
-                </div>
-
-                <div class="card-body">
-
-                    <div class="progreso-etapa">
-                        <div class="progress">
-                            <div class="progress-bar ${esEtapaSinProd ? 'bg-info' : 'bg-success'}" style="width:${porcProcesado}%"></div>
-                        </div>
-                    </div>
-
-                    <div class="row mb-2">
-                        ${esEtapaSinProd ? `
-                            <div class="col-12">
-                                <div class="alert alert-info mb-2 p-2" style="margin-bottom: 0.5rem !important;">
-                                    <i class="fas fa-flask"></i> <strong>${c.nombre}</strong>
+                        <div class="card-header">
+                            <div class="row">
+                                <div class="col-7">
+                                    <h6 class="mb-0">
+                                        <span class="badge badge-primary">Etapa ${c.orden}</span>
+                                        <span class="badge badge-secondary">Ciclo ${cicloNumero}</span><br>
+                                        <small>${c.nombre}</small>
+                                    </h6>
                                 </div>
-                                <small class="text-muted">
-                                    <i class="fas fa-boxes"></i> ${c.nombre.toLowerCase().includes('mezclado') ? 'Proceso de Mezclado y Agitación' : 'Materia Prima e Insumos'}<br>
-                                    <i class="fas fa-info-circle"></i> Clic en "Avance" para registrar proceso y mermas
-                                </small>
+                                <div class="col-5 text-right">
+                                    <span class="badge ${badgeClass}">${estadoNombre}</span><br>
+                                    <small>${c.maquina_nombre || "PROCESO MANUAL"}</small>
+                                </div>
                             </div>
-                        ` : `
-                            <!-- ✅ VISTA PARA ETAPAS DE PRODUCCIÓN -->
-                            <div class="col-6">
-                                Procesado:<br>
-                                <strong>${formatearNumero(totalProcesado)}</strong> / ${formatearNumero(cantidadPlanificada)}
-                                <small class="text-muted">
-                                ${cantidadProducida > 0 ? `✓ ${formatearNumero(cantidadProducida)} buenas` : ''}
-                                ${totalDesperdicios > 0 ? `<br>⚠ ${formatearNumero(totalDesperdicios)} desperdicios` : ''}
-                                </small>
+                        </div>
+
+                        <div class="card-body">
+
+                            <div class="progreso-etapa">
+                                <div class="progress">
+                                    <div class="progress-bar ${esEtapaSinProd ? 'bg-info' : 'bg-success'}" style="width:${porcProcesado}%"></div>
+                                </div>
                             </div>
-                            <div class="col-6 text-right">
-                                Avance:<br>
-                                <strong>${porcAvance}%</strong><br>
-                                <small class="text-muted">${c.tiempo_estimado_min} min</small>
+
+                            <div class="row mb-2">
+                                ${esEtapaSinProd ? `
+                                    <div class="col-12">
+                                        <div class="alert alert-info mb-2 p-2" style="margin-bottom: 0.5rem !important;">
+                                            <i class="fas fa-flask"></i> <strong>${c.nombre}</strong>
+                                        </div>
+                                        <small class="text-muted">
+                                            <i class="fas fa-boxes"></i> ${c.nombre.toLowerCase().includes('mezclado') ? 'Proceso de Mezclado y Agitación' : 'Materia Prima e Insumos'}<br>
+                                            <i class="fas fa-info-circle"></i> Clic en "Avance" para registrar proceso y mermas
+                                        </small>
+                                    </div>
+                                ` : `
+                                    <!-- ✅ VISTA PARA ETAPAS DE PRODUCCIÓN -->
+                                    <div class="col-6">
+                                        Procesado:<br>
+                                        <strong>${formatearNumero(totalProcesado)}</strong> / ${formatearNumero(cantidadPlanificada)}
+                                        <small class="text-muted">
+                                        ${cantidadProducida > 0 ? `✓ ${formatearNumero(cantidadProducida)} buenas` : ''}
+                                        ${totalDesperdicios > 0 ? `<br>⚠ ${formatearNumero(totalDesperdicios)} desperdicios` : ''}
+                                        </small>
+                                    </div>
+                                    <div class="col-6 text-right">
+                                        Avance:<br>
+                                        <strong>${porcAvance}%</strong><br>
+                                        <small class="text-muted">${c.tiempo_estimado_min} min</small>
+                                    </div>
+                                `}
                             </div>
-                        `}
+
+                            ${botonesAcciones}
+
+                        </div>
+
                     </div>
-
-                    ${botonesAcciones}
-
                 </div>
+                `;
+            });
 
-            </div>
-        </div>
-        `;
-    });
-
-    $("#etapas-grid").html(html);
-    
-    setTimeout(() => {
-        aplicarFiltroActivo();
-    }, 100);
-}
+            $("#etapas-grid").html(html);
+            
+            setTimeout(() => {
+                aplicarFiltroActivo();
+            }, 100);
+        }
  function accionesCiclo(c){
     console.log("🔍 Renderizando acciones para ciclo:", c.ciclo_id);
     console.log("   - estado_id:", c.estado_id);

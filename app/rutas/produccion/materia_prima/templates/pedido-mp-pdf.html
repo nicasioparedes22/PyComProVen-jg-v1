@@ -163,8 +163,8 @@ tr {
                 <td>{{ p.producto_desc }}</td>
                 <td>{{ p.formula_nombre }}</td>
                 <td class="text-right">
-                    {{ "{:,.2f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                </td>
+             {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                    </td>
             </tr>
             {% else %}
             <tr><td colspan="4" class="text-center">No hay productos cargados</td></tr>
@@ -178,12 +178,13 @@ tr {
     <div class="section-title">📋 Detalle de Insumos por Producto</div>
 
     {% set insumos_relacionados = pedido.insumos_detallados or pedido.insumos %}
-    {% for p in pedido.productos %}
+
+{% for p in pedido.productos %}
         <div class="producto-bloque">
             <strong>Producto:</strong> {{ p.producto_desc }} &nbsp; | &nbsp;
             <strong>Fórmula:</strong> {{ p.formula_nombre }} &nbsp; | &nbsp;
             <strong>Cantidad:</strong> 
-            {{ "{:,.2f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
+            {{ "{:,.0f}".format(p.cantidad_producir).replace(",", "@").replace(".", ",").replace("@", ".") }}
         </div>
 
         <table>
@@ -207,7 +208,7 @@ tr {
                         {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
                             {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
                         {% else %}
-                            {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
                         {% endif %}
                     </td>
                     <td class="text-center">{{ i.unidad_conversion }}</td>
@@ -215,7 +216,7 @@ tr {
                         {% if (i.unidad_base or i.unidad_conversion) == 'unid' %}
                             {{ "{:,.0f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
                         {% else %}
-                            {{ "{:,.6f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                            {{ "{:,.6f}".format(i.cantidad_solicitar).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
                         {% endif %}
                     </td>
                 </tr>
@@ -242,33 +243,33 @@ tr {
                     <th class="text-right">Cantidad a Solicitar</th>
                 </tr>
             </thead>
-            <tbody>
-                {% set total_general = 0 %}
-                {% for i in datos %}
-                    <tr>
-                        <td>{{ i.item_descripcion }}</td>
-                        <td class="text-center">{{ i.unidad_base }}</td>
-                        <td class="text-right">
-                            {% if i.unidad_base == 'unid' %}
-                                {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                            {% else %}
-                                {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                            {% endif %}
-                        </td>
-                        <td class="text-center">{{ i.unidad_conversion }}</td>
-                        <td class="text-right">
-                            {% if i.unidad_base == 'unid' %}
-                                {{ "{:,.0f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                            {% else %}
-                                {{ "{:,.6f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                            {% endif %}
-                        </td>
-                    </tr>
-                {% else %}
-                    <tr><td colspan="5" class="text-center">No hay insumos registrados</td></tr>
-                {% endfor %}
-     
-            </tbody>
+                <tbody>
+                        {% set total_general = 0 %}
+                        {% for i in datos %}
+                            <tr>
+                                <td>{{ i.item_descripcion }}</td>
+                                <td class="text-center">{{ i.unidad_base }}</td>
+                                <td class="text-right">
+                                    {% if i.unidad_base == 'unid' %}
+                                        {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                                    {% else %}
+                                        {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
+                                    {% endif %}
+                                </td>
+                                <td class="text-center">{{ i.unidad_conversion }}</td>
+                                <td class="text-right">
+                                    {% if i.unidad_base == 'unid' %}
+                                        {{ "{:,.0f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                                    {% else %}
+                                        {{ "{:,.6f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
+                                    {% endif %}
+                                </td>
+                            </tr>
+                        {% else %}
+                            <tr><td colspan="5" class="text-center">No hay insumos registrados</td></tr>
+                        {% endfor %}
+            
+                    </tbody>
         </table>
      </div> 
 

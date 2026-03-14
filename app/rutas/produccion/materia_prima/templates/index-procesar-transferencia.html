@@ -1937,6 +1937,40 @@ function asignarInsumoAutomatico(itemId, responseData) {
     }
 
 
+    function formatearNumero(num, decimales = 4) {
+    if (num === null || num === undefined || num === "") return "0";
+
+    // Si viene como string: limpiar para convertir a número real
+    if (typeof num === "string") {
+        num = num.replace(/\./g, "").replace(",", ".");
+    }
+
+    const numero = Number(num);
+    if (isNaN(numero)) return "0";
+
+    // ⭐ CASO ESPECIAL: SIN DECIMALES
+    if (decimales === 0) {
+        const entero = Math.round(numero).toString();
+        return entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    // ⭐ CASO NORMAL CON DECIMALES
+    let resultado = numero.toFixed(decimales);
+    let [entero, decimal] = resultado.split('.');
+
+    // ✅ ELIMINAR CEROS INNECESARIOS A LA DERECHA
+    decimal = decimal.replace(/0+$/, '');
+    
+    // Si no quedan decimales, mostrar solo entero
+    if (!decimal || decimal === '') {
+        return entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    }
+
+    const enteroConPuntos = entero.replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return `${enteroConPuntos},${decimal}`;
+}
+
+/*
 function formatearNumero(num, decimales = 4) {
     if (num === null || num === undefined || num === "") return "0";
 
@@ -1962,7 +1996,7 @@ function formatearNumero(num, decimales = 4) {
     return `${enteroConPuntos},${decimal}`;
 }
 
-
+*/
 function limpiarNumero(numeroFormateado) {
     if (!numeroFormateado) return 0;
     

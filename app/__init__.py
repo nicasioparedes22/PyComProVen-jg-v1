@@ -166,12 +166,18 @@ def inject_menu_permisos():
         rwa_item = PermisosItm.obtener_menu_usuario(user_id)
     except Exception as e:
         print("ERROR EN inject_menu_permisos (BD caída):", e)
-        return dict(menu_permisos=[])  # Permite cargar login o dashboard sin menú
+        return dict(menu_permisos=[])
 
     modulos = defaultdict(list)
     datos_modulos = {}
+    items_vistos = set()  # ← NUEVO: Para evitar duplicados
 
     for id_modulo, nombre_modulo, descripcion_modulo, id_item, nombre_item, url_item, icono_modulo in rwa_item:
+        
+        # ← NUEVO: Validar que no se agregue el mismo item dos veces
+        if id_item in items_vistos:
+            continue
+        items_vistos.add(id_item)
 
         modulos[id_modulo].append({
             'id_item': id_item,

@@ -116,7 +116,7 @@ class PermisosItemDao:
 
     def obtener_menu_usuario(self, id_usuario=1):
         sql = """
-            SELECT
+            SELECT 
                 m.id_modulo,
                 m.nombre AS nombre_modulo,
                 m.descripcion AS descripcion_modulo,
@@ -133,6 +133,8 @@ class PermisosItemDao:
             AND pi.puede_ver = TRUE
             ORDER BY id_modulo,pi.id_item ;
         """
+
+
         params = (id_usuario,)
 
         conexion = Conexion()
