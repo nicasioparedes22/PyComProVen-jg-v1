@@ -1321,11 +1321,13 @@ $(document).ready(function() {
 
 
      $('#btnIrConsultarNC').on('click', function() {
-            window.location.href = "{{ url_for('compra_nc_rutas.index_compra_consultar_nc') }}";
+            window.location.href = "{{ url_for('compra_nc_nd_rutas.index_compra_consultar_nc_nd') }}";
+            
         });
 
-});
 
+});
+        
 
   function formatearMoneda(monto) {
             if (monto === null || monto === undefined) return 'Gs. 0';
@@ -1350,6 +1352,7 @@ $(document).ready(function() {
         const limpio = valorTexto.toString().replace(/\./g, '').replace(',', '.');
         return parseFloat(limpio) || 0;
     }
+
 
 </script>
 {% endblock %}
