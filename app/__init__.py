@@ -36,6 +36,7 @@ from app.rutas.referencial.ref_compras.marcas.marcas_ruta import marca_mod
 from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto_mod
 from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
 from app.rutas.referencial.sistema.depositos.deposito_ruta import deposito_mod
+from app.rutas.referencial.sistema.cargos.cargo_ruta import cargomod
 #movimeinto compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
@@ -48,6 +49,7 @@ from app.rutas.compras.ajuste_stock.ajuste_stock_rutas import ajuste_stock_rutas
 from app.rutas.compras.compra_nc.compra_nc_rutas import compra_nc_rutas
 from app.rutas.compras.compra_nd.compra_nd_rutas import compra_nd_rutas
 from app.rutas.compras.compra_nc_nd.compra_nc_nd_rutas import compra_nc_nd_rutas
+from app.rutas.compras.reportes.reportes_rutas import reportes_compras_bp
 
 #referenciales de produccion 
 from app.rutas.referencial.ref_produccion.formula_version.versiones_ruta import versiones_mod
@@ -64,7 +66,7 @@ from app.rutas.produccion.orden_produccion.orden_produccion_rutas import orden_p
 from app.rutas.produccion.orden_produccion.prod_operaciones_rutas import prod_operaciones_rutas
 from app.rutas.produccion.cc_calidad.cc_calidad_rutas import cc_calidad_rutas
 from app.rutas.produccion.costo_produccion.costos_produccion_rutas import costos_produccion_rutas
-
+from app.rutas.produccion.reportes.reporte_prod_rutas import reportes_produccion_bp
 #referenciales
 ref_modulo_sistema = '/referencial/sistema'
 ref_compras = '/referencial/ref_compras'
@@ -93,6 +95,7 @@ app.register_blueprint(itemsmod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(permisos_roles_bp, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(sucursalmod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(deposito_mod, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(cargomod, url_prefix=f'{ref_modulo_sistema}')
 
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
 
@@ -122,6 +125,7 @@ app.register_blueprint(ajuste_stock_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(compra_nc_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(compra_nd_rutas, url_prefix=f'{modulo_compras}')
 app.register_blueprint(compra_nc_nd_rutas, url_prefix=f'{modulo_compras}')
+app.register_blueprint(reportes_compras_bp, url_prefix=f'{modulo_compras}')
 
 #movimiento de produccion
 app.register_blueprint(programa_rutas, url_prefix=f'{modulo_produccion}')
@@ -131,6 +135,7 @@ app.register_blueprint(orden_produccion_rutas, url_prefix=f'{modulo_produccion}'
 app.register_blueprint(prod_operaciones_rutas, url_prefix=f'{modulo_produccion}')
 app.register_blueprint(cc_calidad_rutas, url_prefix=f'{modulo_produccion}' )
 app.register_blueprint(costos_produccion_rutas, url_prefix = f'{modulo_produccion}')
+app.register_blueprint(reportes_produccion_bp, url_prefix=f'{modulo_produccion}')
 
 
 

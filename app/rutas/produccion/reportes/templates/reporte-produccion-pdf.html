@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 1.5cm 1cm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 9pt;
+            color: #333;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #28a745;
+            padding-bottom: 10px;
+        }
+        
+        .header h1 {
+            font-size: 16pt;
+            color: #28a745;
+            margin-bottom: 5px;
+        }
+        
+        .header .subtitle {
+            font-size: 10pt;
+            color: #6c757d;
+        }
+        
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 5px;
+        }
+        
+        .info-item {
+            font-size: 9pt;
+        }
+        
+        .info-item strong {
+            color: #28a745;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 8pt;
+        }
+        
+        thead {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        thead th {
+            padding: 8px 5px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #1e7e34;
+        }
+        
+        tbody td {
+            padding: 6px 5px;
+            border: 1px solid #dee2e6;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        tbody tr:hover {
+            background-color: #d4edda;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .total-row {
+            background-color: #c3e6cb !important;
+            font-weight: bold;
+        }
+        
+        .total-row td {
+            border-top: 2px solid #28a745;
+            padding: 10px 5px;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #dee2e6;
+            text-align: center;
+            font-size: 8pt;
+            color: #6c757d;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #6c757d;
+            font-style: italic;
+        }
+        
+        .badge {
+            display: inline-block;
+            padding: 3px 8px;
+            font-size: 7pt;
+            border-radius: 3px;
+        }
+        
+        .badge-success {
+            background-color: #28a745;
+            color: white;
+        }
+        
+        .badge-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        
+        .badge-danger {
+            background-color: #dc3545;
+            color: white;
+        }
+        
+        .badge-info {
+            background-color: #17a2b8;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <!-- ENCABEZADO -->
+    <div class="header">
+        <h1>{{ titulo }}</h1>
+        <div class="subtitle">IRIS - Módulo de Producción</div>
+    </div>
+    
+    <!-- INFORMACIÓN DEL REPORTE -->
+    <div class="info-section">
+        <div class="info-item">
+            <strong>Período:</strong> 
+            {% if fecha_desde and fecha_hasta %}
+                {{ fecha_desde }} al {{ fecha_hasta }}
+            {% else %}
+                Todos los registros
+            {% endif %}
+        </div>
+        <div class="info-item">
+            <strong>Fecha de generación:</strong> {{ fecha_generacion }}
+        </div>
+        <div class="info-item">
+            <strong>Total de registros:</strong> {{ datos|length }}
+        </div>
+    </div>
+    
+    <!-- TABLA DE DATOS -->
+    {% if datos %}
+        
+        {# REPORTE DE ÓRDENES DE PRODUCCIÓN #}
+        {% if tipo_reporte == 'ordenes_produccion' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">Nro. Orden</th>
+                        <th style="width: 8%;">Fecha</th>
+                        <th style="width: 25%;">Producto</th>
+                        <th style="width: 9%;" class="text-right">Cant. Planif.</th>
+                        <th style="width: 9%;" class="text-right">Cant. Produc.</th>
+                        <th style="width: 7%;" class="text-center">% Avance</th>
+                        <th style="width: 12%;">Estado</th>
+                        <th style="width: 20%;">Máquina</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_orden }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.producto }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cant_planificada).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cant_producida).replace(',', '.') }}</td>
+                        <td class="text-center">
+                            {% if item.porcentaje >= 100 %}
+                                <span class="badge badge-success">{{ "{:.1f}".format(item.porcentaje) }}%</span>
+                            {% elif item.porcentaje >= 50 %}
+                                <span class="badge badge-info">{{ "{:.1f}".format(item.porcentaje) }}%</span>
+                            {% else %}
+                                <span class="badge badge-warning">{{ "{:.1f}".format(item.porcentaje) }}%</span>
+                            {% endif %}
+                        </td>
+                        <td>{{ item.estado }}</td>
+                        <td>{{ item.maquina }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="3" class="text-right"><strong>TOTALES:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_planificado).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_producido).replace(',', '.') }}</strong></td>
+                        <td class="text-center"><strong>{{ "{:.1f}".format(totales.porcentaje_cumplimiento) }}%</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {# REPORTE DE CONSUMO DE MATERIA PRIMA #}
+        {% elif tipo_reporte == 'consumo_materia_prima' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Nro. Orden</th>
+                        <th style="width: 8%;">Fecha</th>
+                        <th style="width: 25%;">Materia Prima</th>
+                        <th style="width: 12%;">Lote</th>
+                        <th style="width: 12%;" class="text-right">Cant. Consumida</th>
+                        <th style="width: 8%;">UM</th>
+                        <th style="width: 23%;">Producto Final</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_orden }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.materia_prima }}</td>
+                        <td>{{ item.lote }}</td>
+                        <td class="text-right">{{ "{:,.2f}".format(item.cantidad_consumida).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+                        <td>{{ item.unidad_medida }}</td>
+                        <td>{{ item.producto_final }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL CONSUMIDO:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.2f}".format(totales.total_cantidad).replace(',', 'X').replace('.', ',').replace('X', '.') }}</strong></td>
+                        <td colspan="2"></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {# REPORTE DE PRODUCCIÓN POR PRODUCTO #}
+        {% elif tipo_reporte == 'produccion_por_producto' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Código</th>
+                        <th style="width: 50%;">Producto</th>
+                        <th style="width: 20%;" class="text-right">Cantidad Total Producida</th>
+                        <th style="width: 15%;" class="text-center">Nro. de Órdenes</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.codigo }}</td>
+                        <td>{{ item.producto }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cantidad_total).replace(',', '.') }}</td>
+                        <td class="text-center">{{ item.nro_ordenes }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="2" class="text-right"><strong>TOTALES:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_cantidad).replace(',', '.') }}</strong></td>
+                        <td class="text-center"><strong>{{ totales.total_ordenes }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {# REPORTE DE CONTROL DE CALIDAD #}
+        {% elif tipo_reporte == 'control_calidad' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 10%;">Nro. Orden</th>
+                        <th style="width: 8%;">Fecha</th>
+                        <th style="width: 22%;">Producto</th>
+                        <th style="width: 10%;">Lote</th>
+                        <th style="width: 10%;" class="text-right">Cant. Insp.</th>
+                        <th style="width: 10%;" class="text-right">Cant. Aprob.</th>
+                        <th style="width: 10%;" class="text-right">Cant. Rech.</th>
+                        <th style="width: 10%;">Resultado</th>
+                        <th style="width: 10%;">Observaciones</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_orden }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.producto }}</td>
+                        <td>{{ item.lote }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cantidad_inspeccionada).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cantidad_aprobada).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cantidad_rechazada).replace(',', '.') }}</td>
+                        <td class="text-center">
+                            {% if item.resultado == 'APROBADO' %}
+                                <span class="badge badge-success">{{ item.resultado }}</span>
+                            {% else %}
+                                <span class="badge badge-danger">{{ item.resultado }}</span>
+                            {% endif %}
+                        </td>
+                        <td style="font-size: 7pt;">{{ item.observaciones[:30] }}...</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTALES:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_inspeccionado).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_aprobado).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_rechazado).replace(',', '.') }}</strong></td>
+                        <td class="text-center"><strong>{{ "{:.1f}".format(totales.porcentaje_aprobacion) }}%</strong></td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {# REPORTE DE COSTOS DE PRODUCCIÓN #}
+        {% elif tipo_reporte == 'costos_produccion' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 9%;">Nro. Orden</th>
+                        <th style="width: 7%;">Fecha</th>
+                        <th style="width: 20%;">Producto</th>
+                        <th style="width: 7%;" class="text-right">Cantidad</th>
+                        <th style="width: 11%;" class="text-right">Costo MP Gs.</th>
+                        <th style="width: 11%;" class="text-right">Costo MO Gs.</th>
+                        <th style="width: 11%;" class="text-right">Costo Ind. Gs.</th>
+                        <th style="width: 12%;" class="text-right">Costo Total Gs.</th>
+                        <th style="width: 12%;" class="text-right">Costo Unit. Gs.</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_orden }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.producto }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.cantidad).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.costo_mp).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.costo_mo).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.costo_indirecto).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.costo_total).replace(',', '.') }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.costo_unitario).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTALES:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_costo_mp).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_costo_mo).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_costo_indirecto).replace(',', '.') }}</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(totales.total_costo_general).replace(',', '.') }}</strong></td>
+                        <td></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {# REPORTE DE EFICIENCIA POR MÁQUINA #}
+        {% elif tipo_reporte == 'eficiencia_maquinas' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 35%;">Máquina</th>
+                        <th style="width: 15%;" class="text-center">Nro. Operaciones</th>
+                        <th style="width: 15%;" class="text-right">Tiempo Planif. (hrs)</th>
+                        <th style="width: 15%;" class="text-right">Tiempo Real (hrs)</th>
+                        <th style="width: 20%;" class="text-center">Eficiencia %</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.maquina }}</td>
+                        <td class="text-center">{{ item.nro_operaciones }}</td>
+                        <td class="text-right">{{ "{:,.2f}".format(item.tiempo_planificado_total).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+                        <td class="text-right">{{ "{:,.2f}".format(item.tiempo_real_total).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+                        <td class="text-center">
+                            {% if item.eficiencia >= 90 %}
+                                <span class="badge badge-success">{{ "{:.1f}".format(item.eficiencia) }}%</span>
+                            {% elif item.eficiencia >= 70 %}
+                                <span class="badge badge-info">{{ "{:.1f}".format(item.eficiencia) }}%</span>
+                            {% elif item.eficiencia >= 50 %}
+                                <span class="badge badge-warning">{{ "{:.1f}".format(item.eficiencia) }}%</span>
+                            {% else %}
+                                <span class="badge badge-danger">{{ "{:.1f}".format(item.eficiencia) }}%</span>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td class="text-right"><strong>TOTALES / PROMEDIOS:</strong></td>
+                        <td class="text-center"><strong>{{ totales.total_operaciones }}</strong></td>
+                        <td colspan="2"></td>
+                        <td class="text-center"><strong>{{ "{:.1f}".format(totales.eficiencia_promedio) }}%</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        {% endif %}
+        
+    {% else %}
+        <div class="no-data">
+            <p>No se encontraron datos para el reporte seleccionado.</p>
+        </div>
+    {% endif %}
+    
+    <!-- PIE DE PÁGINA -->
+    <div class="footer">
+        <p>Sistema de Gestión IRIS - Módulo de Producción | Generado el {{ fecha_generacion }}</p>
+    </div>
+</body>
+</html>

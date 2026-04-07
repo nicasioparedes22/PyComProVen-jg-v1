@@ -377,3 +377,67 @@ class ItemDao:
                     cur.close()
                 if con is not None:
                     con.close()
+    def getConversionesPorItem(self, codigo_item):
+        sql = """
+            SELECT c.id_conversion, 
+                c.id_unidad_origen, 
+                uo.abreviatura as unidad_origen,
+                c.id_unidad_destino, 
+                ud.abreviatura as unidad_destino,
+                c.factor, 
+                c.observacion,
+                c.fecha_registro
+            FROM ref_conversion_unidad_producto c
+            JOIN unidad_medida uo ON uo.id = c.id_unidad_origen
+            JOIN unidad_medida ud ON ud.id = c.id_unidad_destino
+            WHERE c.codigo_item = %s
+            ORDER BY uo.abreviatura
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (codigo_item,))
+            rows = cur.fetchall()
+            return rows  # lista de tuplas
+        except Exception as e:
+            print(f"Error getConversionesPorItem: {e}")
+            return []
+        finally:
+            cur.close()
+            con.close()
+    def guardarConversiones(self, codigo_item, conversiones):
+        """
+        Reemplaza todas las conversiones del item por las enviadas.
+        conversiones: lista de dicts con claves: id_unidad_origen, id_unidad_destino, factor, observacion
+        Si el dict tiene 'id_conversion' (para actualizar/eliminar) se podría usar un enfoque más fino,
+        pero por simplicidad eliminamos todas y volvemos a insertar.
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            # 1. Eliminar conversiones existentes
+            cur.execute("DELETE FROM ref_conversion_unidad_producto WHERE codigo_item = %s", (codigo_item,))
+            # 2. Insertar nuevas
+            for conv in conversiones:
+                # Validar datos
+                if not conv.get('unidad_origen_id') or not conv.get('unidad_destino_id') or not conv.get('factor'):
+                    continue
+                # Convertir factor a Decimal si es necesario
+                factor = float(conv['factor'])
+                observacion = conv.get('observacion', '')
+                cur.execute("""
+                    INSERT INTO ref_conversion_unidad_producto 
+                    (codigo_item, id_unidad_origen, id_unidad_destino, factor, observacion)
+                    VALUES (%s, %s, %s, %s, %s)
+                """, (codigo_item, conv['unidad_origen_id'], conv['unidad_destino_id'], factor, observacion))
+            con.commit()
+            return True
+        except Exception as e:
+            con.rollback()
+            print(f"Error guardarConversiones: {e}")
+            return False
+        finally:
+            cur.close()
+            con.close()

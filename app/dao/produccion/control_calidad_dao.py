@@ -431,3 +431,73 @@ class ControlCalidadDao:
             raise Exception(f"Error al completar CC: {str(e)}")
         finally:
             con.close()
+
+    def get_inspecciones_por_periodo(self, fecha_desde, fecha_hasta):
+        """
+        Obtiene las inspecciones de control de calidad en un período
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            query = """
+                SELECT 
+                    op.nro_orden,
+                    cc.fecha_revision,
+                    i.descripcion as descripcion_producto,
+                    d.nro_lote,
+                    d.cantidad_producida as cantidad_inspeccionada,
+                    d.cantidad_aprobado as cantidad_aprobada,
+                    d.cantidad_rechazada,
+                    CASE 
+                        WHEN d.aprobado = true THEN 'APROBADO'
+                        ELSE 'RECHAZADO'
+                    END as resultado,
+                    COALESCE(d.observaciones, cc.observaciones, '') as observaciones,
+                    cc.estado_id
+                FROM prod_cc_cabecera cc
+                INNER JOIN orden_produccion_cabecera op ON op.id = cc.orden_produccion_id
+                INNER JOIN prod_cc_detalle d ON d.cc_cabecera_id = cc.id
+                LEFT JOIN items i ON i.codigo_item = op.producto_id
+                WHERE cc.activo = true
+            """
+            
+            params = []
+            
+            if fecha_desde:
+                query += " AND DATE(cc.fecha_creacion) >= %s"
+                params.append(fecha_desde)
+            
+            if fecha_hasta:
+                query += " AND DATE(cc.fecha_creacion) <= %s"
+                params.append(fecha_hasta)
+            
+            query += " ORDER BY cc.fecha_creacion DESC"
+            
+            cur.execute(query, tuple(params))
+            rows = cur.fetchall()
+            
+            inspecciones = []
+            for row in rows:
+                inspecciones.append({
+                    'nro_orden_produccion': row[0],
+                    'fecha_inspeccion': str(row[1]).split()[0] if row[1] else '',
+                    'descripcion_producto': row[2],
+                    'nro_lote': row[3],
+                    'cantidad_inspeccionada': float(row[4]) if row[4] else 0,
+                    'cantidad_aprobada': float(row[5]) if row[5] else 0,
+                    'cantidad_rechazada': float(row[6]) if row[6] else 0,
+                    'resultado': row[7],
+                    'observaciones': row[8] if row[8] else '',
+                    'id_estado': row[9]
+                })
+            
+            return inspecciones
+            
+        except Exception as e:
+            print(f"Error en get_inspecciones_por_periodo: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return []
+        finally:
+            con.close()

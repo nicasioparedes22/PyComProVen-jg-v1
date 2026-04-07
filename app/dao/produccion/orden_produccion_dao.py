@@ -2591,20 +2591,87 @@ class OrdenProduccionDao:
             if conexion:
                 con.close()
                 print("🔌 Conexión cerrada")
-
-
-
-
-
-
-    
-
-
-
-
-
-
-
+                
+    def get_all_ordenes(self):
+        """
+        Obtiene todas las órdenes de producción con información completa
+        para reportes genéricos
+        """
+        conexion = None
+        try:
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
+            
+            query = """
+                SELECT 
+                    opc.id,
+                    opc.nro_orden,
+                    opc.fecha_inicio_solo as fecha_emision,
+                    opc.cantidad_planificada,
+                    -- Cantidad producida de última etapa
+                    COALESCE((
+                        SELECT ope.total_producido 
+                        FROM prod_orden_produccion_etapas ope 
+                        INNER JOIN prod_etapas_base eb ON ope.etapa_base_id = eb.id
+                        WHERE ope.orden_produccion_id = opc.id AND ope.activo = TRUE
+                        ORDER BY eb.orden DESC 
+                        LIMIT 1
+                    ), 0) as cantidad_producida,
+                    opc.estado_id,
+                    e.descripcion as descripcion_estado,
+                    i.codigo_item as codigo_producto,
+                    i.descripcion as descripcion_producto,
+                    -- Máquina de primera etapa (puede ser NULL si es manual)
+                    COALESCE(
+                        (SELECT m.nombre 
+                        FROM prod_orden_produccion_etapas ope2
+                        LEFT JOIN prod_maquinas m ON m.id = ope2.maquina_id
+                        WHERE ope2.orden_produccion_id = opc.id AND ope2.activo = TRUE
+                        ORDER BY ope2.id ASC LIMIT 1
+                        ), 
+                        'PROCESO MANUAL'
+                    ) as descripcion_maquina,
+                    opc.producto_id,
+                    pp.nombre_produccion as programa_nombre
+                FROM orden_produccion_cabecera opc
+                LEFT JOIN estados e ON e.id = opc.estado_id
+                LEFT JOIN items i ON i.codigo_item = opc.producto_id
+                LEFT JOIN programa_produccion pp ON pp.id_programa = opc.programa_produccion_id
+                WHERE opc.activo = TRUE
+                ORDER BY opc.fecha_creacion DESC
+            """
+            
+            cur.execute(query)
+            rows = cur.fetchall()
+            
+            ordenes = []
+            for row in rows:
+                ordenes.append({
+                    'id_orden_produccion': row[0],
+                    'nro_orden_produccion': row[1],
+                    'fecha_emision': str(row[2]) if row[2] else '',
+                    'cantidad_planificada': float(row[3]) if row[3] else 0,
+                    'cantidad_producida': float(row[4]) if row[4] else 0,
+                    'id_estado': row[5],
+                    'descripcion_estado': row[6] if row[6] else '',
+                    'codigo_producto': row[7] if row[7] else '',
+                    'descripcion_producto': row[8] if row[8] else '',
+                    'descripcion_maquina': row[9] if row[9] else '',
+                    'id_producto': row[10],
+                    'programa_nombre': row[11] if row[11] else ''
+                })
+            
+            return ordenes
+            
+        except Exception as e:
+            print(f"Error en get_all_ordenes: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return []
+        finally:
+            if conexion:
+                con.close()
 
 
 

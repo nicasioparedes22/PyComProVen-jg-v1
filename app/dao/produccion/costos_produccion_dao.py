@@ -690,3 +690,70 @@ class CostosProduccionDao:
         finally:
             cur.close()
             con.close()
+
+    def get_costos_por_periodo(self, fecha_desde, fecha_hasta):
+        """
+        Obtiene los costos de producción por orden en un período
+        """
+        try:
+            query = """
+                SELECT 
+                    op.nro_orden_produccion,
+                    op.fecha_inicio_solo as fecha_orden,
+                    p.descripcion as descripcion_producto,
+                    op.cantidad_producida,
+                    COALESCE(SUM(ch.cantidad * ch.precio_compra), 0) as costo_materia_prima,
+                    COALESCE(cpo.total_costo_mo, 0) as costo_mano_obra,
+                    0 as costo_indirecto
+                FROM prod_orden_produccion op
+                LEFT JOIN producto p ON p.id_producto = op.id_producto
+                LEFT JOIN comp_consumo_historico ch ON ch.id_orden_produccion = op.id_orden_produccion
+                LEFT JOIN (
+                    SELECT 
+                        id_orden_produccion,
+                        SUM(costo_mo) as total_costo_mo
+                    FROM prod_costos_op_detalle
+                    GROUP BY id_orden_produccion
+                ) cpo ON cpo.id_orden_produccion = op.id_orden_produccion
+                WHERE 1=1
+            """
+            
+            params = []
+            
+            if fecha_desde:
+                query += " AND DATE(op.fecha_inicio_solo) >= %s"
+                params.append(fecha_desde)
+            
+            if fecha_hasta:
+                query += " AND DATE(op.fecha_inicio_solo) <= %s"
+                params.append(fecha_hasta)
+            
+            query += """ 
+                GROUP BY op.id_orden_produccion, op.nro_orden_produccion, 
+                         op.fecha_inicio_solo, p.descripcion, op.cantidad_producida,
+                         cpo.total_costo_mo
+                ORDER BY op.fecha_inicio_solo DESC
+            """
+            
+            self.cursor.execute(query, params)
+            rows = self.cursor.fetchall()
+            
+            costos = []
+            for row in rows:
+                costos.append({
+                    'nro_orden_produccion': row[0],
+                    'fecha_orden': str(row[1]) if row[1] else '',
+                    'descripcion_producto': row[2],
+                    'cantidad_producida': float(row[3]) if row[3] else 0,
+                    'costo_materia_prima': float(row[4]) if row[4] else 0,
+                    'costo_mano_obra': float(row[5]) if row[5] else 0,
+                    'costo_indirecto': float(row[6]) if row[6] else 0
+                })
+            
+            return costos
+            
+        except Exception as e:
+            print(f"Error en get_costos_por_periodo: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return []

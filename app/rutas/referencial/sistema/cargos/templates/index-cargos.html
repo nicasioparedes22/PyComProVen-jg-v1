@@ -1,0 +1,249 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Cargos</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Cargo
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+                        <table class="table table-bordered table-striped" id="tbl">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>Nombre</th>
+                                    <th>Departamento</th>
+                                    <th>Es Jefe</th>
+                                    <th>Es Gerente</th>
+                                    <th>Gerente General</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for cargo in cargos %}
+                                <tr>
+                                    <td>{{ cargo.0 }}</td>
+                                    <td>{{ cargo.1 }}</td>
+                                    <td>{{ cargo.3 }} ({{ cargo.2 }})</td>
+                                    <td class="text-center">{{ '✅' if cargo.4 else '❌' }}</td>
+                                    <td class="text-center">{{ '✅' if cargo.5 else '❌' }}</td>
+                                    <td class="text-center">{{ '✅' if cargo.6 else '❌' }}</td>
+                                    <td>
+                                   <button type="button" class="btn btn-sm btn-primary" 
+                                        onclick='editarCargo({{ cargo.0|tojson }}, {{ cargo.1|tojson }}, {{ cargo.2|tojson }}, {{ cargo.4|tojson }}, {{ cargo.5|tojson }}, {{ cargo.6|tojson }})'>
+                                        <i class="fas fa-edit"></i> Editar
+                                    </button>
+                                                                          
+                                 <button type="button" class="btn btn-sm btn-danger" 
+                                                onclick='eliminarCargo({{ cargo.0|tojson }}, {{ cargo.1|tojson }})'>
+                                                <i class="fas fa-trash"></i> Eliminar
+                                            </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Agregar Cargo</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="{{ url_for('cargomod.agregar_cargo') }}" method="POST">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label for="nombre">Nombre del Cargo *</label>
+                        <input type="text" class="form-control" id="nombre" name="nombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label for="departamento_id">Departamento *</label>
+                        <select class="form-control select2" id="departamento_id" name="departamento_id" style="width: 100%;" required>
+                            <option value="">Seleccione...</option>
+                            {% for d in departamentos %}
+                            <option value="{{ d.id }}">{{ d.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="es_jefe" name="es_jefe">
+                            <label class="form-check-label" for="es_jefe">Es Jefe</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="es_gerente" name="es_gerente">
+                            <label class="form-check-label" for="es_gerente">Es Gerente</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="es_gerente_general" name="es_gerente_general">
+                            <label class="form-check-label" for="es_gerente_general">Gerente General</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Editar Cargo</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="{{ url_for('cargomod.editar_cargo') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" id="edit_id_cargo" name="id_cargo">
+                    <div class="form-group">
+                        <label>Nombre del Cargo *</label>
+                        <input type="text" class="form-control" id="edit_nombre" name="nombre" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Departamento *</label>
+                        <select class="form-control select2" id="edit_departamento_id" name="departamento_id" style="width: 100%;" required>
+                            <option value="">Seleccione...</option>
+                            {% for d in departamentos %}
+                            <option value="{{ d.id }}">{{ d.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="edit_es_jefe" name="es_jefe">
+                            <label class="form-check-label" for="edit_es_jefe">Es Jefe</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="edit_es_gerente" name="es_gerente">
+                            <label class="form-check-label" for="edit_es_gerente">Es Gerente</label>
+                        </div>
+                        <div class="form-check">
+                            <input type="checkbox" class="form-check-input" id="edit_es_gerente_general" name="es_gerente_general">
+                            <label class="form-check-label" for="edit_es_gerente_general">Gerente General</label>
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cerrar</button>
+                    <button type="submit" class="btn btn-primary">Guardar cambios</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Modal Eliminar -->
+<div class="modal fade" id="modal-eliminar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h4 class="modal-title">Eliminar Cargo</h4>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Close">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <form action="{{ url_for('cargomod.eliminar_cargo') }}" method="POST">
+                <div class="modal-body">
+                    <input type="hidden" id="delete_id_cargo" name="id_cargo">
+                    <p>¿Está seguro que desea eliminar el cargo <strong id="delete_nombre_cargo"></strong>?</p>
+                    <p class="text-danger">Esta acción no se puede deshacer.</p>
+                </div>
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+{% endblock %}
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script>
+    $(function() {
+        $('#tbl').DataTable({
+            responsive: true,
+            autoWidth: false,
+            language: {
+                lengthMenu: "Mostrar _MENU_ registros por página",
+                zeroRecords: "No se encontraron resultados",
+                info: "Mostrando página _PAGE_ de _PAGES_",
+                infoEmpty: "No hay registros disponibles",
+                infoFiltered: "(filtrado de _MAX_ registros totales)",
+                search: "Buscar:",
+                paginate: {
+                    first: "Primero",
+                    last: "Último",
+                    next: "Siguiente",
+                    previous: "Anterior"
+                }
+            }
+        });
+
+        // Inicializar Select2 en modales
+        $('#modal-agregar').on('shown.bs.modal', function() {
+            $('#departamento_id').select2({
+                theme: 'bootstrap4',
+                placeholder: "Seleccione departamento",
+                dropdownParent: $('#modal-agregar')
+            });
+        });
+
+        $('#modal-editar').on('shown.bs.modal', function() {
+            $('#edit_departamento_id').select2({
+                theme: 'bootstrap4',
+                placeholder: "Seleccione departamento",
+                dropdownParent: $('#modal-editar')
+            });
+        });
+    });
+
+function editarCargo(id, nombre, depto_id, es_jefe, es_gerente, es_gerente_general) {
+    $('#edit_id_cargo').val(id);
+    $('#edit_nombre').val(nombre);
+    $('#edit_departamento_id').val(depto_id).trigger('change');
+    $('#edit_es_jefe').prop('checked', es_jefe === true || es_jefe === 1);
+    $('#edit_es_gerente').prop('checked', es_gerente === true || es_gerente === 1);
+    $('#edit_es_gerente_general').prop('checked', es_gerente_general === true || es_gerente_general === 1);
+    $('#modal-editar').modal('show');
+}
+
+    function eliminarCargo(id, nombre) {
+        $('#delete_id_cargo').val(id);
+        $('#delete_nombre_cargo').text(nombre);
+        $('#modal-eliminar').modal('show');
+    }
+</script>
+{% endblock %}

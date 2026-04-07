@@ -2148,4 +2148,81 @@ class GestionarMateriaPrimaDao:
                 cur.close()
             if con:
                 con.close()
-  
+                
+    def get_consumos_por_periodo(self, fecha_desde, fecha_hasta):
+            """
+            Obtiene consumos de materia prima por período para reportes
+            Basado en la tabla prod_consumos_detalle_mp
+            """
+            conexion = Conexion()
+            con = None
+            cur = None
+            
+            try:
+                con = conexion.getConexion()
+                cur = con.cursor()
+                
+                query = """
+                    SELECT 
+                        opc.nro_orden,
+                        cmd.fecha_creacion as fecha_consumo,
+                        cmd.items_codigo,
+                        i.descripcion as descripcion_materia_prima,
+                        cmd.lote_consumido as nro_lote,
+                        cmd.cantidad_consumida,
+                        cmd.unidad_medida,
+                        cmd.precio_compra,
+                        (cmd.cantidad_consumida * COALESCE(cmd.precio_compra, 0)) as costo_total,
+                        prod.descripcion as producto_final,
+                        opc.producto_id
+                    FROM prod_consumos_detalle_mp cmd
+                    INNER JOIN orden_produccion_cabecera opc ON opc.id = cmd.orden_produccion_id
+                    LEFT JOIN items i ON i.codigo_item = cmd.items_codigo
+                    LEFT JOIN items prod ON prod.codigo_item = opc.producto_id
+                    WHERE cmd.activo = TRUE
+                """
+                
+                params = []
+                
+                if fecha_desde:
+                    query += " AND DATE(cmd.fecha_creacion) >= %s"
+                    params.append(fecha_desde)
+                
+                if fecha_hasta:
+                    query += " AND DATE(cmd.fecha_creacion) <= %s"
+                    params.append(fecha_hasta)
+                
+                query += " ORDER BY cmd.fecha_creacion DESC"
+                
+                cur.execute(query, tuple(params) if params else None)
+                rows = cur.fetchall()
+                
+                consumos = []
+                for row in rows:
+                    consumos.append({
+                        'nro_orden_produccion': row[0],
+                        'fecha_consumo': str(row[1]).split()[0] if row[1] else '',
+                        'codigo_materia_prima': row[2],
+                        'descripcion_materia_prima': row[3] if row[3] else '',
+                        'nro_lote': row[4] if row[4] else '',
+                        'cantidad_consumida': float(row[5]) if row[5] else 0,
+                        'unidad_medida': row[6] if row[6] else '',
+                        'precio_unitario': float(row[7]) if row[7] else 0,
+                        'costo_total': float(row[8]) if row[8] else 0,
+                        'producto_final': row[9] if row[9] else '',
+                        'codigo_producto_final': row[10]
+                    })
+                
+                print(f"✅ Encontrados {len(consumos)} consumos de materia prima")
+                return consumos
+                
+            except Exception as e:
+                print(f"❌ Error en get_consumos_por_periodo: {e}")
+                import traceback
+                traceback.print_exc()
+                return []
+            finally:
+                if cur:
+                    cur.close()
+                if con:
+                    con.close()

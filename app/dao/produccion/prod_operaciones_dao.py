@@ -1477,3 +1477,55 @@ class ProdOperacionesDAO:
         except Exception as e:
             print(f"❌ Error _actualizar_estado_etapa: {str(e)}")
             return {'success': False, 'message': str(e)}
+        
+    def get_operaciones_por_periodo(self, fecha_desde, fecha_hasta):
+        """
+        Obtiene las operaciones por máquina en un período
+        """
+        try:
+            query = """
+                SELECT 
+                    cf.id_maquina,
+                    m.descripcion as descripcion_maquina,
+                    cf.fecha_inicio,
+                    cf.fecha_fin,
+                    cf.tiempo_estimado_min / 60 as tiempo_planificado,
+                    TIMESTAMPDIFF(MINUTE, cf.fecha_inicio, cf.fecha_fin) / 60 as tiempo_real
+                FROM prod_ciclos_fisicos cf
+                LEFT JOIN maquina m ON m.id_maquina = cf.id_maquina
+                WHERE cf.estado = 'completado'
+            """
+            
+            params = []
+            
+            if fecha_desde:
+                query += " AND DATE(cf.fecha_inicio) >= %s"
+                params.append(fecha_desde)
+            
+            if fecha_hasta:
+                query += " AND DATE(cf.fecha_fin) <= %s"
+                params.append(fecha_hasta)
+            
+            query += " ORDER BY cf.fecha_inicio DESC"
+            
+            self.cursor.execute(query, params)
+            rows = self.cursor.fetchall()
+            
+            operaciones = []
+            for row in rows:
+                operaciones.append({
+                    'id_maquina': row[0],
+                    'descripcion_maquina': row[1] if row[1] else 'PROCESO MANUAL',
+                    'fecha_inicio': str(row[2]) if row[2] else '',
+                    'fecha_fin': str(row[3]) if row[3] else '',
+                    'tiempo_planificado': float(row[4]) if row[4] else 0,
+                    'tiempo_real': float(row[5]) if row[5] else 0
+                })
+            
+            return operaciones
+            
+        except Exception as e:
+            print(f"Error en get_operaciones_por_periodo: {str(e)}")
+            import traceback
+            traceback.print_exc()
+            return []

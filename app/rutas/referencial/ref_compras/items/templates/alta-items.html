@@ -216,6 +216,34 @@
                        value="{{ sel_observaciones or '' }}"
                        >
               </div>
+              <!-- ============================================= -->
+              <!-- CONVERSIÓN DE UNIDADES -->
+              <!-- ============================================= -->
+              <hr>
+              <h6 class="agrupador">Conversión de Unidades</h6>
+              <div class="table-responsive">
+                  <table class="table table-sm table-bordered" id="tabla-conversiones">
+                      <thead class="thead-light">
+                          <tr>
+                              <th>Unidad Origen</th>
+                              <th>Unidad Destino</th>
+                              <th>Factor</th>
+                              <th>Observación</th>
+                              <th width="60">Acción</th>
+                          </tr>
+                      </thead>
+                      <tbody id="conversiones-body">
+                          <!-- Aquí se mostrarán las conversiones guardadas (vacío en alta) -->
+                          <tr id="fila-vacia-conversiones">
+                              <td colspan="5" class="text-center text-muted">No hay conversiones definidas</td>
+                          </tr>
+                      </tbody>
+                  </table>
+              </div>
+              <button type="button" class="btn btn-sm btn-info mb-3" id="agregar-conversion">
+                  <i class="fas fa-plus"></i> Agregar Conversión
+              </button>
+
 
             </div>
             <div class="card-footer">
@@ -250,5 +278,98 @@
       dropdown.css('width', width + 'px');
     });
   });
+
+
+    // =============================================
+  // CONVERSIÓN DE UNIDADES - DINÁMICO
+  // =============================================
+    var unidadesMedida = {{ dicc_unidades_medida|tojson }};
+    var unidadesDestino = {{ dicc_unidades_destino|tojson }};
+    var idKg = {{ id_kg|tojson }};
+    var idUnid = {{ id_unid|tojson }};
+
+    function agregarFilaConversion(unidadOrigenId = '', unidadDestinoId = '', factor = '', obs = '') {
+        var $tbody = $('#conversiones-body');
+        if ($('#fila-vacia-conversiones').length) {
+            $('#fila-vacia-conversiones').remove();
+        }
+        
+        // Opciones para unidad origen (todas)
+        var optionsOrigen = '<option value="">Seleccione...</option>';
+        for (var i = 0; i < unidadesMedida.length; i++) {
+            var u = unidadesMedida[i];
+            optionsOrigen += '<option value="' + u.id_unidad_medida + '" ' + (unidadOrigenId == u.id_unidad_medida ? 'selected' : '') + '>' + u.abreviatura + ' (' + u.unidad_medida + ')</option>';
+        }
+        
+        // Opciones para unidad destino (solo kg y unid)
+        var optionsDestino = '<option value="">Seleccione...</option>';
+        for (var j = 0; j < unidadesDestino.length; j++) {
+            var d = unidadesDestino[j];
+            optionsDestino += '<option value="' + d.id_unidad_medida + '" ' + (unidadDestinoId == d.id_unidad_medida ? 'selected' : '') + '>' + d.abreviatura + ' (' + d.unidad_medida + ')</option>';
+        }
+        
+      var newRow = `
+            <tr>
+                <td><select name="conversion_origen[]" class="form-control form-control-sm select2-unidad" required>${optionsOrigen}</select></td>
+                <td><select name="conversion_destino[]" class="form-control form-control-sm select2-unidad-destino" required>${optionsDestino}</select></td>
+                <td><input type="number" step="any" name="conversion_factor[]" style="text-align: right;" class="form-control form-control-sm" value="${factor}" required></td>
+                <td><input type="text" name="conversion_obs[]" class="form-control form-control-sm" value="${obs}"></td>
+                <td class="text-center"><button type="button" class="btn btn-danger btn-sm eliminar-conversion"><i class="fas fa-trash"></i></button></td>
+            </tr>
+        `;
+        $tbody.append(newRow);
+        
+        // Inicializar select2 en los nuevos selects
+        $('.select2-unidad').select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione unidad origen...",
+            allowClear: true,
+            dropdownParent: $('.content-wrapper')
+        });
+        $('.select2-unidad-destino').select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione kg o unid...",
+            allowClear: true,
+            dropdownParent: $('.content-wrapper')
+        });
+    }
+
+    $(document).ready(function() {
+        // Inicializar select2 en los selects de origen y destino existentes
+        $('.select2-unidad').select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione unidad origen...",
+            allowClear: true,
+            dropdownParent: $('.content-wrapper')
+        });
+        $('.select2-unidad-destino').select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione kg o unid...",
+            allowClear: true,
+            dropdownParent: $('.content-wrapper')
+        });
+        
+        $('#agregar-conversion').on('click', function() {
+            var unidadOrigenId = $('#id_unidad_medida').val();
+            if (unidadOrigenId && unidadOrigenId !== '') {
+                agregarFilaConversion(unidadOrigenId, '', '', '');
+            } else {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Unidad de Medida no seleccionada',
+                    text: 'Primero debe seleccionar la Unidad de Medida del ítem.',
+                    confirmButtonText: 'Aceptar'
+                });
+            }
+        });
+        
+        $(document).on('click', '.eliminar-conversion', function() {
+            $(this).closest('tr').remove();
+            if ($('#conversiones-body tr').length === 0) {
+                $('#conversiones-body').html('<tr id="fila-vacia-conversiones"><td colspan="5" class="text-center text-muted">No hay conversiones definidas</td></tr>');
+            }
+        });
+    });
+
 </script>
 {% endblock %}

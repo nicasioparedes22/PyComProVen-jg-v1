@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        @page {
+            size: A4 landscape;
+            margin: 1.5cm 1cm;
+        }
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            font-size: 9pt;
+            color: #333;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 20px;
+            border-bottom: 2px solid #2c3e50;
+            padding-bottom: 10px;
+        }
+        
+        .header h1 {
+            font-size: 16pt;
+            color: #2c3e50;
+            margin-bottom: 5px;
+        }
+        
+        .header .subtitle {
+            font-size: 10pt;
+            color: #7f8c8d;
+        }
+        
+        .info-section {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 15px;
+            padding: 10px;
+            background-color: #ecf0f1;
+            border-radius: 5px;
+        }
+        
+        .info-item {
+            font-size: 9pt;
+        }
+        
+        .info-item strong {
+            color: #2c3e50;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 20px;
+            font-size: 8.5pt;
+        }
+        
+        thead {
+            background-color: #34495e;
+            color: white;
+        }
+        
+        thead th {
+            padding: 8px 5px;
+            text-align: left;
+            font-weight: bold;
+            border: 1px solid #2c3e50;
+        }
+        
+        tbody td {
+            padding: 6px 5px;
+            border: 1px solid #bdc3c7;
+        }
+        
+        tbody tr:nth-child(even) {
+            background-color: #f8f9fa;
+        }
+        
+        tbody tr:hover {
+            background-color: #e8f4f8;
+        }
+        
+        .text-right {
+            text-align: right;
+        }
+        
+        .text-center {
+            text-align: center;
+        }
+        
+        .total-row {
+            background-color: #d5dbdb !important;
+            font-weight: bold;
+        }
+        
+        .total-row td {
+            border-top: 2px solid #2c3e50;
+            padding: 10px 5px;
+        }
+        
+        .footer {
+            margin-top: 30px;
+            padding-top: 10px;
+            border-top: 1px solid #bdc3c7;
+            text-align: center;
+            font-size: 8pt;
+            color: #7f8c8d;
+        }
+        
+        .no-data {
+            text-align: center;
+            padding: 40px;
+            color: #95a5a6;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+    <!-- ENCABEZADO -->
+    <div class="header">
+        <h1>{{ titulo }}</h1>
+        <div class="subtitle">IRIS S.A.</div>
+    </div>
+    
+    <!-- INFORMACIÓN DEL REPORTE -->
+    <div class="info-section">
+        <div class="info-item">
+            <strong>Período:</strong> 
+            {% if fecha_desde and fecha_hasta %}
+                {{ fecha_desde }} al {{ fecha_hasta }}
+            {% else %}
+                Todos los registros
+            {% endif %}
+        </div>
+        <div class="info-item">
+            <strong>Fecha de generación:</strong> {{ fecha_generacion }}
+        </div>
+        <div class="info-item">
+            <strong>Total de registros:</strong> {{ datos|length }}
+        </div>
+    </div>
+    
+    <!-- TABLA DE DATOS -->
+    {% if datos %}
+        {% if tipo_reporte == 'factura_compra' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Nro. Factura</th>
+                        <th style="width: 10%;">Fecha</th>
+                        <th style="width: 35%;">Proveedor</th>
+                        <th style="width: 15%;">RUC</th>
+                        <th style="width: 13%;">Estado</th>
+                        <th style="width: 15%;" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_factura }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.ruc }}</td>
+                        <td>{{ item.estado }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.total).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="5" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_general).replace(',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {% elif tipo_reporte == 'orden_compra' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Nro. Orden</th>
+                        <th style="width: 12%;">Fecha</th>
+                        <th style="width: 40%;">Proveedor</th>
+                        <th style="width: 15%;">Estado</th>
+                        <th style="width: 18%;" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_orden }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.estado }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.total).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_general).replace(',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {% elif tipo_reporte == 'nota_credito' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Nro. NC</th>
+                        <th style="width: 10%;">Fecha</th>
+                        <th style="width: 35%;">Proveedor</th>
+                        <th style="width: 28%;">Motivo</th>
+                        <th style="width: 15%;" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_nc }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.motivo }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.total).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_general).replace(',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {% elif tipo_reporte == 'nota_debito' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Nro. ND</th>
+                        <th style="width: 10%;">Fecha</th>
+                        <th style="width: 35%;">Proveedor</th>
+                        <th style="width: 28%;">Motivo</th>
+                        <th style="width: 15%;" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_nd }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.motivo }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.total).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_general).replace(',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {% elif tipo_reporte == 'pedido_proveedor' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 15%;">Nro. Pedido</th>
+                        <th style="width: 12%;">Fecha</th>
+                        <th style="width: 45%;">Proveedor</th>
+                        <th style="width: 28%;">Estado</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_pedido }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.estado }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL DE PEDIDOS: {{ datos|length }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        
+        {% elif tipo_reporte == 'presupuesto_proveedor' %}
+            <table>
+                <thead>
+                    <tr>
+                        <th style="width: 12%;">Nro. Presup.</th>
+                        <th style="width: 10%;">Fecha</th>
+                        <th style="width: 30%;">Proveedor</th>
+                        <th style="width: 12%;">Vigencia</th>
+                        <th style="width: 18%;" class="text-right">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for item in datos %}
+                    <tr>
+                        <td>{{ item.nro_presupuesto }}</td>
+                        <td>{{ item.fecha }}</td>
+                        <td>{{ item.proveedor }}</td>
+                        <td>{{ item.vigencia }}</td>
+                        <td class="text-right">{{ "{:,.0f}".format(item.total).replace(',', '.') }}</td>
+                    </tr>
+                    {% endfor %}
+                    <tr class="total-row">
+                        <td colspan="4" class="text-right"><strong>TOTAL GENERAL:</strong></td>
+                        <td class="text-right"><strong>{{ "{:,.0f}".format(total_general).replace(',', '.') }}</strong></td>
+                    </tr>
+                </tbody>
+            </table>
+        {% endif %}
+    {% else %}
+        <div class="no-data">
+            <p>No se encontraron datos para el reporte seleccionado.</p>
+        </div>
+    {% endif %}
+    
+    <!-- PIE DE PÁGINA -->
+    <div class="footer">
+        <p>Sistema de Gestión IRIS | Generado el {{ fecha_generacion }}</p>
+    </div>
+</body>
+</html>

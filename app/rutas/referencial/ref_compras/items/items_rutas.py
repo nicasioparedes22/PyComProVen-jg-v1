@@ -95,6 +95,20 @@ def alta_items():
                     'unidad_medida': item[1],
                     'abreviatura': item[2]
                 })
+
+         # Filtrar solo las unidades que pueden ser destino (kg y unid)
+        unidades_destino_permitidas = ['kg', 'unid']
+        dicc_unidades_destino = []
+        id_kg = None
+        id_unid = None
+        for u in dicc_unidades_medida:
+            if u['abreviatura'].lower() in unidades_destino_permitidas:
+                dicc_unidades_destino.append(u)
+            if u['abreviatura'].lower() == 'kg':
+                id_kg = u['id_unidad_medida']
+            elif u['abreviatura'].lower() == 'unid':
+                id_unid = u['id_unidad_medida']
+    
         if lista_marcas:
             for item in lista_marcas:
                 dicc_marcas.append({
@@ -124,7 +138,11 @@ def alta_items():
             dicc_unidades_medida=dicc_unidades_medida,
             dicc_marcas=dicc_marcas,
             dicc_impuestos=dicc_impuestos,
-            dicc_estados=dicc_estados
+            dicc_estados=dicc_estados,
+              conversiones=[],                           # ← AGREGAR
+            dicc_unidades_destino=dicc_unidades_destino,  # ← AGREGAR
+            id_kg=id_kg,                              # ← AGREGAR
+            id_unid=id_unid  
         )
     except Exception as e:
         flash(f'Error al cargar el formulario de alta de item: {str(e)}', 'error')
@@ -136,7 +154,11 @@ def alta_items():
             dicc_unidades_medida=[],
             dicc_marcas=[],
             dicc_impuestos=[],
-            dicc_estados=[]
+            dicc_estados=[],
+            conversiones=[],   # <--- NUEVO
+            dicc_unidades_destino=dicc_unidades_destino,  # <--- AGREGAR
+            id_kg=id_kg,                              # <--- AGREGAR
+            id_unid=id_unid  
         )
     
 @items_insu_pro_pt.route('/agregar-item', methods=['POST'])
@@ -192,6 +214,14 @@ def agregar_item():
                     'unidad_medida':     item[1],
                     'abreviatura':       item[2]
                 })
+
+         # Unidades permitidas para destino (por ejemplo, kg y unidad)
+        unidades_destino_permitidas = ['kg', 'unid']  # puedes ajustar los nombres según tu BD
+        dicc_unidades_destino = []
+        for u in dicc_unidades_medida:
+            if u['abreviatura'].lower() in unidades_destino_permitidas:
+                dicc_unidades_destino.append(u)
+                    
         if lista_marcas:
             for item in lista_marcas:
                 dicc_marcas.append({
@@ -248,6 +278,7 @@ def agregar_item():
                 dicc_marcas=dicc_marcas,
                 dicc_impuestos=dicc_impuestos,
                 dicc_estados=dicc_estados,
+                dicc_unidades_destino = dicc_unidades_destino,
                 **form
             )
 
@@ -272,6 +303,7 @@ def agregar_item():
                 dicc_marcas=dicc_marcas,
                 dicc_impuestos=dicc_impuestos,
                 dicc_estados=dicc_estados,
+                dicc_unidades_destino =  dicc_unidades_destino,
                 **form
             )
 
@@ -286,8 +318,25 @@ def agregar_item():
 
         # 5) Resultado del DAO
         if resultado.get('status') == 'ok':
-            flash(f"Item agregado correctamente. ID: {resultado['codigo_item']}", 'success')
-            return redirect(url_for('items_insu_pro_pt.index_compra_items'))
+             codigo_item_nuevo = resultado['codigo_item']
+             origenes = request.form.getlist('conversion_origen[]')
+             destinos = request.form.getlist('conversion_destino[]')
+             factores = request.form.getlist('conversion_factor[]')
+             obs = request.form.getlist('conversion_obs[]')
+             conversiones = []
+             for i in range(len(origenes)):
+                if origenes[i] and destinos[i] and factores[i]:
+                    conversiones.append({
+                        'unidad_origen_id': int(origenes[i]),
+                        'unidad_destino_id': int(destinos[i]),
+                        'factor': float(factores[i]),
+                        'observacion': obs[i] if i < len(obs) else ''
+                    })
+             item_dao = ItemDao()
+             item_dao.guardarConversiones(codigo_item_nuevo, conversiones)
+    
+             flash(f"Item agregado correctamente. ID: {resultado['codigo_item']}", 'success')
+             return redirect(url_for('items_insu_pro_pt.index_compra_items'))
         else:
             flash(resultado.get('message', 'Error al agregar el item.'), 'danger')
             return render_template(
@@ -299,6 +348,7 @@ def agregar_item():
                 dicc_marcas=dicc_marcas,
                 dicc_impuestos=dicc_impuestos,
                 dicc_estados=dicc_estados,
+                dicc_unidades_destino= dicc_unidades_destino,
                 **form
             )
 
@@ -311,7 +361,8 @@ def agregar_item():
         dicc_unidades_medida=dicc_unidades_medida,
         dicc_marcas=dicc_marcas,
         dicc_impuestos=dicc_impuestos,
-        dicc_estados=dicc_estados
+        dicc_estados=dicc_estados,
+        dicc_unidades_destino= dicc_unidades_destino,
     )
 
 
@@ -320,127 +371,165 @@ def get_editar_items(codigo_item):
     print(f" codigo prueba {codigo_item}")
     segment = get_segment(request)
 
+    categoriaDao = CategoriaDao()
+    tipoInsumoDao = TipoInsumoDao()
+    unidadMedidaDao = UnidadMedidaDao()
+    marcaDao = MarcaDao()
+    impuestoDao = ImpuestoDao()
+    estadoDao = EstadoDao()
 
-    categoriaDao     = CategoriaDao()
-    tipoInsumoDao    = TipoInsumoDao()
-    unidadMedidaDao  = UnidadMedidaDao()
-    marcaDao         = MarcaDao()
-    impuestoDao      = ImpuestoDao()
-    estadoDao        = EstadoDao()
-
-    dicc_categorias      = []
-    dicc_tipo_insumos    = []
+    dicc_categorias = []
+    dicc_tipo_insumos = []
     dicc_unidades_medida = []
-    dicc_marcas          = []
-    dicc_impuestos       = []
-    dicc_estados         = []
-    dicc_items          = []
+    dicc_marcas = []
+    dicc_impuestos = []
+    dicc_estados = []
+    dicc_items = []
 
     try:
-        lista_categorias      = categoriaDao.getCategorias()
-        lista_tipo_insumos    = tipoInsumoDao.getTipoInsumos()
+        lista_categorias = categoriaDao.getCategorias()
+        lista_tipo_insumos = tipoInsumoDao.getTipoInsumos()
         lista_unidades_medida = unidadMedidaDao.getUnidadesMedida()
-        lista_marcas          = marcaDao.getMarcas()
-        lista_impuestos       = impuestoDao.getImpuestos()
-        lista_estados_sin_filtro         = estadoDao.getEstado()
-        lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['activo', 'inactivo']]
+        lista_marcas = marcaDao.getMarcas()
+        lista_impuestos = impuestoDao.getImpuestos()
+        lista_estados_sin_filtro = estadoDao.getEstado()
+        lista_estados = [item for item in lista_estados_sin_filtro if item[1].lower() in ['activo', 'inactivo']]
 
         if lista_categorias:
             for item in lista_categorias:
                 dicc_categorias.append({
                     'id_categoria': item[0],
-                    'categoria':    item[1],
-                    'abreviatura':  item[2]
+                    'categoria': item[1],
+                    'abreviatura': item[2]
                 })
         if lista_tipo_insumos:
             for item in lista_tipo_insumos:
                 dicc_tipo_insumos.append({
                     'id_tipo_insumo': item[0],
-                    'tipo_insumo':    item[1],
-                    'descrip_corta':  item[2]
+                    'tipo_insumo': item[1],
+                    'descrip_corta': item[2]
                 })
         if lista_unidades_medida:
             for item in lista_unidades_medida:
                 dicc_unidades_medida.append({
                     'id_unidad_medida': item[0],
-                    'unidad_medida':     item[1],
-                    'abreviatura':       item[2]
+                    'unidad_medida': item[1],
+                    'abreviatura': item[2]
                 })
+
+        # 🔥 Construir dicc_unidades_destino (solo kg y unid) y obtener id_kg, id_unid
+        unidades_destino_permitidas = ['kg', 'unid']
+        dicc_unidades_destino = []
+        id_kg = None
+        id_unid = None
+        for u in dicc_unidades_medida:
+            if u['abreviatura'].lower() in unidades_destino_permitidas:
+                dicc_unidades_destino.append(u)
+            if u['abreviatura'].lower() == 'kg':
+                id_kg = u['id_unidad_medida']
+            elif u['abreviatura'].lower() == 'unid':
+                id_unid = u['id_unidad_medida']
+
         if lista_marcas:
             for item in lista_marcas:
                 dicc_marcas.append({
                     'id_marca': item[0],
-                    'marca':    item[1]
+                    'marca': item[1]
                 })
         if lista_impuestos:
             for item in lista_impuestos:
                 dicc_impuestos.append({
-                    'id_impuesto':         item[0],
-                    'impuesto':            item[1],
-                    'porcentaje':          item[2],
-                    'factor_aplicacion':   item[3]
+                    'id_impuesto': item[0],
+                    'impuesto': item[1],
+                    'porcentaje': item[2],
+                    'factor_aplicacion': item[3]
                 })
         if lista_estados:
             for item in lista_estados:
                 dicc_estados.append({
                     'id_estado': item[0],
-                    'estado':    item[1]
+                    'estado': item[1]
                 })
 
-        lista_item = ItemDao().getItemsById(codigo_item)   
+        lista_item = ItemDao().getItemsById(codigo_item)
         if lista_item:
             for item in lista_item:
                 dicc_items.append({
-                        'codigo_item': item[0],
-                        'descripcion': item[1],
-                        'costo': item[2],
-                        'codigo_de_barras': item[3],
-                        'stock_minimo': item[4],
-                        'stock_maximo': item[5],
-                        'fecha_vecimiento': item[6],
-                        'id_tipo_insumo': item[7],
-                        'tipo_insumo': item[8],
-                        'id_unidad_medida': item[9],
-                        'unidad_medida': item[10],
-                        'id_impuesto': item[11],
-                        'impuesto': item[12],
-                        'impuesto_porcentaje': item[13],
-                        'id_categoria': item[14],
-                        'categoria': item[15],
-                        'id_marca': item[16],
-                        'marca': item[17],
-                        'id_estado': item[18],
-                        'estado': item[19],
-                        'observaciones': item[20],
-                        'fecha_alta': item[21]
-                    }) 
+                    'codigo_item': item[0],
+                    'descripcion': item[1],
+                    'costo': item[2],
+                    'codigo_de_barras': item[3],
+                    'stock_minimo': item[4],
+                    'stock_maximo': item[5],
+                    'fecha_vecimiento': item[6],
+                    'id_tipo_insumo': item[7],
+                    'tipo_insumo': item[8],
+                    'id_unidad_medida': item[9],
+                    'unidad_medida': item[10],
+                    'id_impuesto': item[11],
+                    'impuesto': item[12],
+                    'impuesto_porcentaje': item[13],
+                    'id_categoria': item[14],
+                    'categoria': item[15],
+                    'id_marca': item[16],
+                    'marca': item[17],
+                    'id_estado': item[18],
+                    'estado': item[19],
+                    'observaciones': item[20],
+                    'fecha_alta': item[21]
+                })
             item_data_items = dicc_items[0] if dicc_items else None
+
+            item_dao_temp = ItemDao()
+            conversiones_db = item_dao_temp.getConversionesPorItem(codigo_item)
+            lista_conversiones = []
+            for conv in conversiones_db:
+                lista_conversiones.append({
+                    'id_conversion': conv[0],
+                    'id_unidad_origen': conv[1],
+                    'unidad_origen': conv[2],
+                    'id_unidad_destino': conv[3],
+                    'unidad_destino': conv[4],
+                    'factor': float(conv[5]),
+                    'observacion': conv[6] or ''
+                })
+        else:
+            item_data_items = None
+            lista_conversiones = []
+
+        return render_template(
+            'editar-items.html',
+            segment=segment,
+            dicc_categorias=dicc_categorias,
+            dicc_tipo_insumos=dicc_tipo_insumos,
+            dicc_unidades_medida=dicc_unidades_medida,
+            dicc_marcas=dicc_marcas,
+            dicc_impuestos=dicc_impuestos,
+            dicc_estados=dicc_estados,
+            item_data=item_data_items,
+            conversiones=lista_conversiones,
+            dicc_unidades_destino=dicc_unidades_destino,
+            id_kg=id_kg,
+            id_unid=id_unid
+        )
 
     except Exception as e:
         flash(f'Error cargando opciones: {e}', 'danger')
         return render_template(
-        'editar-items.html',
-        segment=segment,
-        dicc_categorias = [],
-        dicc_tipo_insumos = [],
-        dicc_unidades_medida = [],
-        dicc_marcas = [],
-        dicc_impuestos = [],
-        dicc_estados = [],
-        item_data = []
-    )
-    
-    return render_template(
-        'editar-items.html',
-        segment=segment,
-        dicc_categorias=dicc_categorias,
-        dicc_tipo_insumos=dicc_tipo_insumos,
-        dicc_unidades_medida=dicc_unidades_medida,
-        dicc_marcas=dicc_marcas,
-        dicc_impuestos=dicc_impuestos,
-        dicc_estados=dicc_estados,
-        item_data = item_data_items
-    )
+            'editar-items.html',
+            segment=segment,
+            dicc_categorias=[],
+            dicc_tipo_insumos=[],
+            dicc_unidades_medida=[],
+            dicc_marcas=[],
+            dicc_impuestos=[],
+            dicc_estados=[],
+            item_data={},
+            conversiones=[],
+            dicc_unidades_destino=[],
+            id_kg=None,
+            id_unid=None
+        )
 
 @items_insu_pro_pt.route('/editar-item',  methods=['POST'])
 def editar_item():
@@ -577,6 +666,23 @@ def editar_item():
             item_data['observaciones']
         )
         if resultado.get('status') == 'ok':
+             # Guardar conversiones
+            origenes = request.form.getlist('conversion_origen[]')
+            destinos = request.form.getlist('conversion_destino[]')
+            factores = request.form.getlist('conversion_factor[]')
+            obs = request.form.getlist('conversion_obs[]')
+            conversiones = []
+            for i in range(len(origenes)):
+                if origenes[i] and destinos[i] and factores[i]:
+                    conversiones.append({
+                        'unidad_origen_id': int(origenes[i]),
+                        'unidad_destino_id': int(destinos[i]),
+                        'factor': float(factores[i]),
+                        'observacion': obs[i] if i < len(obs) else ''
+                    })
+            item_dao = ItemDao()
+            item_dao.guardarConversiones(item_data['codigo_item'], conversiones)
+    
             flash("Ítem actualizado correctamente.", 'success')
             return redirect(url_for('items_insu_pro_pt.index_compra_items'))
         else:
