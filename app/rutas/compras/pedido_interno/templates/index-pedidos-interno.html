@@ -150,7 +150,7 @@
 {{ super() }}
 <style>
 /* SCROLL SOLO VERTICAL EN LA TABLA DE INSUMOS */
-detalle-insumos-scroll {
+.detalle-insumos-scroll {
   max-height: 450px;
   overflow-y: auto;
   overflow-x: hidden;
@@ -319,36 +319,42 @@ detalle-insumos-scroll {
       return html;
     }
 
-    function agregarFila(insumoId = '', cantidad = '') {
-
-         let unidad = '';
+   function agregarFila(insumoId = '', cantidad = '') {
+        let unidad = '';
         if (insumoId) {
             const ins = insumos.find(x => x.id == insumoId);
             unidad = ins ? ins.uni_abre : '';
         }
 
-      detalleTable.row.add([
-        '',
-        crearSelect2Insumo(insumoId),
-         `<span class="unidad-medida">${unidad}</span>`, // <- columna de unidad
-        `<input type="number" class="form-control form-control-sm cantidad-insumo" min="0.001" required step="any" value="${cantidad || ''}">`,
-        '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
-      ]).draw(false);
+        // --- SOLUCIÓN: Formateamos el número si es que viene de la BD ---
+        let cantidadFormateada = '';
+        if (cantidad !== '' && cantidad !== null) {
+            cantidadFormateada = formatearNumeroPY(cantidad);
+        }
 
-      // Ir automáticamente a la última página (donde está la nueva fila)
-      let pageInfo = detalleTable.page.info();
-      detalleTable.page(pageInfo.pages - 1).draw(false);
+        detalleTable.row.add([
+            '',
+            crearSelect2Insumo(insumoId),
+            `<span class="unidad-medida">${unidad}</span>`,
+            // 👇 SOLUCIÓN: Agregamos 'text-right' y usamos 'cantidadFormateada'
+            `<input type="text" class="form-control form-control-sm cantidad-insumo text-right" required value="${cantidadFormateada}">`,
+            '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
+        ]).draw(false);
 
-      // Inicializar Select2 para el nuevo select
-      const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
-      $newSelect.select2({
-        theme: 'bootstrap4',
-        width: '100%',
-        placeholder: 'Seleccione…',
-        dropdownParent: $('.content-wrapper')
-      });
-          // Al cambiar el insumo, actualizá la U.M.
-           // Al cambiar el insumo, actualizá la U.M.
+        // Ir automáticamente a la última página (donde está la nueva fila)
+        let pageInfo = detalleTable.page.info();
+        detalleTable.page(pageInfo.pages - 1).draw(false);
+
+        // Inicializar Select2 para el nuevo select
+        const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
+        $newSelect.select2({
+            theme: 'bootstrap4',
+            width: '100%',
+            placeholder: 'Seleccione…',
+            dropdownParent: $('.content-wrapper')
+        });
+        
+        // Al cambiar el insumo, actualizá la U.M.
         $newSelect.on('change', function () {
             const val = $(this).val();
             let unidad = '';
@@ -359,9 +365,9 @@ detalle-insumos-scroll {
             $(this).closest('tr').find('.unidad-medida').text(unidad);
         });
 
-      if (!insumoId) {
-        setTimeout(() => $newSelect.select2('open'), 0);
-      }
+        if (!insumoId) {
+            setTimeout(() => $newSelect.select2('open'), 0);
+        }
     }
 
     agregarFila();
@@ -382,26 +388,57 @@ detalle-insumos-scroll {
       detalleTable.row($(this).closest('tr')).remove().draw();
       if (detalleTable.rows().count() === 0) agregarFila();
     });
-    $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const $tr = $(this).closest('tr');
-            const insumoId = $tr.find('.select2-insumo').val();
-            const cantidad = $(this).val();
+  // ENTER → agregar nueva fila
+$('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
+    if (e.key === 'Enter') {
+        e.preventDefault();
 
-            // Solo si insumo y cantidad tienen valor y estamos en la última fila
-            if (insumoId && cantidad && $tr.is(':last-child')) {
+        const $tr = $(this).closest('tr');
+        const insumoId = $tr.find('.select2-insumo').val();
+        const cantidad = $(this).val();
 
-                // --- VALIDACIÓN DUPLICADO ---
-                if (hayInsumosDuplicados()) {
-                    mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
-                    return; // No agrega la fila
-                }
+        // Validar que tenga datos
+        if (insumoId && cantidad && $tr.is(':last-child')) {
 
-                agregarFila();
+            // Validar duplicados
+            if (hayInsumosDuplicados()) {
+                mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
+                return;
             }
+
+            // Formatear antes de agregar nueva fila
+            $(this).val(formatearNumeroPY(cantidad));
+
+
+            if ($(this).data('procesado')) return;
+                $(this).data('procesado', true);
+
+                setTimeout(() => $(this).data('procesado', false), 300);
+
+            agregarFila();
         }
-    });
+    }
+});
+
+
+// INPUT → permitir solo números, punto y coma
+$('#detalleTable tbody').on('input', '.cantidad-insumo', function () {
+    let valor = $(this).val();
+
+    valor = valor.replace(/[^0-9.,]/g, '');
+
+    $(this).val(valor);
+});
+
+
+// BLUR → formatear número estilo PY
+$('#detalleTable tbody').on('blur', '.cantidad-insumo', function () {
+    let valor = $(this).val();
+
+    let formateado = formatearNumeroPY(valor);
+
+    $(this).val(formateado);
+});
 
     $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
 
@@ -485,7 +522,7 @@ detalle-insumos-scroll {
               $('#detalleTable tbody tr').each(function() {
                   const insumo = $(this).find('.select2-insumo').val();
                   const cantidad = $(this).find('.cantidad-insumo').val();
-                  if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                  if (insumo && cantidad && convertirNumero(cantidad) > 0) {
                       filasValidas++;
                   }
               });
@@ -544,10 +581,11 @@ detalle-insumos-scroll {
               $('#detalleTable tbody tr').each(function() {
                   const insumo = $(this).find('.select2-insumo').val();
                   const cantidad = $(this).find('.cantidad-insumo').val();
-                  if (insumo && cantidad && parseFloat(cantidad) > 0) {
+                  if (insumo && cantidad && convertirNumero(cantidad) > 0) {
                       filasDetalle.push({
                           id_insumo: insumo,
-                          cantidad: parseFloat(cantidad)
+                        cantidad: convertirNumero(cantidad)          
+                      
                       });
                   }
               });
@@ -689,6 +727,57 @@ detalle-insumos-scroll {
       });
 
       
+function formatearNumeroPY(valor) {
+    if (!valor) return '';
+    let str = valor.toString().trim();
+
+    // -- NUEVA LÓGICA INTELIGENTE --
+    // Si tiene un punto y no tiene coma (ej: "0.36" o "12.5")
+    if (str.includes('.') && !str.includes(',')) {
+        let partes = str.split('.');
+        // Si no tiene exactamente 3 dígitos después del punto, o si el entero es "0"
+        if (partes[partes.length - 1].length !== 3 || partes[0] === '0') {
+            str = str.replace(/\./g, ','); // Convertimos ese punto a coma decimal
+        }
+    }
+
+    // Normalizar: quitar puntos (miles) y cambiar coma por punto (JS flotante)
+    let limpio = str
+        .replace(/\./g, '')   
+        .replace(',', '.');   
+
+    let numero = parseFloat(limpio);
+    if (isNaN(numero)) return '';
+
+    // Formatear estilo PY: miles con punto, decimal con coma
+    return numero.toLocaleString('es-PY', {
+        minimumFractionDigits: 0,
+        maximumFractionDigits: 3
+    });
+}
+
+function convertirNumero(valor) {
+    if (!valor && valor !== 0) return 0;
+    let str = valor.toString().trim();
+
+    // Aplicamos la misma lógica inteligente antes de guardar
+    if (str.includes('.') && !str.includes(',')) {
+        let partes = str.split('.');
+        if (partes[partes.length - 1].length !== 3 || partes[0] === '0') {
+            str = str.replace(/\./g, ',');
+        }
+    }
+
+    let limpio = str
+        .replace(/\./g, '')  
+        .replace(',', '.');  
+        
+    return parseFloat(limpio) || 0;
+}
+
+
+
+
   });
 
 

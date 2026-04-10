@@ -271,7 +271,8 @@ class ProgramaProduccionDao:
                     d.observaciones_detalle,
                     d.fecha_creacion,
                     d.fecha_modificacion,
-                    i.descripcion
+                    i.descripcion,
+                    COALESCE(d.estado_op, 'PENDIENTE') as estado_op
                 FROM programa_produccion_detalle d
                 LEFT JOIN items i ON d.codigo_item = i.codigo_item
                 WHERE d.id_programa = %s
@@ -290,8 +291,16 @@ class ProgramaProduccionDao:
                     'observaciones_detalle': det[4] or '',
                     'fecha_creacion': det[5].strftime('%Y-%m-%d %H:%M:%S') if det[5] else '',
                     'fecha_modificacion': det[6].strftime('%Y-%m-%d %H:%M:%S') if det[6] else '',
-                    'descripcion': det[7] or ''
+                    'descripcion': det[7] or '',
+                    'estado_op': det[8]
                 })
+
+                    # Calcular estado operativo general del programa
+            estados_prioridad = {'PENDIENTE': 0, 'VINCULADO': 1, 'EN_PROCESO': 2, 'FINALIZADO': 3}
+            estado_ops = [d['estado_op'] for d in detalle]
+            estado_max = max(estado_ops, key=lambda x: estados_prioridad.get(x, 0)) if estado_ops else 'PENDIENTE'
+            programa['estado_operacion'] = estado_max
+
             
             cur.close()
             con.close()
@@ -336,7 +345,7 @@ class ProgramaProduccionDao:
             estado_actual_id = resultado[0]
             estado_actual_nombre = resultado[1]
             periodo_actual = resultado[2]
-            
+
             # Validar que esté en estado Pendiente
             if estado_actual_id != 5:
                 cur.close()
@@ -346,22 +355,45 @@ class ProgramaProduccionDao:
                     'message': f'No se puede actualizar. El programa está en estado "{estado_actual_nombre}". Solo se pueden actualizar programas en estado "Pendiente".'
                 }
 
+            # 🔹 NUEVO: Verificar si algún detalle ya está vinculado a producción
+            cur.execute("""
+                SELECT COUNT(*) FROM programa_produccion_detalle
+                WHERE id_programa = %s 
+                AND estado_op IN ('VINCULADO', 'EN_PROCESO', 'FINALIZADO')
+            """, (datos['id_programa'],))
+            if cur.fetchone()[0] > 0:
+                cur.close()
+                con.close()
+                return {
+                    'success': False,
+                    'message': 'No se puede modificar el programa porque ya está vinculado a producción (estado_op = VINCULADO, EN_PROCESO o FINALIZADO).'
+                }
+
+            # 🔹 OPCIONAL: Verificar si existen órdenes de producción asociadas (por seguridad)
+            cur.execute("""
+                SELECT COUNT(*) FROM orden_produccion_cabecera
+                WHERE programa_produccion_id = %s AND activo = true
+            """, (datos['id_programa'],))
+            if cur.fetchone()[0] > 0:
+                cur.close()
+                con.close()
+                return {
+                    'success': False,
+                    'message': 'El programa ya tiene órdenes de producción generadas. No se puede modificar.'
+                }
+
             # 🔹 PASO 2: Cerrar conexión temporal para validación
             cur.close()
             con.close()
 
             # 🔹 PASO 3: Validar duplicados con el NUEVO periodo
-            # Solo valida si el periodo cambió
             periodo_nuevo = datos['periodo_producir']
-            
             if periodo_nuevo != periodo_actual:
-                # El periodo cambió, validar que no exista otro programa con ese periodo
                 validacion = self.validar_programa_pendiente_existente(
                     datos['establecimiento_id'],
-                    periodo_nuevo,           # Nuevo periodo a validar
-                    datos['id_programa']     # Excluir el programa actual
+                    periodo_nuevo,
+                    datos['id_programa']
                 )
-                
                 if validacion['existe'] and validacion['tipo'] == 'periodo_duplicado':
                     return {
                         'success': False,
@@ -384,7 +416,6 @@ class ProgramaProduccionDao:
                     fecha_modificacion = NOW()
                 WHERE id_programa = %s
             """
-
             valores_cabecera = (
                 datos['nombre_produccion'],
                 datos['periodo_producir'],
@@ -393,14 +424,10 @@ class ProgramaProduccionDao:
                 datos['total_producir'],
                 datos['id_programa']
             )
-
             cur.execute(update_cabecera, valores_cabecera)
 
             # Eliminar detalle anterior
-            delete_detalle = """
-                DELETE FROM programa_produccion_detalle 
-                WHERE id_programa = %s
-            """
+            delete_detalle = "DELETE FROM programa_produccion_detalle WHERE id_programa = %s"
             cur.execute(delete_detalle, (datos['id_programa'],))
 
             # Insertar nuevo detalle
@@ -413,7 +440,6 @@ class ProgramaProduccionDao:
                     fecha_modificacion
                 ) VALUES (%s, %s, %s, NOW(), NOW());
             """
-
             for item in datos['detalle']:
                 cur.execute(insert_detalle, (
                     datos['id_programa'],
@@ -421,9 +447,7 @@ class ProgramaProduccionDao:
                     item['cantidad']
                 ))
 
-            # Confirmar cambios
             con.commit()
-
             return {
                 'success': True,
                 'message': 'Programa actualizado correctamente',
@@ -438,12 +462,13 @@ class ProgramaProduccionDao:
                 'success': False,
                 'message': f'Error al actualizar el programa: {str(e)}'
             }
-
         finally:
             if cur:
                 cur.close()
             if con:
                 con.close()
+
+    
 
     def validar_programa_pendiente_existente(self, establecimiento_id, periodo_producir=None, id_programa_excluir=0):
         """
@@ -510,7 +535,7 @@ class ProgramaProduccionDao:
         con = conexion.getConexion()
         cur = con.cursor()
         try:
-            # primero debemos consultar el estado del programa de produccion
+            # 1. Verificar que el programa exista y esté en estado Pendiente
             query_estado = """
                 SELECT id_estado
                 FROM programa_produccion
@@ -518,26 +543,48 @@ class ProgramaProduccionDao:
             """
             cur.execute(query_estado, (id_programa,))
             resultado_estado = cur.fetchone()
-            
+
             if not resultado_estado:
                 return {'success': False, 'message': 'Programa no encontrado'}
-            
+
             id_estado_actual = resultado_estado[0]
             if id_estado_actual != 5:
-                return {'success': False, 'message': 'Solo se puede anular programas en estado "Pendiente"'}
-            
-            # Actualizar el estado del programa
+                return {'success': False, 'message': 'Solo se pueden anular programas en estado "Pendiente"'}
+
+            # 2. Verificar si algún detalle ya está vinculado a producción
+            cur.execute("""
+                SELECT COUNT(*) FROM programa_produccion_detalle
+                WHERE id_programa = %s 
+                AND estado_op IN ('VINCULADO', 'EN_PROCESO', 'FINALIZADO')
+            """, (id_programa,))
+            if cur.fetchone()[0] > 0:
+                return {
+                    'success': False,
+                    'message': 'No se puede anular el programa porque ya está vinculado a producción (estado_op = VINCULADO, EN_PROCESO o FINALIZADO).'
+                }
+
+            # 3. Verificar si existen órdenes de producción asociadas (por seguridad)
+            cur.execute("""
+                SELECT COUNT(*) FROM orden_produccion_cabecera
+                WHERE programa_produccion_id = %s AND activo = true
+            """, (id_programa,))
+            if cur.fetchone()[0] > 0:
+                return {
+                    'success': False,
+                    'message': 'El programa ya tiene órdenes de producción generadas. No se puede anular.'
+                }
+
+            # 4. Proceder a anular
             update_estado = """
                 UPDATE programa_produccion
                 SET id_estado = 14
                 WHERE id_programa = %s
             """
             cur.execute(update_estado, (id_programa,))
-            
             con.commit()
-            
+
             return {'success': True, 'message': 'Programa anulado correctamente'}
-        
+
         except Exception as e:
             con.rollback()
             return {'success': False, 'message': f'Error al anular el programa: {str(e)}'}
@@ -571,9 +618,9 @@ class ProgramaProduccionDao:
                     p.fecha_modificacion,
                     p.observaciones,
                     e.descripcion as estado
-                FROM programa_produccion p
+                FROM programa_produccion p 
                 LEFT JOIN estados e ON p.id_estado = e.id
-                WHERE p.id_estado = 5
+                WHERE p.id_estado in(5,18)  
                 ORDER BY p.id_programa DESC
             """
             
@@ -619,7 +666,7 @@ class ProgramaProduccionDao:
         sql = """
             SELECT distinct d.codigo_item, concat('( ',d.codigo_item,' ) ',i.descripcion) as descripcion_p, cantidad
             FROM programa_produccion_detalle d
-             JOIN items i ON d.codigo_item = i.codigo_item
+             JOIN items i ON d.codigo_item = i.codigo_item and d.estado_op = 'PENDIENTE'
             WHERE d.id_programa = %s
         """
         conexion = Conexion()
@@ -645,7 +692,8 @@ class ProgramaProduccionDao:
                 cur.close()
             if con:
                 con.close()
-        
+
+
   
         
 

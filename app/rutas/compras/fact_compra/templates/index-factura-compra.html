@@ -276,7 +276,7 @@
                                                     <th style="width: 5%">Unidad</th>
                                                     <th style="width: 6%">% Imp.</th>
                                                     <th style="width: 6%">Cant. OC</th>
-                                                    <th style="width: 6%">Cant. Reci.</th>
+                                                    <th style="width: 6%" class="text-right">Cant. Reci.</th>
                                                     <th style="width: 8%">Precio Unit.</th>
                                                      <th style="width: 8%">Impuesto.</th>
                                                     <th style="width: 8%">Subtotal</th>
@@ -727,7 +727,7 @@ $(document).ready(function() {
                 <td class="text-center">${porcentaje}%</td>
                <td class="text-right">${formatearCantidad(item.cantidad_cotizada)}</td>
                 <td>
-                    <input type="text" class="form-control form-control-sm cantidad-recibida" 
+                    <input type="text" class="form-control form-control-sm cantidad-recibida text-right" 
                            data-index="${index}" 
                            value="${formatearCantidad(item.cantidad_recibida)}" 
                            data-raw-value="${item.cantidad_recibida || 0}"
@@ -1123,6 +1123,8 @@ window.quitarItem = function(index) {
             },
             success: function(response) {
                 console.log('Factura guardada:', response);
+                limpiarFormulario();
+
                 Swal.fire({
                     icon: 'success',
                     title: 'Factura Guardada',
@@ -1130,7 +1132,6 @@ window.quitarItem = function(index) {
                     showConfirmButton: true
                 }).then(() => {
                     if (continuar) {
-                        limpiarFormulario();
                         $('#modalBuscarOrdenCompra').modal('show');
                     } else {
                         return;
@@ -1512,25 +1513,48 @@ $('#selectItemAdicional').change(function() {
         });
     };
     
-    // Limpiar formulario
+
     function limpiarFormulario() {
-        $('#formFacturaCompra')[0].reset();
-        $('#id_orden_compra').val('');
-        $('#orden_compra_texto').val('');
-        $('#infoOCSeleccionada').hide();
-        $('#formularioPrincipalFC').hide();
-        detalleItems = [];
-        actualizarTablaDetalle();
-        actualizarContadores();
-        
-        $('.paso-card').removeClass('activo completado');
-        
-        $('#selectTimbrado').prop('disabled', true).empty()
-            .append('<option selected>Esperando OC...</option>');
-        $('#selectDepositoMasivo').prop('disabled', true);
-        $('#btnAsignarMasivo').prop('disabled', true);
-        $('#btnGuardarFactura').prop('disabled', true);
-    }
+            // 1. Resetear el formulario de HTML (esto limpia inputs de texto y fechas)
+            $('#formFacturaCompra')[0].reset();
+            
+            // 2. Limpiar IDs y campos ocultos
+            $('#id_orden_compra').val('');
+            $('#id_proveedor').val('0');
+            $('#id_sucursal').val('');
+            $('#orden_compra_texto').val('');
+            
+            // 3. Limpiar el array de items y refrescar la tabla
+            detalleItems = [];
+            actualizarTablaDetalle(); // Esto vaciará el tbody
+            actualizarContadores();
+            
+            // 4. RESETEAR TOTALES VISUALES (Muy importante)
+            $('#subtotalFC').text('Gs. 0');
+            $('#ivaFC').text('Gs. 0');
+            $('#totalFC').text('Gs. 0');
+            
+            // 5. Interfaz y Cards
+            $('#infoOCSeleccionada').hide();
+            $('#formularioPrincipalFC').hide();
+            $('.paso-card').removeClass('activo completado');
+            
+            // 6. Resetear Selects y Select2
+            $('#selectTimbrado').prop('disabled', true).empty()
+                .append('<option selected disabled>Esperando OC...</option>');
+            
+            // Si usas Select2 en los depósitos o condiciones, hay que refrescarlos:
+            $('#condicionPago').val(null).trigger('change');
+            $('#metodoPago').val(null).trigger('change');
+            $('#selectDepositoMasivo').val(null).trigger('change').prop('disabled', true);
+            
+            // 7. Bloquear botones de acción
+            $('#btnAsignarMasivo').prop('disabled', true);
+            $('#btnGuardarFactura').prop('disabled', true);
+            
+            console.log("Formulario de Factura de Compra reseteado correctamente.");
+        }
+
     
     // Limpiar todo
     $('#btnLimpiarFC').click(function() {

@@ -585,6 +585,15 @@ $(document).ready(function() {
                     if (response.id_orden_compra) {
                         window.open(URLS.generarPDF.replace(/0$/, response.id_orden_compra), '_blank');
                     }
+
+                    if ($.fn.DataTable.isDataTable('#tablaCotizacionesAprobadas')) {
+                        tablaCotizaciones.ajax.reload();
+                    }
+                    
+                    if (response.id_orden_compra && response.modo !== 'anular') {
+                        window.open(URLS.generarPDF.replace(/0$/, response.id_orden_compra), '_blank');
+                    }
+
                 },
                 error: function(xhr) {
                     mostrarFlash(xhr.responseJSON?.error || 'Error al guardar la OC.', 'danger');

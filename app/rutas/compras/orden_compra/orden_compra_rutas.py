@@ -44,7 +44,7 @@ def index_orden_compra():
 def get_cotizaciones_aprobadas():
      PresupuestoProveedor = PresupuestoProveedorDAO()
      try:
-        lista = PresupuestoProveedor.obtener_presupuesto_proveedor_aprobada()
+        lista = PresupuestoProveedor.obtener_presupuesto_proveedor_aprobada_oc()
         return jsonify({'data': lista}), 200
      except Exception as e:
         flash(f'Error cotizaciones aprobadas : {str(e)}', 'error')

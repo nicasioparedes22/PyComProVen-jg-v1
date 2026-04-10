@@ -124,8 +124,8 @@
             <td>{{ item.nombre }}</td>
             <td>{{ item.unidad_medida }}</td>
             <td>{{ item.impuesto }}</td>
-            <td>{{ "%.2f"|format(item.cantidad) }}</td>
-        </tr>
+            <td>{{ "{:,.2f}".format(item.cantidad) | replace(",", "X") | replace(".", ",") | replace("X", ".") | replace(",00", "") }}</td>
+         </tr>
         {% endfor %}
         {# 
     </tbody>

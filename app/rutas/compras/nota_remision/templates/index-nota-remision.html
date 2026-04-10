@@ -177,11 +177,13 @@
                                         </div>
                                     </div>
                                 
+                        
                                 <div class="form-group col-md-2 mb-2">
                                     <label for="cantidad_a_mover" class="small font-weight-bold mb-0">Cantidad a Mover</label>
-                                    <input type="number" class="form-control form-control-sm" id="cantidad_a_mover" 
-                                        min="1" value="1" disabled style="height: 31px;">
+                                    <input type="text" class="form-control form-control-sm text-right" id="cantidad_a_mover" 
+                                        value="1,00" disabled style="height: 31px;">
                                 </div>
+
                                 
                                 <div class="form-group col-md-2 d-flex align-items-end mb-2">
                                     <button type="button" class="btn btn-success btn-sm btn-block shadow-sm" id="btnAgregarItem" disabled style="height: 31px;">
@@ -319,9 +321,7 @@ $(document).ready(function() {
                 return { query: params.term };
             },
            // En tu Select2 configuration
-            processResults: function (response) {
-                
-                // Verificar la estructura de la respuesta
+          processResults: function (response) {
                 if (!response.success) {
                     console.error("Error en la respuesta:", response.message);
                     return { results: [] };
@@ -331,21 +331,19 @@ $(document).ready(function() {
                     return { results: [] };
                 }
                 
-                // Procesar los resultados
                 const resultados = response.data.map(producto => {
                     let textoMostrar;
                     
                     if (producto.requiere_lote && producto.lotes) {
-                        // Producto CON lotes
                         const totalStock = producto.lotes.reduce((sum, lote) => 
                             sum + parseFloat(lote.stock_actual || 0), 0);
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${totalStock.toFixed(2)} ${producto.unidad})`;
-                    } else if (producto.requiere_lote === false) {
-                        // Producto SIN lotes
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual} ${producto.unidad})`;
+                        
+                        // Aplicamos formato paraguayo al total
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${formatearCantidad(totalStock)} ${producto.unidad})`;
                     } else {
-                        // Formato por defecto si no hay info de lotes
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual || 0} ${producto.unidad})`;
+                        // Aplicamos formato paraguayo al stock individual
+                        const stockActual = producto.stock_actual || 0;
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${formatearCantidad(stockActual)} ${producto.unidad})`;
                     }
                     
                     return {
@@ -394,9 +392,12 @@ $('#selectProducto').on('select2:select', function (e) {
 
         if (tieneStock) {
             // IMPORTANTE: Guardar el id_registro_stock para productos sin lote
-            productoSeleccionado.id_registro_stock = data.id_registro_stock;
-            $('#divSelectLote').hide();
-            actualizarInterfazProducto(productoSeleccionado);
+          productoSeleccionado.id_registro_stock = data.id_registro_stock;
+                $('#divSelectLote').hide();
+                
+                // Formateamos antes de pasar a la interfaz
+                $('#stockActualOrigen').text(`${formatearCantidad(data.stock_actual)} ${data.unidad}`);
+                actualizarInterfazProducto(productoSeleccionado);
         }
     }
 
@@ -417,20 +418,21 @@ function cargarSelectLotes(lotes) {
             ? new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY')
             : 'Sin vencimiento';
 
-        // CRÍTICO: Cada lote debe tener su id_registro_stock
+        // Formateamos el stock del lote específico
+        const stockLoteFmt = formatearCantidad(lote.stock_actual);
+
         $selectLote.append(
             `<option value="${lote.numero_lote}" 
                 data-id-registro-stock="${lote.id_registro_stock}"
                 data-stock="${lote.stock_actual || 0}" 
                 data-vencimiento="${lote.fecha_vencimiento || ''}">
-                Lote: ${lote.numero_lote} | Stock: ${lote.stock_actual || 0} | Vence: ${fechaVenc}
+                Lote: ${lote.numero_lote} | Stock: ${stockLoteFmt} | Vence: ${fechaVenc}
             </option>`
         );
     });
 
     $selectLote.prop('disabled', false);
 }
-
 // Si necesitas manejar la selección de lote
 
 $('#selectLote').on('change', function() {
@@ -446,20 +448,18 @@ $('#selectLote').on('change', function() {
             };
 
             // actualizar interfaz
-            $('#stockLote').text(lote.stock_actual);
-            $('#fechaVencimientoLote').text(
-                lote.fecha_vencimiento ? 
-                new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY') : 
-                'Sin vencimiento'
-            );
-            $('#infoLote').removeClass('d-none');
+         // ACTUALIZACIÓN DEL BADGE AQUÍ:
+            // Usamos formatearCantidad para que el badge azul se vea bien
+            $('#stockActualOrigen').text(`${formatearCantidad(lote.stock_actual)} ${productoSeleccionado.unidad}`);
+            
+            // También formateamos el stock del lote en el infoLote si lo usas
+            $('#stockLote').text(formatearCantidad(lote.stock_actual));
 
             $('#cantidad_a_mover')
                 .val(1)
                 .attr('max', lote.stock_actual)
                 .prop('disabled', false);
 
-            $('#stockActualOrigen').text(`${lote.stock_actual} ${productoSeleccionado.unidad}`);
             $('#btnAgregarItem').prop('disabled', false);
         }
     } else {
@@ -589,8 +589,7 @@ $('#selectLote').on('change', function() {
     }
 
     const valorInput = $('#cantidad_a_mover').val().replace(',', '.');
-    const cantidadMover = parseFloat(valorInput);
-
+    const cantidadMover = limpiarCantidad($('#cantidad_a_mover').val());
     if (isNaN(cantidadMover) || cantidadMover <= 0) {
         Swal.fire('Error', 'La cantidad a transferir debe ser un número positivo.', 'error');
         return;
@@ -724,14 +723,14 @@ function actualizarTablaTransferencia() {
                 <td>${item.codigo}</td>
                 <td>${item.descripcion}</td>
                 <td>${item.numero_lote}</td>
-                <td>(${item.stock_en_origen} ${item.unidad})</td>
+                <td>(${formatearCantidad(item.stock_en_origen)} ${item.unidad})</td>
                 <td>
                     <input type="text" 
                         class="form-control form-control-sm cantidad-transferir-input" 
                         data-index="${index}" 
-                        value="${item.cantidad_a_transferir}" 
+                        value="${formatearCantidad(item.cantidad_a_transferir)}" 
                         min="1" 
-                        max="${item.stock_en_origen}">
+                        max="${formatearCantidad(item.stock_en_origen)}">
                 </td>
             </tr>
         `;
@@ -765,21 +764,21 @@ function actualizarTablaTransferencia() {
     return formularioValido;
 }
 
-    function actualizarInterfazProducto(producto) {
-        // Rellena el campo de cantidad a mover y establece el límite máximo (max)
-        $('#cantidad_a_mover')
-            .val(1)
-            .prop('max', producto.stock_actual)
-            .prop('disabled', false); 
-            
-        // Muestra la información del producto
-        $('#stockActualOrigen').text(`${producto.stock_actual} ${producto.unidad}`); 
-        $('#codigoProducto').text(producto.codigo_item);
-        $('#infoProducto').removeClass('d-none');
 
-        // Habilita el botón de agregar
-        $('#btnAgregarItem').prop('disabled', false);
-    }
+
+    function actualizarInterfazProducto(producto) {
+        $('#cantidad_a_mover')
+            .val(formatearCantidad(1)) // Muestra "1,00"
+            .prop('disabled', false);
+        
+    // CAMBIO AQUÍ: Usamos formatearCantidad para el badge azul
+    $('#stockActualOrigen').text(`${formatearCantidad(producto.stock_actual)} ${producto.unidad}`); 
+    
+    $('#codigoProducto').text(producto.codigo_item);
+    $('#infoProducto').removeClass('d-none');
+    $('#btnAgregarItem').prop('disabled', false);
+}
+
     
     function limpiarCamposProducto() {
         productoSeleccionado = null;
@@ -905,7 +904,7 @@ function guardarTransferencia() {
         motivo_traslado: $('#motivo_traslado').val() || null,
         items: detalleItemsTransferencia.map(item => ({
             codigo_item: item.id_producto,
-            cantidad: item.cantidad_a_transferir,
+            cantidad: limpiarCantidad(item.cantidad_a_transferir),
             id_registro_stock: item.id_registro_stock, // CRÍTICO: Enviar el ID del registro
             stock_origen_snapshot: item.stock_en_origen
         }))
@@ -1139,6 +1138,81 @@ function guardarTransferencia() {
           $('#id_deposito_origen').on('change', function() {
              limpiarCamposProducto(); 
     });
+
+
+    // Para mostrar al usuario: 27000.5 -> "27.000,50"
+        function formatearCantidad(numero) {
+            if (numero === null || numero === undefined || numero === '') return '0,00';
+            
+            // Forzamos 2 decimales y usamos el estándar local
+            return parseFloat(numero).toLocaleString('es-PY', {
+                minimumFractionDigits: 2,
+                maximumFractionDigits: 2
+            });
+        }
+
+        // Para cálculos y envío al backend: "27.000,50" -> 27000.5
+     function limpiarCantidad(valorTexto) {
+    if (!valorTexto) return 0;
+    
+    let valor = valorTexto.toString().trim();
+
+    // Caso A: El usuario usó el formato local con coma (ej: 1.256,23)
+    if (valor.includes(',')) {
+        valor = valor.replace(/\./g, '').replace(',', '.');
+    } 
+    // Caso B: El usuario usó formato internacional con punto decimal (ej: 1256.23)
+    else if (valor.includes('.')) {
+        const partes = valor.split('.');
+        // Si después del punto hay exactamente 1 o 2 dígitos, es decimal
+        if (partes[partes.length - 1].length <= 2) {
+            // No hacemos nada, parseFloat ya entiende el punto como decimal
+        } else {
+            // Es un punto de miles (ej: 1.256), lo quitamos
+            valor = valor.replace(/\./g, '');
+        }
+    }
+
+    return parseFloat(valor) || 0;
+}
+
+
+        // Formatear el input de cantidad al perder el foco
+        $('#cantidad_a_mover').on('blur', function() {
+            let valor = $(this).val();
+            let num = limpiarCantidad(valor);
+            $(this).val(formatearCantidad(num));
+        });
+
+        // Opcional: limpiar el campo al entrar para que sea más fácil escribir
+      $('#cantidad_a_mover').on('focus', function() {
+    let valor = $(this).val();
+    let num = limpiarCantidad(valor);
+    
+    if (num === 0) {
+        $(this).val('');
+    } else {
+        // Al enfocar, mostramos el número con coma para decimales pero SIN puntos de miles
+        // Esto evita que el usuario se confunda con los puntos al borrar
+        $(this).val(num.toString().replace('.', ',')); 
+    }
+});
+
+    //enter par apresionar 
+
+    $('#cantidad_a_mover').on('keypress', function(e) {
+        
+        if (e.which === 13 ) {
+            e.preventDefault();
+
+            if(!$('#btnAgregarItem').is(':disabled')) {
+                $('#btnAgregarItem').click();
+            } else {
+            console.log("Botón agregar deshabilitado temporalmente.");
+            }
+        }
+    });
+
 });
 </script>
 {% endblock %}

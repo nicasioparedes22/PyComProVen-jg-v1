@@ -407,6 +407,22 @@ $(document).ready(function() {
         padding: 0;
         border-radius: 0;
     }
+        /* --- INICIO ESTILOS SCROLL TABLA --- */
+    .detalle-insumos-scroll {
+        max-height: 400px; /* Puedes cambiar este 400px al tamaño que mejor se adapte a tu pantalla */
+        overflow-y: auto;
+        overflow-x: hidden;
+    }
+    
+    .detalle-insumos-scroll thead th {
+        position: sticky;
+        top: 0;
+        background-color: #f4f6f9; /* Color de fondo para que las filas no se trasluzcan. Uso el color clásico de AdminLTE/Bootstrap */
+        z-index: 10;
+        box-shadow: inset 0 -1px 0 #dee2e6, inset 0 1px 0 #dee2e6; /* Simula los bordes superior e inferior para no perder el diseño de Bootstrap al usar sticky */
+    }
+    /* --- FIN ESTILOS SCROLL TABLA --- */
+
     </style>
 `;
     if (!$('#estilos-basicos').length) {
@@ -972,7 +988,7 @@ function calcularTotales() {
                     </div>
                 </div>
             `;
-            $('#detalleCotizacionTable').after(panelHtml);
+            $('.detalle-insumos-scroll').after(panelHtml);
             $resumen = $('#resumen-totales');
         }
         $('#total-items').text(items);

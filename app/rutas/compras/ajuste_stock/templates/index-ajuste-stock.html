@@ -175,8 +175,8 @@
                                 
                                 <div class="form-group col-md-2 mb-2">
                                     <label for="cantidad_ajuste" class="small font-weight-bold mb-0">Cantidad Ajuste</label>
-                                    <input type="number" class="form-control form-control-sm" id="cantidad_ajuste" 
-                                        min="-999999" value="0" step="any" disabled style="height: 31px;">
+                                    <input type="text" class="form-control form-control-sm text-right" id="cantidad_ajuste" 
+                                    value="0,00" disabled style="height: 31px;">
                                     <small class="form-text text-muted">Positivo = entrada, Negativo = salida</small>
                                 </div>
                                 
@@ -317,30 +317,18 @@ $(document).ready(function() {
             data: function(params) {
                 return { query: params.term };
             },
-            processResults: function(response) {
-                //limpiar lote
-                $('#selectLote').val(null).prop('disabled', true);
-
-                if (!response.success) {
-                    console.error("Error en la respuesta:", response.message);
-                    return { results: [] };
-                }
-                
-                if (!response.data || response.data.length === 0) {
-                    return { results: [] };
-                }
+          processResults: function (response) {
+                if (!response.success) return { results: [] };
                 
                 const resultados = response.data.map(producto => {
                     let textoMostrar;
-                    
                     if (producto.requiere_lote && producto.lotes) {
-                        const totalStock = producto.lotes.reduce((sum, lote) => 
-                            sum + parseFloat(lote.stock_actual || 0), 0);
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${totalStock.toFixed(2)} ${producto.unidad})`;
-                    } else if (producto.requiere_lote === false) {
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual} ${producto.unidad})`;
+                        const totalStock = producto.lotes.reduce((sum, lote) => sum + parseFloat(lote.stock_actual || 0), 0);
+                        // Formateamos el total aquí
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (${producto.lotes.length} lotes, Total: ${formatearCantidad(totalStock)} ${producto.unidad})`;
                     } else {
-                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${producto.stock_actual || 0} ${producto.unidad})`;
+                        // Formateamos el stock actual aquí
+                        textoMostrar = `${producto.codigo_item} - ${producto.descripcion} (Stock: ${formatearCantidad(producto.stock_actual)} ${producto.unidad})`;
                     }
                     
                     return {
@@ -349,7 +337,6 @@ $(document).ready(function() {
                         producto_data: producto
                     };
                 });
-                
                 return { results: resultados };
             },
             cache: true
@@ -386,28 +373,23 @@ $(document).ready(function() {
     });
 
     // Función para cargar lotes en el select
-    function cargarSelectLotes(lotes) {
-        const $selectLote = $('#selectLote');
-        $selectLote.empty();
-        $selectLote.append('<option value="">Seleccione un lote...</option>');
+        function cargarSelectLotes(lotes) {
+            const $selectLote = $('#selectLote');
+            $selectLote.empty().append('<option value="">Seleccione un lote...</option>');
 
-        lotes.forEach(lote => {
-            const fechaVenc = lote.fecha_vencimiento
-                ? new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY')
-                : 'Sin vencimiento';
+            lotes.forEach(lote => {
+                const fechaVenc = lote.fecha_vencimiento ? new Date(lote.fecha_vencimiento).toLocaleDateString('es-PY') : 'Sin vencimiento';
+                // Formatear el stock que aparece en el texto del option
+                const stockFmt = formatearCantidad(lote.stock_actual);
 
-            $selectLote.append(
-                `<option value="${lote.numero_lote}" 
-                    data-id-registro-stock="${lote.id_registro_stock}"
-                    data-stock="${lote.stock_actual || 0}" 
-                    data-vencimiento="${lote.fecha_vencimiento || ''}">
-                    Lote: ${lote.numero_lote} | Stock: ${lote.stock_actual || 0} | Vence: ${fechaVenc}
-                </option>`
-            );
-        });
-
-        $selectLote.prop('disabled', false);
-    }
+                $selectLote.append(
+                    `<option value="${lote.numero_lote}" data-id-registro-stock="${lote.id_registro_stock}" data-stock="${lote.stock_actual}">
+                        Lote: ${lote.numero_lote} | Stock: ${stockFmt} | Vence: ${fechaVenc}
+                    </option>`
+                );
+            });
+            $selectLote.prop('disabled', false);
+        }
 
     // Manejo de evento al seleccionar un lote
     $('#selectLote').on('change', function() {
@@ -524,133 +506,120 @@ $(document).ready(function() {
     }
 
     // Función para agregar item a la tabla
-    function agregarItemATabla() {
-        if (!productoSeleccionado) {
-            Swal.fire('Error', 'Debe seleccionar un producto válido.', 'error');
-            return;
-        }
-
-        if (productoSeleccionado.requiere_lote && !loteSeleccionado) {
-            Swal.fire('Error', 'Debe seleccionar un lote válido para este producto.', 'error');
-            return;
-        }
-
-        const valorInput = $('#cantidad_ajuste').val().replace(',', '.');
-        const cantidadAjuste = parseFloat(valorInput);
-
-        if (isNaN(cantidadAjuste) || cantidadAjuste === 0) {
-            Swal.fire('Error', 'La cantidad de ajuste no puede ser cero.', 'error');
-            return;
-        }
-
-        let stockActual;
-        let idRegistroStock;
-
-        if (productoSeleccionado.requiere_lote) {
-            // Producto CON lote
-            stockActual = loteSeleccionado.stock_actual;
-            idRegistroStock = loteSeleccionado.id_registro_stock;
-        } else {
-            // Producto SIN lote
-            stockActual = productoSeleccionado.stock_actual;
-            idRegistroStock = productoSeleccionado.id_registro_stock;
-        }
-
-        if (!idRegistroStock) {
-            Swal.fire('Error', 'No se pudo identificar el registro de stock. Por favor, seleccione el producto nuevamente.', 'error');
-            return;
-        }
-
-        // Validar que el ajuste negativo no deje stock negativo
-        if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > stockActual) {
-            Swal.fire('Error', `El ajuste negativo no puede ser mayor al stock actual (${stockActual}).`, 'error');
-            return;
-        }
-
-        // Calcula stock final
-        const stockFinal = parseFloat(stockActual) + parseFloat(cantidadAjuste);
-
-        const nuevoItem = {
-            id_producto: productoSeleccionado.codigo_item,
-            codigo: productoSeleccionado.codigo_item,
-            descripcion: productoSeleccionado.descripcion,
-            unidad: productoSeleccionado.unidad,
-            id_registro_stock: idRegistroStock,
-            numero_lote: productoSeleccionado.requiere_lote ? loteSeleccionado.numero_lote : 'SIN LOTE',
-            stock_actual: stockActual,
-            cantidad_ajuste: cantidadAjuste,
-            tipo_ajuste: cantidadAjuste > 0 ? 'Entrada' : 'Salida',
-            stock_final: stockFinal
-        };
-
-        // Verificar si ya existe este producto+lote en la tabla
-        const itemExistente = detalleItemsAjuste.findIndex(item => 
-            item.id_producto === nuevoItem.id_producto && 
-            item.numero_lote === nuevoItem.numero_lote
-        );
-
-        if (itemExistente >= 0) {
-            Swal.fire({
-                title: 'Producto ya agregado',
-                text: 'Este producto/lote ya está en la lista. ¿Desea reemplazarlo?',
-                icon: 'warning',
-                showCancelButton: true,
-                confirmButtonText: 'Sí, reemplazar',
-                cancelButtonText: 'Cancelar'
-            }).then((result) => {
-                if (result.isConfirmed) {
-                    detalleItemsAjuste[itemExistente] = nuevoItem;
-                    actualizarTablaAjuste();
-                    actualizarContadores();
-                    limpiarCamposProducto();
-                }
-            });
-        } else {
-            detalleItemsAjuste.push(nuevoItem);
-            actualizarTablaAjuste();
-            actualizarContadores();
-            limpiarCamposProducto();
-        }
+  function agregarItemATabla() {
+    if (!productoSeleccionado) {
+        Swal.fire('Error', 'Debe seleccionar un producto válido.', 'error');
+        return;
     }
+
+    if (productoSeleccionado.requiere_lote && !loteSeleccionado) {
+        Swal.fire('Error', 'Debe seleccionar un lote válido para este producto.', 'error');
+        return;
+    }
+
+    // CORRECCIÓN: Usamos limpiarCantidad directamente sobre el valor del input
+    // No hace falta el .replace manual porque la función ya lo contempla
+    const cantidadAjuste = limpiarCantidad($('#cantidad_ajuste').val());
+
+    if (isNaN(cantidadAjuste) || cantidadAjuste === 0) {
+        Swal.fire('Error', 'La cantidad de ajuste no puede ser cero.', 'error');
+        return;
+    }
+
+    let stockActual;
+    let idRegistroStock;
+
+    if (productoSeleccionado.requiere_lote) {
+        stockActual = loteSeleccionado.stock_actual;
+        idRegistroStock = loteSeleccionado.id_registro_stock;
+    } else {
+        stockActual = productoSeleccionado.stock_actual;
+        idRegistroStock = productoSeleccionado.id_registro_stock;
+    }
+
+    if (!idRegistroStock) {
+        Swal.fire('Error', 'No se pudo identificar el registro de stock.', 'error');
+        return;
+    }
+
+    // Validar que el ajuste negativo no deje stock negativo
+    // Comparamos números puros (ej: -10 y 5)
+    if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > stockActual) {
+        Swal.fire('Error', `El ajuste negativo no puede ser mayor al stock actual (${formatearCantidad(stockActual)}).`, 'error');
+        return;
+    }
+
+    // Calcula stock final (ya son floats, no hace falta parsear de nuevo)
+    const stockFinal = stockActual + cantidadAjuste;
+
+    const nuevoItem = {
+        id_producto: productoSeleccionado.codigo_item,
+        codigo: productoSeleccionado.codigo_item,
+        descripcion: productoSeleccionado.descripcion,
+        unidad: productoSeleccionado.unidad,
+        id_registro_stock: idRegistroStock,
+        numero_lote: productoSeleccionado.requiere_lote ? loteSeleccionado.numero_lote : 'SIN LOTE',
+        stock_actual: stockActual,
+        cantidad_ajuste: cantidadAjuste, // Guardamos el número limpio
+        tipo_ajuste: cantidadAjuste > 0 ? 'Entrada' : 'Salida',
+        stock_final: stockFinal
+    };
+
+    // Verificar si ya existe este producto+lote en la tabla
+    const itemExistente = detalleItemsAjuste.findIndex(item => 
+        item.id_producto === nuevoItem.id_producto && 
+        item.numero_lote === nuevoItem.numero_lote
+    );
+
+    if (itemExistente >= 0) {
+        Swal.fire({
+            title: 'Producto ya agregado',
+            text: 'Este producto/lote ya está en la lista. ¿Desea reemplazarlo?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, reemplazar',
+            cancelButtonText: 'Cancelar'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                detalleItemsAjuste[itemExistente] = nuevoItem;
+                actualizarTodo();
+            }
+        });
+    } else {
+        detalleItemsAjuste.push(nuevoItem);
+        actualizarTodo();
+    }
+}
+
+function actualizarTodo() {
+    actualizarTablaAjuste();
+    actualizarContadores();
+    limpiarCamposProducto();
+}
 
     // Actualización de eventos para los inputs de la tabla
     function actualizarEventosInputs() {
-        $('.cantidad-ajuste-input').off('input blur').on('input blur', function() {
-            const $input = $(this);
-            const index = $input.data('index');
-            const valorInput = $input.val().replace(',', '.');
-            const cantidadAjuste = parseFloat(valorInput);
-            
-            if (isNaN(cantidadAjuste)) {
-                Swal.fire('Error', 'La cantidad de ajuste debe ser un número válido.', 'error');
-                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
-                return;
-            }
+       $('.cantidad-ajuste-input').off('blur').on('blur', function() {
+        const $input = $(this);
+        const index = $input.data('index');
+        const cantidadAjuste = limpiarCantidad($input.val()); // Limpiamos el formato local
 
-            if (cantidadAjuste === 0) {
-                Swal.fire('Error', 'La cantidad de ajuste no puede ser cero.', 'error');
-                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
-                return;
-            }
+        // Validar stock insuficiente si es salida
+        if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > detalleItemsAjuste[index].stock_actual) {
+            Swal.fire('Error', 'El ajuste negativo supera el stock disponible.', 'error');
+            $input.val(formatearCantidad(detalleItemsAjuste[index].cantidad_ajuste));
+            return;
+        }
 
-            // Validar que el ajuste negativo no deje stock negativo
-            if (cantidadAjuste < 0 && Math.abs(cantidadAjuste) > detalleItemsAjuste[index].stock_actual) {
-                Swal.fire('Error', `El ajuste negativo no puede ser mayor al stock actual (${detalleItemsAjuste[index].stock_actual}).`, 'error');
-                $input.val(detalleItemsAjuste[index].cantidad_ajuste);
-                return;
-            }
-
-            // Actualizar el item y recalcular stock final
-            detalleItemsAjuste[index].cantidad_ajuste = cantidadAjuste;
-            detalleItemsAjuste[index].tipo_ajuste = cantidadAjuste > 0 ? 'Entrada' : 'Salida';
-            detalleItemsAjuste[index].stock_final = parseFloat(detalleItemsAjuste[index].stock_actual) + parseFloat(cantidadAjuste);
-            
-            // Actualizar la visualización del tipo y stock final
-            $input.closest('tr').find('.tipo-ajuste').text(detalleItemsAjuste[index].tipo_ajuste);
-            $input.closest('tr').find('.stock-final').text(detalleItemsAjuste[index].stock_final);
-            
-            validarFormularioAjuste();
-        });
+        // Actualizamos el objeto en el array
+        detalleItemsAjuste[index].cantidad_ajuste = cantidadAjuste;
+        detalleItemsAjuste[index].tipo_ajuste = cantidadAjuste > 0 ? 'Entrada' : 'Salida';
+        detalleItemsAjuste[index].stock_final = detalleItemsAjuste[index].stock_actual + cantidadAjuste;
+        
+        // Refrescamos la tabla para que se aplique el nuevo stock final y formato
+        actualizarTablaAjuste();
+        validarFormularioAjuste();
+    });
 
         $('.btn-eliminar-item').off('click').on('click', function() {
             const index = $(this).data('index');
@@ -673,37 +642,41 @@ $(document).ready(function() {
     }
 
     // Actualiza la tabla de ajuste
-    function actualizarTablaAjuste() {
-        const tbody = $('#detalleAjusteStockTable tbody');
-        tbody.empty();
+ function actualizarTablaAjuste() {
+    const tbody = $('#detalleAjusteStockTable tbody');
+    tbody.empty();
 
-        detalleItemsAjuste.forEach((item, index) => {
-            const row = `
-                <tr data-id-producto="${item.id_producto}" data-id-lote="${item.id_lote || ''}">
-                    <td class="text-center">
-                        <button type="button" class="btn btn-xs btn-danger btn-eliminar-item" data-index="${index}">
-                            <i class="fas fa-trash"></i>
-                        </button>
-                    </td>
-                    <td>${item.codigo}</td>
-                    <td>${item.descripcion}</td>
-                    <td>${item.numero_lote}</td>
-                    <td>${item.stock_actual} ${item.unidad}</td>
-                    <td>
-                        <input type="text" 
-                            class="form-control form-control-sm cantidad-ajuste-input" 
-                            data-index="${index}" 
-                            value="${item.cantidad_ajuste}">
-                    </td>
-                    <td class="tipo-ajuste">${item.tipo_ajuste}</td>
-                    <td class="stock-final">${item.stock_final} ${item.unidad}</td>
-                </tr>
-            `;
-            tbody.append(row);
-        });
+    detalleItemsAjuste.forEach((item, index) => {
+        const row = `
+            <tr data-id-producto="${item.id_producto}" data-id-lote="${item.id_lote || ''}">
+                <td class="text-center">
+                    <button type="button" class="btn btn-xs btn-danger btn-eliminar-item" data-index="${index}">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </td>
+                <td>${item.codigo}</td>
+                <td>${item.descripcion}</td>
+                <td>${item.numero_lote}</td>
+                <td class="text-right">${formatearCantidad(item.stock_actual)} ${item.unidad}</td>
+                <td>
+                    <input type="text" 
+                        class="form-control form-control-sm cantidad-ajuste-input text-right" 
+                        data-index="${index}" 
+                        value="${formatearCantidad(item.cantidad_ajuste)}">
+                </td>
+                <td class="text-center">
+                    <span class="badge ${item.cantidad_ajuste > 0 ? 'badge-success' : 'badge-danger'}">
+                        ${item.tipo_ajuste}
+                    </span>
+                </td>
+                <td class="text-right"><strong>${formatearCantidad(item.stock_final)}</strong> ${item.unidad}</td>
+            </tr>
+        `;
+        tbody.append(row);
+    });
 
-        actualizarEventosInputs();
-    }
+    actualizarEventosInputs();
+}
 
     // Función para actualizar contadores
     function actualizarContadores() {
@@ -730,17 +703,26 @@ $(document).ready(function() {
     }
 
     // Actualizar interfaz al seleccionar producto
-    function actualizarInterfazProducto(producto) {
-        $('#cantidad_ajuste')
-            .val(0)
-            .prop('disabled', false);
-            
-        $('#stockActual').text(`${producto.stock_actual} ${producto.unidad}`);
-        $('#codigoProducto').text(producto.codigo_item);
-        $('#infoProducto').removeClass('d-none');
+        // En el evento select2:select de #selectProducto
+        function actualizarInterfazProducto(producto) {
+            $('#cantidad_ajuste').val(formatearCantidad(0)).prop('disabled', false);
+            // Formatear el badge de Stock Actual
+            $('#stockActual').text(`${formatearCantidad(producto.stock_actual)} ${producto.unidad}`);
+            $('#codigoProducto').text(producto.codigo_item);
+            $('#infoProducto').removeClass('d-none');
+            $('#btnAgregarItem').prop('disabled', false);
+        }
 
-        $('#btnAgregarItem').prop('disabled', false);
-    }
+        // En el evento change de #selectLote
+        $('#selectLote').on('change', function() {
+            const lote = lotesDisponibles.find(l => l.numero_lote === $(this).val());
+            if (lote) {
+                // Formatear el stock del lote en el badge
+                $('#stockLote').text(formatearCantidad(lote.stock_actual));
+                $('#stockActual').text(`${formatearCantidad(lote.stock_actual)} ${productoSeleccionado.unidad}`);
+                // ... resto del código
+            }
+        });
     
     // Limpiar campos del producto
     function limpiarCamposProducto() {
@@ -1043,6 +1025,66 @@ $(document).ready(function() {
         console.log('Depósito de origen ha cambiado, reiniciando búsqueda de producto.');
         limpiarCamposProducto(); 
     });
+
+
+
+
+        // Activar Agregar con Enter
+    $('#cantidad_ajuste').on('keypress', function(e) {
+        if (e.which === 13) {
+            e.preventDefault();
+            if (!$('#btnAgregarItem').is(':disabled')) $('#btnAgregarItem').click();
+        }
+    });
+
+    // Formateo al entrar y salir del input
+ // Formateo al entrar y salir del input
+        $('#cantidad_ajuste').on('focus', function() {
+            let valorActual = $(this).val();
+            let num = limpiarCantidad(valorActual);
+            
+            if (num === 0) {
+                $(this).val('');
+            } else {
+                // Mantenemos el signo menos si existe y usamos coma para decimales
+                $(this).val(num.toString().replace('.', ','));
+            }
+        }).on('blur', function() {
+            let num = limpiarCantidad($(this).val());
+            $(this).val(formatearCantidad(num));
+        });
+
+    function formatearCantidad(numero) {
+        if (numero === null || numero === undefined || numero === '') return '0,00';
+        return parseFloat(numero).toLocaleString('es-PY', {
+            minimumFractionDigits: 2,
+            maximumFractionDigits: 2
+        });
+    }
+
+    function limpiarCantidad(valorTexto) {
+        if (!valorTexto) return 0;
+        
+        let valor = valorTexto.toString().trim();
+
+        // Caso A: Si tiene coma, es formato local (1.250,50)
+        if (valor.includes(',')) {
+            // Quitamos puntos de miles y cambiamos coma por punto decimal
+            valor = valor.replace(/\./g, '').replace(',', '.');
+        } 
+        // Caso B: Si NO tiene coma pero tiene punto (25.369)
+        else if (valor.includes('.')) {
+            // Verificamos si es un punto decimal (estilo americano)
+            // En este caso, tratamos el punto como decimal directamente
+            // Ejemplo: 25.369 -> 25.369 (float)
+            // Si quisieras que 1.000 sea mil, esta lógica cambia, 
+            // pero para lo que pedís, esto es lo correcto:
+            valor = valor; // parseFloat ya entiende el punto
+        }
+
+        return parseFloat(valor) || 0;
+    }
+
 });
 </script>
 {% endblock %}

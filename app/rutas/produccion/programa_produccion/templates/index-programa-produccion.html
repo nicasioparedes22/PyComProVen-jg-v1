@@ -127,6 +127,7 @@
                                                 <tr>
                                                     <th style="width: 60%;">Producto</th>
                                                     <th style="width: 25%;" class="text-right">Cantidad a Producir</th>
+                                                    <th style="width: 20%;" class="text-center">Estado Op.</th>   <!-- NUEVA -->
                                                     <th style="width: 15%;" class="text-center">Acción</th>
                                                 </tr>
                                             </thead>
@@ -248,7 +249,7 @@
 <script>
 $(document).ready(function() {
 
-    // Definir rutas 
+     // Definir rutas 
     const data_server = {
         guardar_programa: "{{ url_for('programa_rutas.guardar_programa_produccion') }}",
         listar_programas: "{{ url_for('programa_rutas.listar_programa_produccion') }}",
@@ -326,23 +327,6 @@ $(document).ready(function() {
         return existe;
     }
 
-
-
-    function habilitarEdicion(habilitar) {
-        $('#nombre_produccion').prop('disabled', !habilitar);
-        $('#periodo_producir').prop('disabled', !habilitar);
-        $('#fecha_programa').prop('disabled', !habilitar);
-        productoSelect.prop('disabled', !habilitar);
-        cantidadInput.prop('disabled', !habilitar);
-        btnAgregar.prop('disabled', !habilitar);
-        tablaBody.find('.btn-eliminar').prop('disabled', !habilitar);
-        
-        productoSelect.select2(habilitar ? 'enable' : 'disable');
-        
-        btnGuardarPrograma.toggle(habilitar);
-        btnAnularPrograma.toggle(habilitar);
-    }
-
     // --- FORMATEAR CANTIDAD ---
     cantidadInput.on('input', function() {
         let valorActual = $(this).val();
@@ -367,7 +351,7 @@ $(document).ready(function() {
         }
     });
 
-    // --- AGREGAR PRODUCTO ---
+    // --- AGREGAR PRODUCTO (siempre PENDIENTE) ---
     btnAgregar.on('click', function() {
         const productoTexto = productoSelect.find('option:selected').text();
         const productoValor = productoSelect.val();
@@ -393,6 +377,9 @@ $(document).ready(function() {
                 <td data-codigo="${productoValor}">${productoTexto}</td>
                 <td class="text-right" data-cantidad="${cantidadLimpia}">${formatearNumero(cantidadLimpia)}</td>
                 <td class="text-center">
+                    <span class="badge badge-secondary">PENDIENTE</span>
+                </td>
+                <td class="text-center">
                     <button type="button" class="btn btn-danger btn-sm btn-eliminar">
                         <i class="fas fa-trash-alt"></i>
                     </button>
@@ -412,7 +399,7 @@ $(document).ready(function() {
         actualizarTotal();
     });
 
-    // --- GUARDAR PROGRAMA ---
+    // --- GUARDAR PROGRAMA (solo envía productos PENDIENTE) ---
     btnGuardarPrograma.on('click', function() {
         if (tablaBody.find('tr').length === 0) {
             Swal.fire('Error', 'Agregue al menos un producto.', 'error');
@@ -449,14 +436,17 @@ $(document).ready(function() {
                     detalle: []
                 };
                 
-
+                // Solo enviar productos con estado PENDIENTE
                 tablaBody.find('tr').each(function() {
                     const fila = $(this);
-                    datosPrograma.detalle.push({
-                        codigo_item: fila.find('td').eq(0).data('codigo'),
-                        producto: fila.find('td').eq(0).text(),
-                        cantidad: parseInt(fila.find('td').eq(1).data('cantidad'))
-                    });
+                    const estadoOp = fila.find('td').eq(2).find('span').text().trim();
+                    if (estadoOp === 'PENDIENTE') {
+                        datosPrograma.detalle.push({
+                            codigo_item: fila.find('td').eq(0).data('codigo'),
+                            producto: fila.find('td').eq(0).text(),
+                            cantidad: parseInt(fila.find('td').eq(1).data('cantidad'))
+                        });
+                    }
                 });
 
                 fetch(data_server.guardar_programa, {
@@ -470,7 +460,6 @@ $(document).ready(function() {
                         if (data.id_programa) {
                             $('#id_programa').val(data.id_programa);
                         }
-                        
                         
                         Swal.fire({
                             icon: 'success',
@@ -494,7 +483,7 @@ $(document).ready(function() {
         });
     });
 
-    // --- ANULAR PROGRAMA ---
+    // --- ANULAR PROGRAMA (con validación backend) ---
     btnAnularPrograma.on('click', function() {
         const idPrograma = $('#id_programa').val();
         
@@ -525,6 +514,7 @@ $(document).ready(function() {
                 .then(data => {
                     if (data.success) {
                         Swal.fire('¡Anulado!', data.message, 'success');
+                        limpiarFormulario();
                     } else {
                         Swal.fire('Error', data.message, 'error');
                     }
@@ -537,183 +527,200 @@ $(document).ready(function() {
         });
     });
 
-    //metodo para limpiar el formulario 
-    function limpiarFormulario() {
-              form[0].reset();
-                tablaBody.empty();
-                productoSelect.val(null).trigger('change');
-                actualizarTotal();
-                $('#id_programa').val('');
-    }
-
-    // --- CANCELAR / LIMPIAR ---
-    btnCancelar.on('click', function() {
-                Swal.fire({
-                    title: '¿Limpiar formulario?',
-                    icon: 'warning',
-                    showCancelButton: true,
-                    confirmButtonText: 'Sí, limpiar',
-                    cancelButtonText: 'No'
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        form[0].reset();
-                        tablaBody.empty();
-                        productoSelect.val(null).trigger('change');
-                        actualizarTotal();
-                        $('#id_programa').val('');
-                    }
-                });
-            });
-
-
-            // seleccionar programa de produccion 
-        
-            $('#tablaProgramas').on('click', '.btnSeleccionarPrograma', function() {
-            const idPrograma = $(this).data('id');
-            
-            fetch(`${data_server.obtener_programa}/${idPrograma}`, {
-                method: 'GET',
-                headers: { 'Content-Type': 'application/json' }
-            })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    const programa = data.programa;
-                    
-                    // Cargar datos del programa
-                    $('#id_programa').val(programa.id_programa);
-                    $('#nombre_produccion').val(programa.nombre_produccion);
-                    $('#periodo_producir').val(programa.periodo_producir);
-                    $('#fecha_programa').val(programa.fecha_programa);
-                    $('#id_estado').val(programa.id_estado);
-                    $('#estado_texto').val(programa.estado);
-                    
-                    // Limpiar tabla actual
-                    tablaBody.empty();
-                    
-                    // Cargar detalle de productos
-                    if (data.detalle && data.detalle.length > 0) {
-                        data.detalle.forEach(item => {
-                            const nuevaFila = `
-                                <tr>
-                                    <td data-codigo="${item.codigo_item}">${item.codigo_item} - ${item.descripcion}</td>
-                                    <td class="text-right" data-cantidad="${item.cantidad}">${formatearNumero(item.cantidad)}</td>
-                                    <td class="text-center">
-                                        <button type="button" class="btn btn-danger btn-sm btn-eliminar">
-                                            <i class="fas fa-trash-alt"></i>
-                                        </button>
-                                    </td>
-                                </tr>
-                            `;
-                            tablaBody.append(nuevaFila);
-                        });
-                    }
-                    
-                    actualizarTotal();
-                    
-                    // Cerrar modal
-                    $('#modalBuscarPrograma').modal('hide');
-                    
-                    Swal.fire({
-                        icon: 'success',
-                        title: 'Programa cargado',
-                        text: 'Los datos del programa han sido cargados correctamente.',
-                        timer: 2000,
-                        showConfirmButton: false
-                    });
-                    
-                } else {
-                    Swal.fire('Error', data.message || 'No se pudo cargar el programa.', 'error');
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
-            });
-        });
-
-    // actualizar el boton 
-        function actualizarTextoBoton() {
-
-            const idPrograma = $('#id_programa').val();
-            const textoBoton = $('#textoBotonGuardar');
-            const iconoBoton = $('#btnGuardarPrograma i');
+    // Limpiar formulario
+        function limpiarFormulario() {
+            form[0].reset();
+            tablaBody.empty();
+            productoSelect.val(null).trigger('change');   // ✅ Solo cambia el valor, no destruye
+            actualizarTotal();
+            $('#id_programa').val('');
+            habilitarControles(true);
+            $('#avisoVinculado').remove();
+            // Restaurar texto del botón guardar
             const btnGuardar = $('#btnGuardarPrograma');
+            btnGuardar.html('<i class="fas fa-save"></i> Guardar');
+            btnGuardar.removeClass('btn-primary').addClass('btn-success');
+            btnGuardar.show();
+            btnAnularPrograma.show();
+        }
+
+    // Habilitar/Deshabilitar controles de edición
+        function habilitarControles(habilitar) {
+            // Habilitar/deshabilitar campos simples
+            $('#nombre_produccion, #periodo_producir, #fecha_programa, #btnAgregarProducto, #cantidad_producir')
+                .prop('disabled', !habilitar);
             
-            // Convertir a número para validación
-            const id = parseInt(idPrograma);
+            // Manejo seguro del select2
+            try {
+                // Verificar si el select2 está inicializado (tiene la clase oculta)
+                if (productoSelect.hasClass('select2-hidden-accessible')) {
+                    productoSelect.prop('disabled', !habilitar);
+                    if (habilitar) {
+                        productoSelect.select2('enable');
+                    } else {
+                        productoSelect.select2('disable');
+                    }
+                } else {
+                    // Si no tiene select2, solo deshabilitar el select nativo
+                    productoSelect.prop('disabled', !habilitar);
+                }
+            } catch(e) {
+                console.warn('Error al manipular select2:', e);
+                // Fallback: deshabilitar el select nativo
+                productoSelect.prop('disabled', !habilitar);
+            }
             
-            // Verificar si existe un ID válido
-            const esActualizacion = !isNaN(id) && id > 0;
-            
-            if (esActualizacion) {
-                // Modo edición/actualización
-                textoBoton.text('Actualizar');
-                iconoBoton.removeClass('fa-save').addClass('fa-sync-alt');
-                btnGuardar.removeClass('btn-success').addClass('btn-primary');
+            // Botones de acción
+            if (habilitar) {
+                btnGuardarPrograma.show();
+                btnAnularPrograma.show();
             } else {
-                // Modo nuevo
-                textoBoton.text('Guardar');
-                iconoBoton.removeClass('fa-sync-alt').addClass('fa-save');
-                btnGuardar.removeClass('btn-primary').addClass('btn-success');
+                btnGuardarPrograma.hide();
+                btnAnularPrograma.hide();
             }
         }
 
+    // --- CANCELAR / LIMPIAR ---
+    btnCancelar.on('click', function() {
+        Swal.fire({
+            title: '¿Limpiar formulario?',
+            icon: 'warning',
+            showCancelButton: true,
+            confirmButtonText: 'Sí, limpiar',
+            cancelButtonText: 'No'
+        }).then((result) => {
+            if (result.isConfirmed) {
+                limpiarFormulario();
+            }
+        });
+    });
 
-    //listar programa
+    // --- CARGAR PROGRAMA SELECCIONADO (desde modal) ---
+    $('#tablaProgramas').on('click', '.btnSeleccionarPrograma', function() {
+        const idPrograma = $(this).data('id');
+        
+        fetch(`${data_server.obtener_programa}/${idPrograma}`, {
+            method: 'GET',
+            headers: { 'Content-Type': 'application/json' }
+        })
+        .then(response => response.json())
+        .then(data => {
+            if (data.success) {
+                const programa = data.programa;
+                
+                // Cargar datos del programa
+                $('#id_programa').val(programa.id_programa);
+                $('#nombre_produccion').val(programa.nombre_produccion);
+                $('#periodo_producir').val(programa.periodo_producir);
+                $('#fecha_programa').val(programa.fecha_programa);
+                $('#id_estado').val(programa.id_estado);
+                $('#estado_texto').val(programa.estado);
+                
+                // Limpiar tabla actual
+                tablaBody.empty();
+                
+                let vinculado = false;
+                // Cargar detalle de productos
+                if (data.detalle && data.detalle.length > 0) {
+                    data.detalle.forEach(item => {
+                        const estadoOp = item.estado_op || 'PENDIENTE';
+                        let estadoClass = 'badge-secondary';
+                        switch (estadoOp) {
+                            case 'VINCULADO': estadoClass = 'badge-info'; break;
+                            case 'EN_PROCESO': estadoClass = 'badge-warning'; break;
+                            case 'FINALIZADO': estadoClass = 'badge-success'; break;
+                            default: estadoClass = 'badge-secondary';
+                        }
+                        // Botón eliminar solo si está PENDIENTE
+                        const botonEliminar = (estadoOp === 'PENDIENTE')
+                            ? '<button type="button" class="btn btn-danger btn-sm btn-eliminar"><i class="fas fa-trash-alt"></i></button>'
+                            : '<button type="button" class="btn btn-secondary btn-sm" disabled><i class="fas fa-lock"></i></button>';
+                        
+                        const fila = `
+                            <tr>
+                                <td data-codigo="${item.codigo_item}">${item.codigo_item} - ${item.descripcion}</td>
+                                <td class="text-right" data-cantidad="${item.cantidad}">${formatearNumero(item.cantidad)}</td>
+                                <td class="text-center"><span class="badge ${estadoClass}">${estadoOp}</span></td>
+                                <td class="text-center">${botonEliminar}</td>
+                            </tr>
+                        `;
+                        tablaBody.append(fila);
+                        if (estadoOp !== 'PENDIENTE') vinculado = true;
+                    });
+                }
+                actualizarTotal();
+                
+                // Si está vinculado, deshabilitar toda la edición
+                if (vinculado) {
+                    habilitarControles(false);
+                    if ($('#avisoVinculado').length === 0) {
+                        const estadosOps = [...new Set(data.detalle.map(d => d.estado_op))].join(', ');
+                        $('#fieldset_productos').before(`
+                            <div id="avisoVinculado" class="alert alert-warning">
+                                <i class="fas fa-exclamation-triangle"></i> 
+                                ⚠️ Este programa ya está vinculado a producción (estados: ${estadosOps}). 
+                                No se puede modificar ni anular.
+                            </div>
+                        `);
+                    }
+                } else {
+                    habilitarControles(true);
+                    $('#avisoVinculado').remove();
+                }
+                
+                // Cerrar modal
+                $('#modalBuscarPrograma').modal('hide');
+                
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Programa cargado',
+                    text: 'Los datos del programa han sido cargados correctamente.',
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+                
+            } else {
+                Swal.fire('Error', data.message || 'No se pudo cargar el programa.', 'error');
+            }
+        })
+        .catch(error => {
+            console.error('Error:', error);
+            Swal.fire('Error', 'No se pudo conectar con el servidor.', 'error');
+        });
+    });
+
+    // --- LISTAR PROGRAMAS EN MODAL ---
     function mostrarProgramasEnTabla(programas) {
         const tbody = $('#tablaProgramas tbody');
         tbody.empty();
 
         if (programas.length === 0) {
             tbody.append(`
-                <tr>
-                    <td colspan="7" class="text-center text-muted py-4">
-                        <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
-                        <p class="mb-0">No se encontraron programas de producción</p>
-                    </td>
+                <tr><td colspan="7" class="text-center text-muted py-4">
+                    <i class="fas fa-inbox fa-3x mb-3 d-block"></i>
+                    <p class="mb-0">No se encontraron programas de producción</p>
                 </tr>
             `);
             return;
         }
 
         programas.forEach(programa => {
-            // Determinar clase del estado
             let estadoClass = 'badge-secondary';
             let estadoTexto = programa.estado || 'Sin estado';
             switch(programa.id_estado) {
-
-                case ESTADOS.PENDIENTE:
-                    estadoClass = 'badge-warning';
-                    actualizarTextoBoton();
-
-                    break;
-                case ESTADOS.GUARDADO:
-                    estadoClass = 'badge-info';
-                    break;
-                case ESTADOS.ANULADO:
-                    estadoClass = 'badge-danger';
-                    //anular los botones 
-                    break;
-                default:
-                    estadoClass = 'badge-secondary';
+                case ESTADOS.PENDIENTE: estadoClass = 'badge-warning'; break;
+                case ESTADOS.GUARDADO: estadoClass = 'badge-info'; break;
+                case ESTADOS.ANULADO: estadoClass = 'badge-danger'; break;
             }
 
-            // Formatear fecha para mostrar
             let fechaMostrar = programa.fecha_programa || '';
             if (fechaMostrar) {
-                // Si viene en formato 2025-10-18, convertir a formato más legible
                 const partes = fechaMostrar.split('-');
-                if (partes.length === 3) {
-                    fechaMostrar = `${partes[2]}/${partes[1]}/${partes[0]}`;
-                }
+                if (partes.length === 3) fechaMostrar = `${partes[2]}/${partes[1]}/${partes[0]}`;
             }
 
-
-            // Formatear periodo para mostrar
             let periodoMostrar = programa.periodo_producir || '';
             if (periodoMostrar) {
-                // Si viene en formato 2025-11, convertir a Nov/2025
                 const partesPeriodo = periodoMostrar.split('-');
                 if (partesPeriodo.length === 2) {
                     const meses = ['Ene', 'Feb', 'Mar', 'Abr', 'May', 'Jun', 'Jul', 'Ago', 'Sep', 'Oct', 'Nov', 'Dic'];
@@ -725,26 +732,13 @@ $(document).ready(function() {
             const fila = `
                 <tr>
                     <td class="text-center">${programa.id_programa}</td>
-                    <td>
-                        <strong>${programa.nombre_produccion}</strong>
-                        <br>
-                        <small class="text-muted">
-                            <i class="fas fa-user"></i> ${programa.username_creador || 'N/A'}
-                        </small>
-                    </td>
+                    <td><strong>${programa.nombre_produccion}</strong><br><small class="text-muted"><i class="fas fa-user"></i> ${programa.username_creador || 'N/A'}</small></td>
                     <td class="text-center">${periodoMostrar}</td>
                     <td class="text-center">${fechaMostrar}</td>
+                    <td class="text-center"><span class="badge ${estadoClass}">${estadoTexto}</span></td>
+                    <td class="text-center"><span class="badge badge-primary">${programa.total_items || 0}</span></td>
                     <td class="text-center">
-                        <span class="badge ${estadoClass}">${estadoTexto}</span>
-                    </td>
-                    <td class="text-center">
-                        <span class="badge badge-primary">${programa.total_items || 0}</span>
-                    </td>
-                    <td class="text-center">
-                        <button type="button" 
-                                class="btn btn-sm btn-success btnSeleccionarPrograma" 
-                                data-id="${programa.id_programa}"
-                                title="Seleccionar este programa">
+                        <button type="button" class="btn btn-sm btn-success btnSeleccionarPrograma" data-id="${programa.id_programa}" title="Seleccionar">
                             <i class="fas fa-check"></i> Seleccionar
                         </button>
                     </td>
@@ -754,10 +748,7 @@ $(document).ready(function() {
         });
     }
 
-    // Función para cargar programas
-    
     function cargarProgramas(filtros = {}) {
-
         const params = new URLSearchParams({
             establecimiento_id: $('#establecimiento_id').val(),
             nombre: filtros.nombre || '',
@@ -783,13 +774,21 @@ $(document).ready(function() {
         });
     }
 
-
-
-    //cargar programa de produccion 
+    // Botón buscar programa (abre modal y carga)
     $('#btnBuscarPrograma').on('click', function() {
-    $('#modalBuscarPrograma').modal('show');
-            cargarProgramas();
-     });
+        $('#modalBuscarPrograma').modal('show');
+        cargarProgramas();
+    });
+
+    // Filtros en modal
+    $('#btnFiltrarProgramas').on('click', function() {
+        const filtros = {
+            nombre: $('#filtro_nombre').val(),
+            periodo: $('#filtro_periodo').val(),
+            estado: $('#filtro_estado').val()
+        };
+        cargarProgramas(filtros);
+    });
 
 });
 

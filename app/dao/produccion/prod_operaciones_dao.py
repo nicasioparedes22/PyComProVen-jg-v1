@@ -1,6 +1,6 @@
 from app.conexion.Conexion import Conexion
 from datetime import datetime
-
+from app.dao.produccion.programa_produccion_dao import ProgramaProduccionDao
 
 class ProdOperacionesDAO:
 
@@ -102,6 +102,40 @@ class ProdOperacionesDAO:
 
             filas_orden = cur.rowcount
             print(f"🔄 Orden actualizada: {filas_orden} fila(s)")
+
+            if filas_ciclo == 0:
+                print(f"❌ WARNING: No se encontró ciclo con ID {ciclo_id}")
+                return {'success': False, 'message': f'No se encontró ciclo con ID {ciclo_id}'}
+
+
+              # ✅ NUEVO 4: ACTUALIZAR ESTADO DEL DETALLE DEL PROGRAMA A 'EN_PROCESO'
+            cur.execute("""
+                UPDATE programa_produccion_detalle
+                    SET 
+                        estado_op = 'EN_PROCESO',
+                        fecha_modificacion = NOW()
+                    WHERE id_programa = (
+                        SELECT opc.programa_produccion_id
+                        FROM orden_produccion_cabecera opc
+                        INNER JOIN prod_lotes_ciclos_fisicos plcf 
+                        ON plcf.orden_produccion_id = opc.id
+                        WHERE plcf.id = %s
+                        AND opc.programa_produccion_id IS NOT NULL  ) and 
+                        codigo_item  = (
+                        SELECT opc.producto_id 
+                        FROM orden_produccion_cabecera opc
+                        INNER JOIN prod_lotes_ciclos_fisicos plcf 
+                        ON plcf.orden_produccion_id = opc.id
+                        WHERE plcf.id = %s
+                        AND opc.programa_produccion_id IS NOT NULL ) 
+            """, (ciclo_id,ciclo_id,))
+            
+            filas_programa_detalle = cur.rowcount
+            print(f"🔄 Programa detalle actualizado: {filas_programa_detalle} fila(s)")
+            
+            # ✅ Opcional: Log si no se actualizó (puede que no haya programa vinculado)
+            if filas_programa_detalle == 0:
+                print(f"ℹ️ INFO: No se actualizó programa_produccion_detalle - puede que no haya vinculación o ya esté EN_PROCESO")
 
             if filas_ciclo == 0:
                 print(f"❌ WARNING: No se encontró ciclo con ID {ciclo_id}")
@@ -569,6 +603,8 @@ class ProdOperacionesDAO:
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
+        ProgramaProd = ProgramaProduccionDao()
+        programa_completado = False
         try:
             print(f"🏁 DEBUG: Finalizando ciclo_id={ciclo_id} por usuario={usuario_id}")
             
@@ -719,24 +755,75 @@ class ProdOperacionesDAO:
                 
                 if filas_orden > 0:
                     orden_completada = True
+      
+                    # 1. Actualizar el detalle del programa a FINALIZADO
+                    cur.execute("""
+                        UPDATE programa_produccion_detalle
+                        SET estado_op = 'FINALIZADO', fecha_modificacion = NOW()
+                        WHERE id_programa = (
+                            SELECT programa_produccion_id FROM orden_produccion_cabecera WHERE id = %s
+                        )
+                        AND codigo_item = (
+                            SELECT producto_id FROM orden_produccion_cabecera WHERE id = %s
+                        )
+                    """, (orden_produccion_id, orden_produccion_id))
+
+                    filas_programa_detalle = cur.rowcount
+                    print(f"🔄 Detalle actualizado a FINALIZADO: {filas_programa_detalle} fila(s)")
+                 
+                    # 2. Obtener el ID del programa
+                    cur.execute("SELECT programa_produccion_id FROM orden_produccion_cabecera WHERE id = %s", (orden_produccion_id,))
+                    resultado_prog = cur.fetchone()
+
+                    if resultado_prog and resultado_prog[0]:
+                        programa_id = resultado_prog[0]
+
+                        # 3. Verificar si todos los detalles del programa están FINALIZADOS
+                        cur.execute("""
+                            SELECT COUNT(*) FROM programa_produccion_detalle
+                            WHERE id_programa = %s AND estado_op != 'FINALIZADO'
+                        """, (programa_id,))
+                        pendientes = cur.fetchone()[0]
+                    
+                        if pendientes == 0:
+                            # 4. Actualizar cabecera del programa a COMPLETADO (id_estado = 17)
+                            cur.execute("""
+                                UPDATE programa_produccion
+                                SET id_estado = 17, fecha_modificacion = NOW()
+                                WHERE id_programa = %s AND id_estado != 17
+                            """, (programa_id,))
+                            programa_completado = True
+                            print(f"✅ Programa {programa_id} marcado como COMPLETADO (id_estado=17)")
+                        else:
+                            print(f"ℹ️ Programa {programa_id} tiene {pendientes} detalle(s) no finalizados.")
+                    else:
+                        print("⚠️ La orden no tiene asociado un programa de producción.")
 
             # ✅ 9. COMMIT
+
             con.commit()
             print(f"💾 COMMIT ejecutado exitosamente")
             print(f"✅ Ciclo {ciclo_id} finalizado correctamente")
-            
-            mensaje = 'Orden de producción completada' if orden_completada else 'Etapa finalizada correctamente'
-            
+
+            # Construir mensaje de retorno
+            mensaje = ''
+            if orden_completada:
+                mensaje = 'Orden de producción completada'
+                if programa_completado:
+                    mensaje += ' y el programa de producción se marcó como COMPLETADO'
+            else:
+                mensaje = 'Etapa finalizada correctamente'
+
             return {
-                'success': True, 
+                'success': True,
                 'message': mensaje,
                 'ciclo_id': ciclo_id,
                 'etapa_id': etapa_id,
                 'orden_produccion_id': orden_produccion_id,
                 'orden_completada': orden_completada,
+                'programa_completado': programa_completado,   # ← Nuevo campo
                 'progreso_orden': f'{ciclos_completados}/{total_ciclos}'
             }
-
         except Exception as e:
             con.rollback()
             print(f"❌ Error finalizar_etapa_produccion: {str(e)}")

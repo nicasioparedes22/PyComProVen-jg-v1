@@ -145,6 +145,91 @@ class PresupuestoProveedorDAO:
             con.close()
         return diccionario_presup
     
+
+    
+    def obtener_presupuesto_proveedor_aprobada_oc(self):
+        diccionario_presup = []
+        sqlPedidoCabecera = """ 
+        SELECT distinct
+                    cp.id_cotizacion_proveedor,
+                    cp.nro_presupuesto,
+                    cp.fecha_vigencia ,
+                    cp.fecha_entrega ,
+                    cp.fecha_vencimiento,
+                    cp.creacion_fecha,
+                   cp.observacion AS observacion_cotizacion,
+                      p.ruc_nro_identificador AS ruc,
+                    p.razon_social AS nombre_proveedor,
+                    u.username AS nombre_usuario, 
+                    e_cot.descripcion AS descripcion_estado_cotizacion,
+                  sum(cpd.cantidad_cotizada * cpd.precio_unitario) as total_cotizacion
+
+                FROM
+                    public.cotizacion_proveedor AS cp
+                LEFT JOIN
+                    public.cotizacion_proveedor_detalle AS cpd ON cp.id_cotizacion_proveedor = cpd.id_cotizacion_proveedor
+                LEFT JOIN
+                    public.proveedores AS p ON cp.proveedor_id = p.id_proveedor
+                LEFT JOIN
+                    public.usuarios AS u ON cp.usuario_id = u.id_usuario
+                LEFT JOIN
+                    public.estados AS e_cot ON cp.estado_id = e_cot.id
+                LEFT JOIN
+                    public.pedido_compras_proveedores AS pcp ON cp.pedido_compra_id = pcp.id_pedido_compra
+                LEFT JOIN
+                    public.unidad_medida AS um ON cpd.unidad_medida_id = um.id
+                    where e_cot.descripcion  in('Aprobado')
+                    AND NOT EXISTS (
+                            SELECT 1 
+                            FROM public.orden_compra oc 
+                            WHERE oc.cotizacion_proveedor_id  = cp.id_cotizacion_proveedor 
+                            AND  oc.estado_id = 13 
+                        )
+                     group by  cp.id_cotizacion_proveedor,
+                    cp.nro_presupuesto,
+                    cp.fecha_vigencia ,
+                    cp.fecha_entrega ,
+                    cp.fecha_vencimiento,
+                    cp.creacion_fecha,
+                   cp.observacion ,
+                      p.ruc_nro_identificador ,
+                    p.razon_social ,
+                    u.username , 
+                    e_cot.descripcion;
+            """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlPedidoCabecera)
+            pedidos = cur.fetchall()
+            if not pedidos:
+                return []
+            for pedido in pedidos:
+                diccionario_presu = {
+                        'id_cotizacion_proveedor': pedido[0],
+                        'nro_presupuesto': pedido[1],
+                        'fecha_vigencia': to_iso_date(pedido[2]),
+                        'fecha_entrega': to_iso_date(pedido[3]),
+                        'fecha_vencimiento': to_iso_date(pedido[4]),
+                        'creacion_fecha': to_iso_date(pedido[5]),
+                        'observacion_cotizacion': pedido[6],
+                        'ruc': pedido[7],
+                        'nombre_proveedor': pedido[8],
+                        'nombre_usuario': pedido[9],
+                        'descripcion_estado_cotizacion': pedido[10],
+                        'total_cotizacion': float(pedido[11]) if pedido[11] is not None else 0.0
+                    }
+         
+           
+                diccionario_presup.append(diccionario_presu)
+        except psycopg2.Error as e:
+            print(f"Error al obtener pedidos de proveedores: {e}")
+            diccionario_presup =[]
+        finally:
+            cur.close()
+            con.close()
+        return diccionario_presup
    
 
     def registrar_cotizacion(

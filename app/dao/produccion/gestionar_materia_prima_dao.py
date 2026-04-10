@@ -85,7 +85,7 @@ class GestionarMateriaPrimaDao:
                 fecha_creacion, 
                 fecha_modificacion,
                 observaciones
-        FROM public.programa_produccion where id_estado = 5  order by periodo_producir desc;
+        FROM public.programa_produccion where id_estado in(5,18)  order by periodo_producir desc;
         '''
         
         conexion = Conexion()
@@ -1044,7 +1044,7 @@ class GestionarMateriaPrimaDao:
                 FROM programa_produccion a
                 join programa_produccion_detalle ab on ab.id_programa = a.id_programa 
                 join items i on i.codigo_item = ab.codigo_item 
-                where a.id_estado = 5 and ab.id_programa = %s
+                where a.id_estado in(5,18) and ab.id_programa = %s and estado_op != 'FINALIZADO'
             """
             #obtener conexion
             conexion = Conexion()

@@ -1297,6 +1297,24 @@ class OrdenProduccionDao:
                     fecha_inicio_solo, hora_inicio, fecha_fin_solo, hora_fin,
                     fecha_hora_inicio, fecha_hora_fin, observaciones, estado_id, usuario_id
                 ))
+                # 2. Ahora actualizamos el detalle del programa vinculado
+
+                sql_actualizar_detalle_programa = """
+                    UPDATE programa_produccion_detalle 
+                    SET estado_op = 'VINCULADO' 
+                    WHERE id_programa = %s AND codigo_item = %s
+                """
+                # Ejecutamos con los datos que ya tenés en el método
+                cur.execute(sql_actualizar_detalle_programa, (programa_id, producto_id))
+
+                # 3. También actualizamos la cabecera del programa 
+                # para que pase de 'PENDIENTE' a 'UTILIZADO' o 'EN PROCESO'
+                sql_actualizar_cabecera_programa = """
+                    UPDATE programa_produccion 
+                    SET id_estado = 18  -- ID 6 suele ser 'UTILIZADO' o 'EN PROCESO' en tu tabla de estados
+                    WHERE id_programa = %s
+                """
+                cur.execute(sql_actualizar_cabecera_programa, (programa_id,))
                 
                 # Obtener ID de la orden
                 cur.execute("""
