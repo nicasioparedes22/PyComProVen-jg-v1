@@ -424,16 +424,15 @@ $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
 // INPUT → permitir solo números, punto y coma
 $('#detalleTable tbody').on('input', '.cantidad-insumo', function () {
     let valor = $(this).val();
-
     valor = valor.replace(/[^0-9.,]/g, '');
-
     $(this).val(valor);
 });
 
 
-// BLUR → formatear número estilo PY
 $('#detalleTable tbody').on('blur', '.cantidad-insumo', function () {
     let valor = $(this).val();
+
+    if (!valor) return; // no tocar si está vacío
 
     let formateado = formatearNumeroPY(valor);
 
@@ -726,30 +725,70 @@ $('#detalleTable tbody').on('blur', '.cantidad-insumo', function () {
           .catch(() => {});
       });
 
-      
-function formatearNumeroPY(valor) {
-    if (!valor) return '';
-    let str = valor.toString().trim();
 
-    // -- NUEVA LÓGICA INTELIGENTE --
-    // Si tiene un punto y no tiene coma (ej: "0.36" o "12.5")
-    if (str.includes('.') && !str.includes(',')) {
-        let partes = str.split('.');
-        // Si no tiene exactamente 3 dígitos después del punto, o si el entero es "0"
-        if (partes[partes.length - 1].length !== 3 || partes[0] === '0') {
-            str = str.replace(/\./g, ','); // Convertimos ese punto a coma decimal
+      function formatearNumeroPY(valor) {
+    if (valor === null || valor === undefined) return '';
+
+    let str = valor.toString().trim();
+    if (str === '') return '';
+
+    // dejar solo números, coma y punto
+    str = str.replace(/[^0-9.,]/g, '');
+
+    let numero;
+
+    // Caso: tiene coma y punto
+    if (str.includes(',') && str.includes('.')) {
+        if (str.lastIndexOf('.') > str.lastIndexOf(',')) {
+            // último separador es punto => decimal estilo USA
+            str = str.replace(/,/g, '');
+            numero = parseFloat(str);
+        } else {
+            // último separador es coma => decimal estilo PY/ES
+            str = str.replace(/\./g, '').replace(',', '.');
+            numero = parseFloat(str);
         }
     }
+    // Caso: tiene más de un punto y no tiene coma
+    else if ((str.match(/\./g) || []).length > 1) {
+        const ultimaPos = str.lastIndexOf('.');
+        const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
+        const parteDecimal = str.substring(ultimaPos + 1);
+        str = parteEntera + '.' + parteDecimal;
+        numero = parseFloat(str);
+    }
+    // Caso: tiene más de una coma y no tiene punto
+    else if ((str.match(/,/g) || []).length > 1) {
+        const ultimaPos = str.lastIndexOf(',');
+        const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
+        const parteDecimal = str.substring(ultimaPos + 1);
+        str = parteEntera + '.' + parteDecimal;
+        numero = parseFloat(str);
+    }
+    // Solo coma
+    else if (str.includes(',')) {
+        str = str.replace(/\./g, '').replace(',', '.');
+        numero = parseFloat(str);
+    }
+    // Solo punto
+    else if (str.includes('.')) {
+        const partes = str.split('.');
+        if (partes.length === 2 && partes[1].length <= 3) {
+            // decimal
+            numero = parseFloat(str);
+        } else {
+            // miles
+            str = str.replace(/\./g, '');
+            numero = parseFloat(str);
+        }
+    }
+    // Entero puro
+    else {
+        numero = parseFloat(str);
+    }
 
-    // Normalizar: quitar puntos (miles) y cambiar coma por punto (JS flotante)
-    let limpio = str
-        .replace(/\./g, '')   
-        .replace(',', '.');   
+    if (isNaN(numero)) return valor;
 
-    let numero = parseFloat(limpio);
-    if (isNaN(numero)) return '';
-
-    // Formatear estilo PY: miles con punto, decimal con coma
     return numero.toLocaleString('es-PY', {
         minimumFractionDigits: 0,
         maximumFractionDigits: 3
@@ -757,23 +796,51 @@ function formatearNumeroPY(valor) {
 }
 
 function convertirNumero(valor) {
-    if (!valor && valor !== 0) return 0;
-    let str = valor.toString().trim();
+    if (valor === null || valor === undefined || valor === '') return 0;
 
-    // Aplicamos la misma lógica inteligente antes de guardar
-    if (str.includes('.') && !str.includes(',')) {
-        let partes = str.split('.');
-        if (partes[partes.length - 1].length !== 3 || partes[0] === '0') {
-            str = str.replace(/\./g, ',');
+    let str = valor.toString().trim();
+    str = str.replace(/[^0-9.,]/g, '');
+
+    // Si hay punto y coma, asumimos que el último separador es decimal
+    if (str.includes('.') && str.includes(',')) {
+        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+            // 1.002,36
+            str = str.replace(/\./g, '').replace(',', '.');
+        } else {
+            // 1,002.36
+            str = str.replace(/,/g, '');
+        }
+    }
+    // Si hay varios puntos, el último es decimal
+    else if ((str.match(/\./g) || []).length > 1) {
+        const ultimaPos = str.lastIndexOf('.');
+        const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
+        const parteDecimal = str.substring(ultimaPos + 1);
+        str = parteEntera + '.' + parteDecimal;
+    }
+    // Si hay varias comas, la última es decimal
+    else if ((str.match(/,/g) || []).length > 1) {
+        const ultimaPos = str.lastIndexOf(',');
+        const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
+        const parteDecimal = str.substring(ultimaPos + 1);
+        str = parteEntera + '.' + parteDecimal;
+    }
+    // Solo coma decimal
+    else if (str.includes(',')) {
+        str = str.replace(/\./g, '').replace(',', '.');
+    }
+    // Solo punto: decidir si es miles o decimal
+    else if (str.includes('.')) {
+        const partes = str.split('.');
+        if (!(partes.length === 2 && partes[1].length <= 3)) {
+            str = str.replace(/\./g, '');
         }
     }
 
-    let limpio = str
-        .replace(/\./g, '')  
-        .replace(',', '.');  
-        
-    return parseFloat(limpio) || 0;
+    return parseFloat(str) || 0;
 }
+
+
 
 
 

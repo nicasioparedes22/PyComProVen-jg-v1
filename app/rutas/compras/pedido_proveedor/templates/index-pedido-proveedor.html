@@ -440,7 +440,7 @@
    let tablaProveedores;
    let tablaPedidoProveedores;
    let cargandoPedido = false; // ← agregar acá
-
+  let pedidoCargadoDesdeBusqueda = false;
   const extra_settings_select2 = {
         placeholder: "...",
         theme: "bootstrap4",
@@ -448,791 +448,1024 @@
 
   $(function () {
 
-      $('#sucursal').select2({
-      ...extra_settings_select2,
-      placeholder: 'Seleccione sucursal...', // sobreescribe el genérico si quieres
-      allowClear: true
-    });
+          $('#sucursal').select2({
+          ...extra_settings_select2,
+          placeholder: 'Seleccione sucursal...', // sobreescribe el genérico si quieres
+          allowClear: true
+        });
+
+
+function formatearNumeroPY(valor) {
+  if (valor === null || valor === undefined) return '';
+
+  let str = valor.toString().trim();
+  if (str === '') return '';
+
+  str = str.replace(/[^0-9.,]/g, '');
+
+  let numero;
+
+  // Tiene coma y punto
+  if (str.includes(',') && str.includes('.')) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      // formato PY: 26.000,36
+      str = str.replace(/\./g, '').replace(',', '.');
+      numero = parseFloat(str);
+    } else {
+      // formato USA: 26,000.36
+      str = str.replace(/,/g, '');
+      numero = parseFloat(str);
+    }
+  }
+  // Varias comas
+  else if ((str.match(/,/g) || []).length > 1) {
+    const ultimaPos = str.lastIndexOf(',');
+    const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
+    const parteDecimal = str.substring(ultimaPos + 1);
+    str = parteEntera + '.' + parteDecimal;
+    numero = parseFloat(str);
+  }
+  // Varios puntos
+  else if ((str.match(/\./g) || []).length > 1) {
+    const ultimaPos = str.lastIndexOf('.');
+    const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
+    const parteDecimal = str.substring(ultimaPos + 1);
+    str = parteEntera + '.' + parteDecimal;
+    numero = parseFloat(str);
+  }
+  // Solo coma
+  else if (str.includes(',')) {
+    str = str.replace(/\./g, '').replace(',', '.');
+    numero = parseFloat(str);
+  }
+  // Solo punto
+  else if (str.includes('.')) {
+    const partes = str.split('.');
+
+    if (partes.length === 2) {
+      // 26.000 => miles
+      if (partes[1].length === 3 && partes[0].length >= 1) {
+        str = str.replace(/\./g, '');
+        numero = parseFloat(str);
+      } else {
+        // 26.5 o 26.36 => decimal
+        numero = parseFloat(str);
+      }
+    } else {
+      str = str.replace(/\./g, '');
+      numero = parseFloat(str);
+    }
+  }
+  // Entero
+  else {
+    numero = parseFloat(str);
+  }
+
+  if (isNaN(numero)) return valor;
+
+  return numero.toLocaleString('es-PY', {
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 3
+  });
+}
+
+ 
+
+function convertirNumero(valor) {
+  if (valor === null || valor === undefined || valor === '') return 0;
+
+  let str = valor.toString().trim();
+  str = str.replace(/[^0-9.,]/g, '');
+
+  // Tiene coma y punto
+  if (str.includes('.') && str.includes(',')) {
+    if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
+      // 26.000,36
+      str = str.replace(/\./g, '').replace(',', '.');
+    } else {
+      // 26,000.36
+      str = str.replace(/,/g, '');
+    }
+  }
+  // Varios puntos
+  else if ((str.match(/\./g) || []).length > 1) {
+    const ultimaPos = str.lastIndexOf('.');
+    const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
+    const parteDecimal = str.substring(ultimaPos + 1);
+    str = parteEntera + '.' + parteDecimal;
+  }
+  // Varias comas
+  else if ((str.match(/,/g) || []).length > 1) {
+    const ultimaPos = str.lastIndexOf(',');
+    const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
+    const parteDecimal = str.substring(ultimaPos + 1);
+    str = parteEntera + '.' + parteDecimal;
+  }
+  // Solo coma
+  else if (str.includes(',')) {
+    str = str.replace(/\./g, '').replace(',', '.');
+  }
+  // Solo punto
+  else if (str.includes('.')) {
+    const partes = str.split('.');
+
+    if (partes.length === 2) {
+      // 26.000 => miles
+      if (partes[1].length === 3 && partes[0].length >= 1) {
+        str = str.replace(/\./g, '');
+      }
+      // 26.5 o 26.36 => decimal, no tocar
+    } else {
+      str = str.replace(/\./g, '');
+    }
+  }
+
+  return parseFloat(str) || 0;
+}
+        // Enviar
+
+            // proviene del servidor
+        const data_from_server = {
+              url_pedido_nterno: "{{ url_for('pedidointmod.save_pedido_interno') }}",
+              url_listar_pedido_interno: "{{ url_for('pedidointmod.list_pedidos_internos') }}",
+              url_get_pedido_interno: "{{ url_for('pedidointmod.get_pedido_interno_by_id') }}",
+              url_aprobar_pedido_interno: "{{ url_for('pedidointmod.aprobar_pedido_interno',  id=0) }}",
+              url_obtener_proveedor: "{{ url_for('pedidoprovemod.get_proveedor') }}",
+              url_obtener_pedido : "{{ url_for('pedidoprovemod.get_pedido_proveedor') }}",
+              url_pedido_registrar: "{{ url_for('pedidoprovemod.registrar_pedido') }}",
+              url_get_peedido_proveedor_by_id: "{{ url_for('pedidoprovemod.get_pedido_proveedor_by_id', id=0) }}",
+              url_anular_pedido_proveedor: "{{ url_for('pedidoprovemod.anular_pedido_proveedor',  id=0) }}",
+              url_generar_pdf_pedido_proveedor: "{{ url_for('pdfcomprasmod.generar_pdf_pedido_proveedor', id_pedido=0) }}",
+            }
 
 
 
-     // Enviar
-
-        // proviene del servidor
-    const data_from_server = {
-          url_pedido_nterno: "{{ url_for('pedidointmod.save_pedido_interno') }}",
-          url_listar_pedido_interno: "{{ url_for('pedidointmod.list_pedidos_internos') }}",
-          url_get_pedido_interno: "{{ url_for('pedidointmod.get_pedido_interno_by_id') }}",
-          url_aprobar_pedido_interno: "{{ url_for('pedidointmod.aprobar_pedido_interno',  id=0) }}",
-          url_obtener_proveedor: "{{ url_for('pedidoprovemod.get_proveedor') }}",
-          url_obtener_pedido : "{{ url_for('pedidoprovemod.get_pedido_proveedor') }}",
-          url_pedido_registrar: "{{ url_for('pedidoprovemod.registrar_pedido') }}",
-          url_get_peedido_proveedor_by_id: "{{ url_for('pedidoprovemod.get_pedido_proveedor_by_id', id=0) }}",
-          url_anular_pedido_proveedor: "{{ url_for('pedidoprovemod.anular_pedido_proveedor',  id=0) }}",
-          url_generar_pdf_pedido_proveedor: "{{ url_for('pdfcomprasmod.generar_pdf_pedido_proveedor', id_pedido=0) }}",
+        function obtenerPedidosInternos(json) {
+          // Si tu endpoint devuelve directamente un array, basta con:
+          return json;
+          // Si devolvieses { data: [...] }, sería:
+          // return json.data;
         }
 
 
+          if ( ! $.fn.dataTable.isDataTable('#tablaPedidoProveedores') ) {
+          
+              tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable({
+                  autoWidth: false,
+                    ajax: {
+                      url: data_from_server.url_obtener_pedido,  // tu endpoint que devuelve JSON
+                      dataSrc: ''
+                    },
+                    columns: [
+                      { data: 'nro_pedido' },
+                      { data: 'ruc' },
+                      { data: 'razon_social' },
+                      { data: 'fecha_alta'},
+                      {data: 'fecha_entrega_plazo_pedido' },
+                      { data: 'estado_pedido' },
+                      {
+                        data: null,
+                        orderable: false,
+                        render: function(data, type, row) {
+                                  console.log('tabla '+row);
+                                  // row sí está definido aquí
+                                  return '<button '
+                                      +   'class="btn btn-success btn-sm seleccionarPedidoProevedorBtn" '
+                                      +   'data-id="' + row.id_pedido_compra + '">'
+                                      +   'Seleccionar'
+                                      + '</button>';
+                                }
+                      }
+                    ],
+                      columnDefs: [
+                      { width: '250px', targets: 0 }, // Nro Pedido
+                      { width: '80px', targets: 5 }, // Estado
+                      { width: '90px', targets: 6 }  // Acción
+                    ],
+                      order: [[3, 'desc']],  // columna 3 = Fecha Alta
 
-    function obtenerPedidosInternos(json) {
-      // Si tu endpoint devuelve directamente un array, basta con:
-      return json;
-      // Si devolvieses { data: [...] }, sería:
-      // return json.data;
-    }
+                    language: { url: '/static/assets/plugins/datatables/es-ES.json' }
+                  });
+              }else{
+
+                  tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable();
+
+                }
 
 
-       if ( ! $.fn.dataTable.isDataTable('#tablaPedidoProveedores') ) {
-      
-          tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable({
-              autoWidth: false,
+            if ( ! $.fn.dataTable.isDataTable('#tablaProveedores') ) {
+          
+              tablaProveedores = $('#tablaProveedores').DataTable({
+                    ajax: {
+                      url: data_from_server.url_obtener_proveedor,  // tu endpoint que devuelve JSON
+                      dataSrc: ''
+                    },
+                    columns: [
+                      { data: 'id_proveedor' },
+                      { data: 'ruc' },
+                      { data: 'razon_social' },
+                      {data: 'direccion' },
+                      { data: 'email' },
+                      { data: 'telefono' },
+                      {
+                        data: null,
+                        orderable: false,
+                        render: function(data, type, row) {
+                                  console.log(row);
+                                  // row sí está definido aquí
+                                  return '<button '
+                                      +   'class="btn btn-success btn-sm seleccionarProevedorBtn" >'
+                                      +   'Seleccionar'
+                                      + '</button>';
+                                }
+                      }
+                    ],
+                    language: { url: '/static/assets/plugins/datatables/es-ES.json' }
+                  });
+              }else{
+
+                  tablaProveedores = $('#tablaProveedores').DataTable();
+
+                }
+
+
+        if ( ! $.fn.dataTable.isDataTable('#tablaSolicitudes') ) {
+          tablaSolicitudes = $('#tablaSolicitudes').DataTable({
                 ajax: {
-                  url: data_from_server.url_obtener_pedido,  // tu endpoint que devuelve JSON
-                  dataSrc: ''
+                  url: data_from_server.url_listar_pedido_interno,  // tu endpoint que devuelve JSON
+                  dataSrc: function(json) {
+                      return json.filter(function(item) {
+                      return item.estado === 'Aprobado' || item.estado === 'Utilizado';
+                    });
+                  
+                  }
                 },
                 columns: [
-                  { data: 'nro_pedido' },
-                  { data: 'ruc' },
-                  { data: 'razon_social' },
-                  { data: 'fecha_alta'},
-                  {data: 'fecha_entrega_plazo_pedido' },
-                  { data: 'estado_pedido' },
+                  { data: 'nro_solicitud' },
+                  { data: 'fecha' },
+                  { data: 'nombres' },
+                  {data: 'funcionario_registro' },
+                  { data: 'estado' },
                   {
                     data: null,
                     orderable: false,
                     render: function(data, type, row) {
-                              console.log('tabla '+row);
                               // row sí está definido aquí
                               return '<button '
-                                  +   'class="btn btn-success btn-sm seleccionarPedidoProevedorBtn" '
-                                  +   'data-id="' + row.id_pedido_compra + '">'
+                                  +   'class="btn btn-success btn-sm seleccionarSolicitudBtn" '
+                                  +   'data-id="' + row.id_solicitud + '">'
                                   +   'Seleccionar'
                                   + '</button>';
                             }
                   }
                 ],
-                  columnDefs: [
-                  { width: '250px', targets: 0 }, // Nro Pedido
-                  { width: '80px', targets: 5 }, // Estado
-                  { width: '90px', targets: 6 }  // Acción
-                ],
+                  order: [[1, 'desc']],
+
                 language: { url: '/static/assets/plugins/datatables/es-ES.json' }
               });
-          }else{
+        }else{
+            tablaSolicitudes = $('#tablaSolicitudes').DataTable();
 
-              tablaPedidoProveedores = $('#tablaPedidoProveedores').DataTable();
+          }
+          $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
+              tablaSolicitudes.ajax.reload(function() {
+            // 2. Cuando termine de cargar, mostrar el modal
+            $('#modalBuscarSolicitud').modal('show');
+        }, false);
 
-            }
-
-
-        if ( ! $.fn.dataTable.isDataTable('#tablaProveedores') ) {
-      
-          tablaProveedores = $('#tablaProveedores').DataTable({
-                ajax: {
-                  url: data_from_server.url_obtener_proveedor,  // tu endpoint que devuelve JSON
-                  dataSrc: ''
-                },
-                columns: [
-                  { data: 'id_proveedor' },
-                  { data: 'ruc' },
-                  { data: 'razon_social' },
-                  {data: 'direccion' },
-                  { data: 'email' },
-                  { data: 'telefono' },
-                  {
-                    data: null,
-                    orderable: false,
-                    render: function(data, type, row) {
-                              console.log(row);
-                              // row sí está definido aquí
-                              return '<button '
-                                  +   'class="btn btn-success btn-sm seleccionarProevedorBtn" >'
-                                  +   'Seleccionar'
-                                  + '</button>';
-                            }
-                  }
-                ],
-                language: { url: '/static/assets/plugins/datatables/es-ES.json' }
-              });
-          }else{
-
-              tablaProveedores = $('#tablaProveedores').DataTable();
-
-            }
-
-
-    if ( ! $.fn.dataTable.isDataTable('#tablaSolicitudes') ) {
-      tablaSolicitudes = $('#tablaSolicitudes').DataTable({
-            ajax: {
-              url: data_from_server.url_listar_pedido_interno,  // tu endpoint que devuelve JSON
-              dataSrc: function(json) {
-                  return json.filter(function(item) {
-                  return item.estado === 'Aprobado' || item.estado === 'Utilizado';
-                });
-              
-              }
-            },
-            columns: [
-              { data: 'nro_solicitud' },
-              { data: 'fecha' },
-              { data: 'nombres' },
-              {data: 'funcionario_registro' },
-              { data: 'estado' },
-              {
-                data: null,
-                orderable: false,
-                render: function(data, type, row) {
-                          // row sí está definido aquí
-                          return '<button '
-                              +   'class="btn btn-success btn-sm seleccionarSolicitudBtn" '
-                              +   'data-id="' + row.id_solicitud + '">'
-                              +   'Seleccionar'
-                              + '</button>';
-                        }
-              }
-            ],
-            language: { url: '/static/assets/plugins/datatables/es-ES.json' }
           });
-    }else{
-         tablaSolicitudes = $('#tablaSolicitudes').DataTable();
-
-      }
-       $('#modalBuscarSolicitud').on('shown.bs.modal', function() {
-           tablaSolicitudes.ajax.reload(function() {
-        // 2. Cuando termine de cargar, mostrar el modal
-        $('#modalBuscarSolicitud').modal('show');
-    }, false);
-
-      });
 
 
-      
-    $('.select2bs4').select2({
-        theme: 'bootstrap4',
-        placeholder: "Seleccione...",
-        allowClear: true,
-      dropdownParent: $('.content-wrapper')
-    });
+          $('#detalleTable tbody').on('input', '.cantidad-insumo', function () {
+              let valor = $(this).val();
 
- 
-    const detalleTable = $('#detalleTable').DataTable({
-      paging: true,
-      searching: true,
-      info: true,
-      ordering: false,
-      autoWidth: true,
-      language: { emptyTable: 'No hay insumos agregados.' },
-      drawCallback: function () {
-        // PAGINACION GLOBAL: numera filas de forma absoluta (no por página)
-        const api = this.api();
-        const pageInfo = api.page.info();
-        api.column(0, { page: 'current' }).nodes().each(function (cell, i) {
-          cell.innerHTML = pageInfo.start + i + 1;
+              valor = valor.replace(/[^0-9.,]/g, '');
+              valor = valor.replace(/([.,])\1+/g, '$1');
+
+              $(this).val(valor);
+            });
+$('#detalleTable tbody').on('blur', '.cantidad-insumo', function () {
+  const valor = $(this).val().trim();
+
+  if (!valor) return;
+
+  const numero = convertirNumero(valor);
+
+  if (!isNaN(numero) && numero > 0) {
+    $(this).val(formatearNumeroPY(numero));
+  }
+});
+
+        $('.select2bs4').select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione...",
+            allowClear: true,
+          dropdownParent: $('.content-wrapper')
         });
-      }
-    });
 
-    const insumos = {{ insumos_js | tojson }};
+    
+        const detalleTable = $('#detalleTable').DataTable({
+          paging: true,
+          searching: true,
+          info: true,
+          ordering: false,
+          autoWidth: true,
+          language: { emptyTable: 'No hay insumos agregados.' },
+          drawCallback: function () {
+            // PAGINACION GLOBAL: numera filas de forma absoluta (no por página)
+            const api = this.api();
+            const pageInfo = api.page.info();
+            api.column(0, { page: 'current' }).nodes().each(function (cell, i) {
+              cell.innerHTML = pageInfo.start + i + 1;
+            });
+          }
+        });
 
-      function crearSelect2Insumo(selectedId) {
-      let html = `
-        <select class="form-control form-control-sm select2-insumo" required>
-          <option value="" data-codigo="">Seleccione...</option>
-      `;
-      insumos.forEach(ins => {
-        html += `
-          <option
-            value="${ins.id}"
-            data-codigo="${ins.codigo_item}"
-          ${ins.id === selectedId ? ' selected' : ''}>
-            ${ins.text}
-          </option>
-        `;
-      });
-      html += `</select>`;
-      return html;
-    }
+        const insumos = {{ insumos_js | tojson }};
 
+          function crearSelect2Insumo(selectedId) {
+          let html = `
+            <select class="form-control form-control-sm select2-insumo" required>
+              <option value="" data-codigo="">Seleccione...</option>
+          `;
+          insumos.forEach(ins => {
+            html += `
+              <option
+                value="${ins.id}"
+                data-codigo="${ins.codigo_item}"
+              ${ins.id === selectedId ? ' selected' : ''}>
+                ${ins.text}
+              </option>
+            `;
+          });
+          html += `</select>`;
+          return html;
+        }
 
 
         function agregarFila(insumoId = '', cantidad = '') {
           let unidad = '', codigo_item = '', impuesto = '';
           if (insumoId) {
             const ins = insumos.find(x => x.id == insumoId) || {};
-            unidad      = ins.uni_abre     || '';
-            codigo_item = ins.codigo_item  || '';
+            unidad      = ins.uni_abre || '';
+            codigo_item = ins.codigo_item || '';
             impuesto    = ins.impuesto_descripcion || '';
+          }
+
+          let cantidadFormateada = '';
+          if (cantidad !== '' && cantidad !== null && cantidad !== undefined) {
+            cantidadFormateada = formatearNumeroPY(cantidad);
           }
 
           detalleTable.row.add([
             '',
-            `<span class="codigo-item">${codigo_item}</span>`, // columna de código
+            `<span class="codigo-item">${codigo_item}</span>`,
             crearSelect2Insumo(insumoId),
-            `<span class="unidad-medida">${unidad}</span>`,    // columna de unidad
-            `<span class="impuesto-descripcion">${impuesto}</span>`, // <-- IMPUESTO
+            `<span class="unidad-medida">${unidad}</span>`,
+            `<span class="impuesto-descripcion">${impuesto}</span>`,
             `<input
-                type="number"
-                class="form-control form-control-sm cantidad-insumo"
-                min="0.001"
+                type="text"
+                class="form-control form-control-sm cantidad-insumo text-right"
                 required
-                step="any"
-                value="${cantidad || ''}"
+                value="${cantidadFormateada}"
             >`,
             '<button type="button" class="btn btn-danger btn-sm btnEliminarFila" title="Eliminar"><i class="fas fa-trash"></i></button>'
           ]).draw(false);
-          // ... resto igual ...
-          
 
-          // Actualizar el impuesto cuando cambies el select:
+          const pageInfo = detalleTable.page.info();
+          detalleTable.page(pageInfo.pages - 1).draw(false);
+
           const $newSelect = $('#detalleTable tbody tr:last .select2-insumo');
-              $newSelect.select2({
-                theme: 'bootstrap4',
-                placeholder: "Seleccione...",
-                width: 'resolve',
-                dropdownParent: $('.detalle-insumos-scroll') // ajusta si lo necesitas
-              });
-
-          $newSelect.on('change', function () {
-            const val = $(this).val();
-            const ins = insumos.find(x => x.id == val) || {};
-            $(this).closest('tr')
-              .find('.unidad-medida').text(ins.uni_abre        || '')
-              .end()
-              .find('.codigo-item').text(ins.codigo_item       || '')
-              .end()
-              .find('.impuesto-descripcion').text(ins.impuesto_descripcion || '');
+          $newSelect.select2({
+            theme: 'bootstrap4',
+            placeholder: "Seleccione...",
+            width: 'resolve',
+            dropdownParent: $('.detalle-insumos-scroll')
           });
-          // ...
+
+      $newSelect.on('change', function () {
+          const $fila = $(this).closest('tr');
+          const val = $(this).val();
+
+          if (!val) {
+            $fila.find('.unidad-medida').text('');
+            $fila.find('.codigo-item').text('');
+            $fila.find('.impuesto-descripcion').text('');
+            return;
+          }
+
+          if (insumoYaExisteEnOtraFila($fila, val)) {
+            mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
+
+            $(this).val('').trigger('change.select2');
+
+            $fila.find('.unidad-medida').text('');
+            $fila.find('.codigo-item').text('');
+            $fila.find('.impuesto-descripcion').text('');
+
+            setTimeout(() => {
+              $(this).select2('open');
+            }, 0);
+
+            return;
+          }
+
+          const ins = insumos.find(x => x.id == val) || {};
+          $fila.find('.unidad-medida').text(ins.uni_abre || '');
+          $fila.find('.codigo-item').text(ins.codigo_item || '');
+          $fila.find('.impuesto-descripcion').text(ins.impuesto_descripcion || '');
+        });
+
+
+          if (!insumoId) {
+            setTimeout(() => $newSelect.select2('open'), 0);
+          }
         }
+              
 
 
 
 
+        agregarFila();
 
-    agregarFila();
+        $('#btnLimpiar').click(function() {
+            pedidoCargadoDesdeBusqueda = false;
 
-    $('#btnLimpiar').click(function() {
-      $('#formPredidoProvedor')[0].reset();
-      $('.select2bs4').val('').trigger('change');
-      $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
-      // limpiar todo los campos del formulario
-      $('#id_solicitud').val('');
-      $('#nroSolicitud').val('');
-      $('#id_proveedor').val('');
-      $('#proveedor').val('');
-      $('#id_pedido').val('');
-      $('#nroPedido').val('');
-      $('#sucursal').val('').trigger('change');
-      $('#tipo_docu').val('').trigger('change');
-      $('#fechaEntrega').val('');
-      $('#estado').val('9').trigger('change');
-
-
-
-      detalleTable.clear().draw();
-      agregarFila();
-    });
-
-    $('#btnGenerarPDF').on('click', function () {
-      const idPedido = $('#id_pedido').val();
-      if (!idPedido || parseInt(idPedido, 10) === 0) {
-        mostrarFlash('No hay pedido cargado para generar el PDF', 'warning');
-        return;
-      }
-
-
-      const url = data_from_server.url_generar_pdf_pedido_proveedor.replace('0', idPedido);
-      window.open(url, '_blank'); // Abre el PDF en una nueva pestaña
-      // Opcional: actualizar tabla después de generar PDF  una vez abierto el PDF 
-      
-     
-
-
-     $('#btnAnular,#btnGuardar').prop('disabled', true);
-
-    });
-
-    $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
-      detalleTable.row($(this).closest('tr')).remove().draw();
-      if (detalleTable.rows().count() === 0) agregarFila();
-    });
-    $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
-        if (e.key === 'Enter') {
-            e.preventDefault();
-            const $tr = $(this).closest('tr');
-            const insumoId = $tr.find('.select2-insumo').val();
-            const cantidad = $(this).val();
-
-            // Solo si insumo y cantidad tienen valor y estamos en la última fila
-            if (insumoId && cantidad && $tr.is(':last-child')) {
-
-                // --- VALIDACIÓN DUPLICADO ---
-                if (hayInsumosDuplicados()) {
-                    mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
-                    return; // No agrega la fila
-                }
-
-                agregarFila();
-            }
-        }
-    });
-
-
-     $('#tablaProveedores tbody').on('click', '.seleccionarProevedorBtn', function() {
-        const data = $('#tablaProveedores').DataTable()
-                        .row($(this).closest('tr'))
-                        .data();    // <-- aquí tienes el objeto completo (proveedor)
-          $('#id_proveedor').val(data.id_proveedor);
-          $('#proveedor').val(`${data.ruc} - ${data.razon_social}`);
-
-
-      // Y cerramos el modal de búsqueda
-      $('#modalBuscarProveedor').modal('hide');
+          $('#formPredidoProvedor')[0].reset();
+          $('.select2bs4').val('').trigger('change');
+          $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
+          // limpiar todo los campos del formulario
+          $('#id_solicitud').val('');
+          $('#nroSolicitud').val('');
+          $('#id_proveedor').val('');
+          $('#proveedor').val('');
+          $('#id_pedido').val('');
+          $('#nroPedido').val('');
+          $('#sucursal').val('').trigger('change');
+          $('#tipo_docu').val('').trigger('change');
+          $('#fechaEntrega').val('');
+          $('#estado').val('9').trigger('change');
 
 
 
-    });
-
-    //pedido proveedor
-    $('#tablaPedidoProveedores tbody').on('click', '.seleccionarPedidoProevedorBtn', function() {
-
-        const idPedidoProve = $(this).data('id');
-        $('#id_pedido').val(idPedidoProve);
-        const fila = $(this).parents('tr');
-        const nro  = fila.find('td:eq(0)').text();
-        $('#nroPedido').val(nro);
- 
-
-        // Construimos la URL con query string
-        const url = data_from_server.url_get_peedido_proveedor_by_id.replace(/0$/, idPedidoProve);
-
-        fetch(url, {
-        method: 'GET',
-      })
-        .then(res => {
-          if (!res.ok) throw new Error('No se pudo cargar el pedido');
-          return res.json();
-        })
-        .then(json => {
-
-          $('#id_pedido').val(json.id_pedido_compra);
-          $('#nroPedido').val(json.nro_pedido);
-          $('#sucursal').val(json.sucursal_id).trigger('change');
-          $('#tipo_docu').val(json.tipo_documen);
-          $('#id_tipo_docu').val(json.documento_id);
-          $('#id_proveedor').val(json.proveedor_id);
-          $('#proveedor').val(json.ruc + " - " + json.razon_social);
-          $('#id_solicitud').val(json.solicitud_pedidos_internos_id);
-          $('#nroSolicitud').val(json.nro_solicitud);
-          $('#estado').val(json.estado_id).trigger('change');
-          $('#fechaEntrega').val(json.fecha_entrega_plazo_pedido);
-               // habilitar el boton anular
-         
-          if(json.estado_id === 4 ){
-            $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
-          }
-
-          if (json.estado_id === 9) {
-               $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
-          }
-
-          if (json.estado_id === 7) {
-               $('#btnAnular,#btnGuardar').prop('disabled', true);
-          }
-
-          // 2) Rellenar detalle
           detalleTable.clear().draw();
-       json.detalle.forEach(f => {
-          const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
-          agregarFila(insumoMatch ? insumoMatch.id : '', f.cantidad);
-        });
-        })  
-        .catch(err => {
-          console.error(err);
-          mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+          agregarFila();
         });
 
- 
-      $('#modalBuscarPedidoProveedor').modal('hide');
-
-
-
-
-    });
-      $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {
-           tablaPedidoProveedores.ajax.reload(function() {
-        // 2. Cuando termine de cargar, mostrar el modal
-        $('#modalBuscarPedidoProveedor').modal('show');
-    }, false);
-
-      });
-
-    $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
-
-        const idSol = $(this).data('id');
-        $('#id_solicitud').val(idSol);
-        const fila = $(this).parents('tr');
-        const nro  = fila.find('td:eq(0)').text();
-        $('#nroSolicitud').val(nro);
-
-        // Construimos la URL con query string
-        const url = `${data_from_server.url_get_pedido_interno}?id_solicitud=${idSol}`;
-
-        fetch(url, {
-        method: 'GET',
-      })
-        .then(res => {
-          if (!res.ok) throw new Error('No se pudo cargar el pedido');
-          return res.json();
-        })
-        .then(json => {
-          // 1) Rellenar cabecera con los datos de "pedido"
-          const c = json.pedido;
-          console.log(json.detalle);
-
-          $('#fechaEntrega').val(c.fecha_entrega);
-
-          // 2) Rellenar detalle
-          detalleTable.clear().draw();
-            json.detalle.forEach(f => {
-            const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
-                  agregarFila(f.id_insumo, f.cantidad);
-                });
-        })  
-        .catch(err => {
-          console.error(err);
-          mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
-        });
-
-      // Y cerramos el modal de búsqueda
-      $('#modalBuscarSolicitud').modal('hide');
-
-
-
-    });
-
-
-      const validarFormulario = (formId, accion) => {
-      const errores = [];
-
-      if (formId === "formPredidoProvedor") {
-
-        const sucursalId   = $('#sucursal').val();
-        const estadoId     = $('#estado').val();
-        const id_tipo_docu     = $('#id_tipo_docu').val();
-        const fechaEntrega = $('#fechaEntrega').val();
-        const idProveedor  = $('#id_proveedor').val();
-        const proveedorTxt = $('#proveedor').val();
-        const idPedido     = $('#id_pedido').val(); // si lo usas en editar
-        if (!sucursalId)  errores.push("Debe seleccionar una sucursal.");
-        if (!id_tipo_docu)  errores.push("La sucursal no cuenta con un tipo de documento para pedido.");
-        if (!idProveedor || !proveedorTxt) errores.push("Debe seleccionar un proveedor.");
-        if (!estadoId)    errores.push("Debe seleccionar un estado.");
-        if (!fechaEntrega) errores.push("Debe ingresar la fecha de entrega.");
-
-        // Detalle obligatorio en alta o editar
-        if (accion === 'alta' || accion === 'editar') {
-          let filasValidas = 0;
-          $('#detalleTable tbody tr').each(function() {
-            const insumo = $(this).find('.select2-insumo').val();
-            const cantidad = $(this).find('.cantidad-insumo').val();
-            if (insumo && cantidad && parseFloat(cantidad) > 0) filasValidas++;
-          });
-          if (filasValidas === 0) {
-            errores.push("Debe agregar al menos un insumo con cantidad válida en el detalle.");
+        $('#btnGenerarPDF').on('click', function () {
+          const idPedido = $('#id_pedido').val();
+          if (!idPedido || parseInt(idPedido, 10) === 0) {
+            mostrarFlash('No hay pedido cargado para generar el PDF', 'warning');
+            return;
           }
-        }
-      }
 
-      if (errores.length > 0) {
-        mostrarFlash( errores.join('<br>'), 'error' );
-        return false;
-      }
-      return true;
-    };
+
+          const url = data_from_server.url_generar_pdf_pedido_proveedor.replace('0', idPedido);
+          window.open(url, '_blank'); // Abre el PDF en una nueva pestaña
+          // Opcional: actualizar tabla después de generar PDF  una vez abierto el PDF 
+          
+        
+
+
+        $('#btnAnular,#btnGuardar').prop('disabled', true);
+
+        });
+
+        $('#detalleTable tbody').on('click', '.btnEliminarFila', function() {
+          detalleTable.row($(this).closest('tr')).remove().draw();
+          if (detalleTable.rows().count() === 0) agregarFila();
+        });
+
+
+function insumoYaExisteEnOtraFila($filaActual, insumoId) {
+  let existe = false;
+
+  $('#detalleTable tbody tr').each(function() {
+    const $fila = $(this);
+    if ($fila[0] === $filaActual[0]) return;
+
+    const valor = $fila.find('.select2-insumo').val();
+    if (valor && valor == insumoId) {
+      existe = true;
+      return false;
+    }
+  });
+
+  return existe;
+}
+
+
+$('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
+  if (e.key !== 'Enter') return;
+
+  e.preventDefault();
+
+  const $actual = $(this);
+  const valor = $actual.val().trim();
+
+  if (valor !== '') {
+    const numero = convertirNumero(valor);
+
+    if (!isNaN(numero) && numero > 0) {
+      $actual.val(formatearNumeroPY(numero));
+    }
+  }
+
+  const $filaActual = $actual.closest('tr');
+  const $filas = $('#detalleTable tbody tr:visible');
+  const indexFila = $filas.index($filaActual);
+  const esUltimaFila = indexFila === $filas.length - 1;
+
+  const insumoId = $filaActual.find('.select2-insumo').val();
+
+  if (!insumoId || valor === '') return;
+
+  if (hayInsumosDuplicados()) {
+    mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
+    return;
+  }
+
+  // Si NO es la última fila, bajar al siguiente input
+  if (!esUltimaFila) {
+    const $siguienteInput = $filas.eq(indexFila + 1).find('.cantidad-insumo');
+
+    if ($siguienteInput.length) {
+      setTimeout(() => {
+        $siguienteInput.focus();
+        $siguienteInput.select();
+      }, 0);
+    }
+    return;
+  }
+
+  // Si ES la última fila, agregar nueva fila y abrir select2
+  agregarFila();
+});
+        $('#tablaProveedores tbody').on('click', '.seleccionarProevedorBtn', function() {
+            const data = $('#tablaProveedores').DataTable()
+                            .row($(this).closest('tr'))
+                            .data();    // <-- aquí tienes el objeto completo (proveedor)
+              $('#id_proveedor').val(data.id_proveedor);
+              $('#proveedor').val(`${data.ruc} - ${data.razon_social}`);
+
+
+          // Y cerramos el modal de búsqueda
+          $('#modalBuscarProveedor').modal('hide');
+
+
+
+        });
+
+        //pedido proveedor
+        $('#tablaPedidoProveedores tbody').on('click', '.seleccionarPedidoProevedorBtn', function() {
+
+            const idPedidoProve = $(this).data('id');
+            $('#id_pedido').val(idPedidoProve);
+            const fila = $(this).parents('tr');
+            const nro  = fila.find('td:eq(0)').text();
+            $('#nroPedido').val(nro);
     
 
-        // ------------------ SUBMIT FORMULARIO ------------------
-      let botonPresionado = null;
-    const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
+            // Construimos la URL con query string
+            const url = data_from_server.url_get_peedido_proveedor_by_id.replace(/0$/, idPedidoProve);
+
+            fetch(url, {
+            method: 'GET',
+          })
+            .then(res => {
+              if (!res.ok) throw new Error('No se pudo cargar el pedido');
+              return res.json();
+            })
+            .then(json => {
+                pedidoCargadoDesdeBusqueda = true;
 
 
-      function mostrarFlash(msg, category='info') {
-          // Ajusta la categoría si es "error"
-          if(category === 'error') category = 'danger';
+              $('#id_pedido').val(json.id_pedido_compra);
+              $('#nroPedido').val(json.nro_pedido);
+              $('#sucursal').val(json.sucursal_id).trigger('change');
+              $('#tipo_docu').val(json.tipo_documen);
+              $('#id_tipo_docu').val(json.documento_id);
+              $('#id_proveedor').val(json.proveedor_id);
+              $('#proveedor').val(json.ruc + " - " + json.razon_social);
+              $('#id_solicitud').val(json.solicitud_pedidos_internos_id);
+              $('#nroSolicitud').val(json.nro_solicitud);
+              $('#estado').val(json.estado_id).trigger('change');
+              $('#fechaEntrega').val(json.fecha_entrega_plazo_pedido);
+                  // habilitar el boton anular
+            
+              if(json.estado_id === 4 ){
+                $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
+              }
 
-          const flashHtml = `
-            <div class="alert alert-${category} alert-dismissible fade show" role="alert">
-              ${msg}
-              <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
-                <span aria-hidden="true">&times;</span>
-              </button>
-            </div>
-          `;
-          $('#flash-messages').html(flashHtml); // o .append(flashHtml) para acumular
-      }
+              if (json.estado_id === 9) {
+                  $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', false);
+              }
+
+              if (json.estado_id === 7) {
+                  $('#btnAnular,#btnGuardar').prop('disabled', true);
+              }
+
+              // 2) Rellenar detalle
+              detalleTable.clear().draw();
+            json.detalle.forEach(f => {
+                const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
+                agregarFila(insumoMatch ? insumoMatch.id : '', f.cantidad);
+              });
+            })  
+            .catch(err => {
+              console.error(err);
+              mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+            });
+
+    
+          $('#modalBuscarPedidoProveedor').modal('hide');
 
 
-        $('button[type="submit"]').on('click', function() {
-          // Guardamos el nombre del botón presionado
-          if (parseInt($('#id_pedido').val()) === 0) {
-            botonPresionado = $(this).attr('name');
-          } else {
-            botonPresionado = 'editar';
-          }
+
+
+        });
+          $('#modalBuscarPedidoProveedor').on('shown.bs.modal', function() {
+              tablaPedidoProveedores.ajax.reload(function() {
+            // 2. Cuando termine de cargar, mostrar el modal
+            $('#modalBuscarPedidoProveedor').modal('show');
+        }, false);
+
+          });
+
+        $('#tablaSolicitudes tbody').on('click', '.seleccionarSolicitudBtn', function() {
+
+            const idSol = $(this).data('id');
+            $('#id_solicitud').val(idSol);
+            const fila = $(this).parents('tr');
+            const nro  = fila.find('td:eq(0)').text();
+            $('#nroSolicitud').val(nro);
+
+            // Construimos la URL con query string
+            const url = `${data_from_server.url_get_pedido_interno}?id_solicitud=${idSol}`;
+
+            fetch(url, {
+            method: 'GET',
+          })
+            .then(res => {
+              if (!res.ok) throw new Error('No se pudo cargar el pedido');
+              return res.json();
+            })
+            .then(json => {
+              // 1) Rellenar cabecera con los datos de "pedido"
+              const c = json.pedido;
+              console.log(json.detalle);
+              pedidoCargadoDesdeBusqueda = true;
+              $('#fechaEntrega').val(c.fecha_entrega);
+
+              // 2) Rellenar detalle
+              detalleTable.clear().draw();
+            json.detalle.forEach(f => {
+                const insumoMatch = insumos.find(x => x.codigo_item == f.codigo_item);
+
+                agregarFila(
+                  insumoMatch ? insumoMatch.id : (f.id_insumo || ''),
+                  f.cantidad
+                );
+              });
+            })  
+            .catch(err => {
+              console.error(err);
+              mostrarFlash(err.message || 'Error al cargar el pedido', 'danger');
+            });
+
+          // Y cerramos el modal de búsqueda
+          $('#modalBuscarSolicitud').modal('hide');
+
+
+
         });
 
 
-    $('#formPredidoProvedor').on('submit', function(e) {
-        e.preventDefault();
+          const validarFormulario = (formId, accion) => {
+          const errores = [];
 
-        if (botonPresionado !== 'alta' && botonPresionado !== 'editar') {
-          botonPresionado = null;
-          return;
-        }
-        if (!validarFormulario("formPredidoProvedor", botonPresionado)) {
-          botonPresionado = null;
-          return;
-        }
-      // --- VALIDACIÓN DUPLICADO ---
-        if (hayInsumosDuplicados()) {
-               mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
-               return; // No agrega la fila
+          if (formId === "formPredidoProvedor") {
+
+            const sucursalId   = $('#sucursal').val();
+            const estadoId     = $('#estado').val();
+            const id_tipo_docu     = $('#id_tipo_docu').val();
+            const fechaEntrega = $('#fechaEntrega').val();
+            const idProveedor  = $('#id_proveedor').val();
+            const proveedorTxt = $('#proveedor').val();
+            const idPedido     = $('#id_pedido').val(); // si lo usas en editar
+            if (!sucursalId)  errores.push("Debe seleccionar una sucursal.");
+            if (!id_tipo_docu)  errores.push("La sucursal no cuenta con un tipo de documento para pedido.");
+            if (!idProveedor || !proveedorTxt) errores.push("Debe seleccionar un proveedor.");
+            if (!estadoId)    errores.push("Debe seleccionar un estado.");
+            if (!fechaEntrega) errores.push("Debe ingresar la fecha de entrega.");
+
+            // Detalle obligatorio en alta o editar
+            if (accion === 'alta' || accion === 'editar') {
+              let filasValidas = 0;
+              $('#detalleTable tbody tr').each(function() {
+                const insumo = $(this).find('.select2-insumo').val();
+                const cantidad = $(this).find('.cantidad-insumo').val();
+                const num = convertirNumero(cantidad);
+                if (insumo && cantidad && !isNaN(num) && num > 0)filasValidas++;
+              });
+              if (filasValidas === 0) {
+                errores.push("Debe agregar al menos un insumo con cantidad válida en el detalle.");
+              }
+            }
           }
 
-        // Armamos detalle…
-        const filasDetalle = [];
-        $('#detalleTable tbody tr').each(function() {
-          const insumo   = $(this).find('.select2-insumo').val();
-          const cantidad = $(this).find('.cantidad-insumo').val();
-          if (insumo && cantidad && parseFloat(cantidad) > 0) {
-            filasDetalle.push({ id_insumo: insumo, cantidad: parseFloat(cantidad) });
+          if (errores.length > 0) {
+            mostrarFlash( errores.join('<br>'), 'error' );
+            return false;
           }
-        });
+          return true;
+        };
+        
 
-        // validada que si se el botonPresionado es alta debe validar el estado sea generado
-       if (botonPresionado === 'alta') {
-            const estadoText = $('#estado option:selected').text().trim();
-            if (estadoText !== 'Creado') {
-              mostrarFlash('El estado debe ser "Creado" para crear un nuevo pedido.', 'danger');
+            // ------------------ SUBMIT FORMULARIO ------------------
+          let botonPresionado = null;
+        const usuarioLogueado = "{{ session.get('id_usuario', '') }}";
+
+
+          function mostrarFlash(msg, category='info') {
+              // Ajusta la categoría si es "error"
+              if(category === 'error') category = 'danger';
+
+              const flashHtml = `
+                <div class="alert alert-${category} alert-dismissible fade show" role="alert">
+                  ${msg}
+                  <button type="button" class="close" data-dismiss="alert" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                  </button>
+                </div>
+              `;
+              $('#flash-messages').html(flashHtml); // o .append(flashHtml) para acumular
+          }
+
+
+            $('button[type="submit"]').on('click', function() {
+              // Guardamos el nombre del botón presionado
+              if (parseInt($('#id_pedido').val()) === 0) {
+                botonPresionado = $(this).attr('name');
+              } else {
+                botonPresionado = 'editar';
+              }
+            });
+
+
+        $('#formPredidoProvedor').on('submit', function(e) {
+            e.preventDefault();
+
+            if (botonPresionado !== 'alta' && botonPresionado !== 'editar') {
+              botonPresionado = null;
               return;
             }
-          }
-
-        const datosBase = {
-          sucursalId:   parseInt($('#sucursal').val(),   10),
-          sucursal:     $('#sucursal').select2('data')[0].text.trim(),
-          tipo_docu:    $('#tipo_docu').val(),
-          id_tipo_docu: parseInt($('#id_tipo_docu').val(),10),
-          id_pedido:    parseInt($('#id_pedido').val(),   10),
-          id_solicitud: parseInt($('#id_solicitud').val(),10),
-          id_proveedor: parseInt($('#id_proveedor').val(),10),
-          nroSolicitud: $('#nroSolicitud').val(),
-          id_estado:    $('#estado').val(),
-          fechaEntrega: $('#fechaEntrega').val(),
-          detalle:      filasDetalle,
-          accion:       botonPresionado,
-          id_usuario:   usuarioLogueado
-        };
-
-
-        function enviarPedido(datos) {
-          fetch(data_from_server.url_pedido_registrar, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(datos)
-          })
-          .then(async response => {
-            const payload = await response.json();
-
-            // Si vienen duplicados, abrimos el modal
-            if (response.status === 409 && payload.status === 'confirm') {
-              $('#duplicadoMensaje').text(payload.msg);
-              const $lista = $('#duplicadoLista').empty();
-              payload.items.forEach(item => {
-                $('<li>')
-                  .addClass('list-group-item')
-                  .text(`Ítem ${item}`)
-                  .appendTo($lista);
-              });
-              // Al hacer clic en "Sí, continuar"
-              $('#btnConfirmarDuplicado').off('click').on('click', () => {
-                $('#duplicadoModal').modal('hide');
-                datos.force = true;
-                enviarPedido(datos);
-              });
-              // Mostramos el modal
-              $('#duplicadoModal').modal('show');
-              throw 'esperando_confirmación';
+            if (!validarFormulario("formPredidoProvedor", botonPresionado)) {
+              botonPresionado = null;
+              return;
             }
+          // --- VALIDACIÓN DUPLICADO ---
+            if (hayInsumosDuplicados()) {
+                  mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
+                  return; // No agrega la fila
+              }
 
-            if (!response.ok) {
-              mostrarFlash(payload.error || payload.msg || 'Error en el servidor', 'danger');
-              throw payload;
-            }
-            return payload;
-          })
-          .then(data => {
-            mostrarFlash(data.msg, 'success');
-            $('#btnLimpiar').click();
-            tablaSolicitudes.ajax.reload(null, false);
-
-
-          })
-          .catch(err => {
-            console.log('Proceso terminado con:', err);
-          });
-        }
-
-        // Primera llamada sin force
-        enviarPedido({ ...datosBase });
-
-        botonPresionado = null;
-      });
-
-     function hayInsumosDuplicados() {
-        const insumos = [];
-        let duplicado = false;
-        $('#detalleTable tbody tr').each(function() {
-            const insumo = $(this).find('.select2-insumo').val();
-            if (insumo) {
-                if (insumos.includes(insumo)) {
-                    duplicado = true;
+            // Armamos detalle…
+            const filasDetalle = [];
+            $('#detalleTable tbody tr').each(function() {
+              const insumo   = $(this).find('.select2-insumo').val();
+              const cantidad = $(this).find('.cantidad-insumo').val();
+            const num = convertirNumero(cantidad);
+            if (insumo && cantidad && !isNaN(num) && num > 0) {
+              filasDetalle.push({
+                id_insumo: insumo,
+                cantidad: num
+              });     
                 }
-                insumos.push(insumo);
+            });
+
+            // validada que si se el botonPresionado es alta debe validar el estado sea generado
+          if (botonPresionado === 'alta') {
+                const estadoText = $('#estado option:selected').text().trim();
+                if (estadoText !== 'Creado') {
+                  mostrarFlash('El estado debe ser "Creado" para crear un nuevo pedido.', 'danger');
+                  return;
+                }
+              }
+
+            const datosBase = {
+              sucursalId:   parseInt($('#sucursal').val(),   10),
+              sucursal:     $('#sucursal').select2('data')[0].text.trim(),
+              tipo_docu:    $('#tipo_docu').val(),
+              id_tipo_docu: parseInt($('#id_tipo_docu').val(),10),
+              id_pedido:    parseInt($('#id_pedido').val(),   10),
+              id_solicitud: parseInt($('#id_solicitud').val(),10),
+              id_proveedor: parseInt($('#id_proveedor').val(),10),
+              nroSolicitud: $('#nroSolicitud').val(),
+              id_estado:    $('#estado').val(),
+              fechaEntrega: $('#fechaEntrega').val(),
+              detalle:      filasDetalle,
+              accion:       botonPresionado,
+              id_usuario:   usuarioLogueado
+            };
+
+
+            function enviarPedido(datos) {
+              fetch(data_from_server.url_pedido_registrar, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(datos)
+              })
+              .then(async response => {
+                const payload = await response.json();
+
+                // Si vienen duplicados, abrimos el modal
+                if (response.status === 409 && payload.status === 'confirm') {
+                  $('#duplicadoMensaje').text(payload.msg);
+                  const $lista = $('#duplicadoLista').empty();
+                  payload.items.forEach(item => {
+                    $('<li>')
+                      .addClass('list-group-item')
+                      .text(`Ítem ${item}`)
+                      .appendTo($lista);
+                  });
+                  // Al hacer clic en "Sí, continuar"
+                  $('#btnConfirmarDuplicado').off('click').on('click', () => {
+                    $('#duplicadoModal').modal('hide');
+                    datos.force = true;
+                    enviarPedido(datos);
+                  });
+                  // Mostramos el modal
+                  $('#duplicadoModal').modal('show');
+                  throw 'esperando_confirmación';
+                }
+
+                if (!response.ok) {
+                  mostrarFlash(payload.error || payload.msg || 'Error en el servidor', 'danger');
+                  throw payload;
+                }
+                return payload;
+              })
+              .then(data => {
+                mostrarFlash(data.msg, 'success');
+                $('#btnLimpiar').click();
+                tablaSolicitudes.ajax.reload(null, false);
+
+
+              })
+              .catch(err => {
+                console.log('Proceso terminado con:', err);
+              });
             }
-        });
-        return duplicado;
-    }
 
+            // Primera llamada sin force
+            enviarPedido({ ...datosBase });
 
+            botonPresionado = null;
+          });
 
-
-    
-
-      $('#btnAprobar').on('click', function() {
-        //cambair en generar pedido pdf
-          const id = parseInt($('#id_solicitud').val(), 10);
-          if (!id) {
-            mostrarFlash('No hay pedido cargado para aprobar', 'warning');
-            return;
-          }
-          if (!confirm('¿Seguro que deseas aprobar este pedido?')) return;
-        const urlAprobar = data_from_server.url_aprobar_pedido_interno.replace('/0/', `/${id}/`);
-
-          fetch(urlAprobar, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id_usuario: usuarioLogueado })
-          })
-          .then(async res => {
-            if (!res.ok) {
-              const err = await res.json();
-              mostrarFlash(err.msg || 'Error al aprobar', 'danger');
-              throw new Error();
-            }
-            return res.json();
-          })
-          .then(json => {
-            mostrarFlash(json.msg, 'success');
-            // Opcional: deshabilitar botones tras aprobar
-            $('#btnAnular, #Guardar').prop('disabled', true);
-            // Refrescar tabla
-            tablaPedidoProveedores.ajax.reload(null, false);
-            tablaSolicitudes.ajax.reload(null, false);
-          })
-          .catch(() => {});
-      });
-
-
-      $('#btnAnular').on('click', function() {
-          const id = parseInt($('#id_pedido').val(), 10);
-          if (!id) {
-            mostrarFlash('No hay pedido cargado para aprobar', 'warning');
-            return;
-          }
-                
-          if (!confirm('¿Seguro que deseas anular este pedido?')) return;
-        const urlAular = data_from_server.url_anular_pedido_proveedor.replace('/0/', `/${id}/`);
-
-          fetch(urlAular, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ id_usuario: usuarioLogueado })
-          })
-          .then(async res => {
-            if (!res.ok) {
-              const err = await res.json();
-              mostrarFlash(err.msg || 'Error al aprobar', 'danger');
-              throw new Error();
-            }
-            return res.json();
-          })
-          .then(json => {
-            mostrarFlash(json.msg, 'success');
-            // Opcional: deshabilitar botones tras aprobar
-           $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
-            
-            // Refrescar tabla
-           tablaPedidoProveedores.ajax.reload(null, false);
-            tablaSolicitudes.ajax.reload(null, false);
-          })
-          .catch(() => {});
-      });
-
-
-
-      // Obtener tipo de documento por sucursal
-      $('#sucursal').on('change', function() {
-        const sucursalId = $(this).val();
-        if (!sucursalId) {
-          $('#tipo_docu').val('');
-          return;
+        function hayInsumosDuplicados() {
+            const insumos = [];
+            let duplicado = false;
+            $('#detalleTable tbody tr').each(function() {
+                const insumo = $(this).find('.select2-insumo').val();
+                if (insumo) {
+                    if (insumos.includes(insumo)) {
+                        duplicado = true;
+                    }
+                    insumos.push(insumo);
+                }
+            });
+            return duplicado;
         }
 
-        fetch(`/compras/get-documento-by-sucursal/${sucursalId}`)
-          .then(r => {
-            if (!r.ok) throw new Error();
-            return r.json();
-          })
-          .then(resp => {
-            // Si el endpoint devolvía una lista, toma la primera o ajusta:
-            // Ej: resp = [{id: 5, descripcion: "FACTURA"}]
-            if (Array.isArray(resp) && resp.length) {
-              $('#id_tipo_docu').val(resp[0].id); // o resp[0].id según necesites
-              $('#tipo_docu').val(resp[0].descripcion); // o resp[0].id según necesites
-            } else {
-              $('#tipo_docu').val('');
-              $('#id_tipo_docu').val('');
-              mostrarFlash && mostrarFlash('No se encontró tipo de documento', 'warning');
-            }
-          })
-          .catch(() => {
-            $('#tipo_docu').val('');
-            mostrarFlash && mostrarFlash('Error al obtener tipo de documento', 'danger');
+
+
+
+        
+
+          $('#btnAprobar').on('click', function() {
+            //cambair en generar pedido pdf
+              const id = parseInt($('#id_solicitud').val(), 10);
+              if (!id) {
+                mostrarFlash('No hay pedido cargado para aprobar', 'warning');
+                return;
+              }
+              if (!confirm('¿Seguro que deseas aprobar este pedido?')) return;
+            const urlAprobar = data_from_server.url_aprobar_pedido_interno.replace('/0/', `/${id}/`);
+
+              fetch(urlAprobar, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_usuario: usuarioLogueado })
+              })
+              .then(async res => {
+                if (!res.ok) {
+                  const err = await res.json();
+                  mostrarFlash(err.msg || 'Error al aprobar', 'danger');
+                  throw new Error();
+                }
+                return res.json();
+              })
+              .then(json => {
+                mostrarFlash(json.msg, 'success');
+                // Opcional: deshabilitar botones tras aprobar
+            $('#btnAnular, #btnGuardar').prop('disabled', true);            // Refrescar tabla
+                tablaPedidoProveedores.ajax.reload(null, false);
+                tablaSolicitudes.ajax.reload(null, false);
+              })
+              .catch(() => {});
           });
+
+
+          $('#btnAnular').on('click', function() {
+              const id = parseInt($('#id_pedido').val(), 10);
+              if (!id) {
+                mostrarFlash('No hay pedido cargado para aprobar', 'warning');
+                return;
+              }
+                    
+              if (!confirm('¿Seguro que deseas anular este pedido?')) return;
+            const urlAular = data_from_server.url_anular_pedido_proveedor.replace('/0/', `/${id}/`);
+
+              fetch(urlAular, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ id_usuario: usuarioLogueado })
+              })
+              .then(async res => {
+                if (!res.ok) {
+                  const err = await res.json();
+                  mostrarFlash(err.msg || 'Error al aprobar', 'danger');
+                  throw new Error();
+                }
+                return res.json();
+              })
+              .then(json => {
+                mostrarFlash(json.msg, 'success');
+                // Opcional: deshabilitar botones tras aprobar
+              $('#btnGenerarPDF,#btnAnular,#btnGuardar').prop('disabled', true);
+                
+                // Refrescar tabla
+              tablaPedidoProveedores.ajax.reload(null, false);
+                tablaSolicitudes.ajax.reload(null, false);
+              })
+              .catch(() => {});
+          });
+
+
+
+          // Obtener tipo de documento por sucursal
+          $('#sucursal').on('change', function() {
+            const sucursalId = $(this).val();
+            if (!sucursalId) {
+              $('#tipo_docu').val('');
+              return;
+            }
+
+            fetch(`/compras/get-documento-by-sucursal/${sucursalId}`)
+              .then(r => {
+                if (!r.ok) throw new Error();
+                return r.json();
+              })
+              .then(resp => {
+                // Si el endpoint devolvía una lista, toma la primera o ajusta:
+                // Ej: resp = [{id: 5, descripcion: "FACTURA"}]
+                if (Array.isArray(resp) && resp.length) {
+                  $('#id_tipo_docu').val(resp[0].id); // o resp[0].id según necesites
+                  $('#tipo_docu').val(resp[0].descripcion); // o resp[0].id según necesites
+                } else {
+                  $('#tipo_docu').val('');
+                  $('#id_tipo_docu').val('');
+                  mostrarFlash && mostrarFlash('No se encontró tipo de documento', 'warning');
+                }
+              })
+              .catch(() => {
+                $('#tipo_docu').val('');
+                mostrarFlash && mostrarFlash('Error al obtener tipo de documento', 'danger');
+              });
+          });
+
+          // validar que la fecha 
+
+    $('#fechaEntrega').on('change', function() {
+        if (cargandoPedido) return;
+
+        const fechaSeleccionada = $(this).val();
+        const hoy = new Date();
+        const hoyStr = hoy.getFullYear() + '-' + 
+                      String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
+                      String(hoy.getDate()).padStart(2, '0');
+
+        console.log('Seleccionada:', fechaSeleccionada, 'Hoy:', hoyStr); // ← ver qué valores tienen
+
+        if (fechaSeleccionada < hoyStr) {
+            mostrarFlash('La fecha de entrega debe ser hoy o una fecha posterior', 'danger');
+            $(this).val(hoyStr);
+        }
+    });
+          
       });
-
-      // validar que la fecha 
-
- $('#fechaEntrega').on('change', function() {
-    if (cargandoPedido) return;
-
-    const fechaSeleccionada = $(this).val();
-    const hoy = new Date();
-    const hoyStr = hoy.getFullYear() + '-' + 
-                   String(hoy.getMonth() + 1).padStart(2, '0') + '-' + 
-                   String(hoy.getDate()).padStart(2, '0');
-
-    console.log('Seleccionada:', fechaSeleccionada, 'Hoy:', hoyStr); // ← ver qué valores tienen
-
-    if (fechaSeleccionada < hoyStr) {
-        mostrarFlash('La fecha de entrega debe ser hoy o una fecha posterior', 'danger');
-        $(this).val(hoyStr);
-    }
-});
-      
-  });
 
 
   

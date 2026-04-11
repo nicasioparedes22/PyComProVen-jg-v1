@@ -224,8 +224,18 @@
                     <td class="col-numero">{{ loop.index }}</td>
                     <td class="col-item">{{ item.descripcion }}</td>
                     <td class="col-um">{{ item.unidad_medida }}</td>
-                    <td class="col-cantidad monto">{{ "%.0f"|format(item.cantidad) }}</td>
-                    <td class="col-precio monto">{{ "{:,.0f}".format(item.precio_unitario)|replace(',', '.') }}</td>
+                      <td class="col-cantidad monto">
+                        {% if item.cantidad == (item.cantidad | int) %}
+                            {{ "{:,.0f}".format(item.cantidad)|replace(',', '.') }}
+                        {% else %}
+                            {{ "{:,.2f}".format(item.cantidad)
+                                |replace(',', 'X')
+                                |replace('.', ',')
+                                |replace('X', '.') }}
+                        {% endif %}
+                    </td>
+
+                   <td class="col-precio monto">{{ "{:,.0f}".format(item.precio_unitario)|replace(',', '.') }}</td>
                     <td class="col-subtotal monto">{{ "{:,.0f}".format(item.subtotal)|replace(',', '.') }}</td>
                 </tr>
                 {% endfor %}

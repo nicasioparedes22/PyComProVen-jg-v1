@@ -281,6 +281,17 @@
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script>
 $(document).ready(function() {
+    function parseNumeroRegional(valor) {
+    if (valor === null || valor === undefined || valor === '') return 0;
+    let str = valor.toString().trim();
+    // Si tiene coma, asumimos formato PY: eliminar puntos, cambiar coma por punto decimal
+    if (str.includes(',')) {
+        return parseFloat(str.replace(/\./g, '').replace(',', '.')) || 0;
+    }
+    // Si solo tiene puntos, podría ser miles o decimal inglés; lo tratamos como número normal
+    return parseFloat(str.replace(/\./g, '')) || 0;
+}
+
     const URLS = {
         getCotizaciones: "{{ url_for('orden_compra.get_cotizaciones_aprobadas') }}",
         getCotizacionById: "{{ url_for('orden_compra.get_cotizaciones_oc_by_id', id=0) }}",
@@ -504,7 +515,7 @@ $(document).ready(function() {
                 table.rows().every(function() {
                     const filaNode = this.node(); // El elemento <tr> de la fila actual
 
-                    const cantidad = parseFloat($(filaNode).find('.cantidad-comprar').val()) || 0;
+                    const cantidad = parseNumeroRegional($(filaNode).find('.cantidad-comprar').val());
                     const precio_unitario = parseFloat($(filaNode).find('.precio-item').attr('data-raw-value')) || 0;
                     
                     // Aquí leemos los datos que nos faltaban
@@ -605,7 +616,25 @@ $(document).ready(function() {
     $('#btnLimpiarOC').on('click', limpiarFormularioOC);
 
     // ======================= FUNCIONES PARA TABLA INTERACTIVA Y CÁLCULOS =======================
-    
+function formatearCantidadOC(n) {
+    if (n === null || n === undefined || n === '') return '0';
+
+    const numero = parseFloat(n);
+    if (isNaN(numero)) return '0';
+
+    const partes = numero.toString().split('.');
+    const parteEntera = parseInt(partes[0], 10);
+    const parteDecimal = partes[1] || '';
+
+    const enteraFormateada = parteEntera.toLocaleString('es-PY');
+
+    if (parteDecimal) {
+        return enteraFormateada + ',' + parteDecimal;
+    }
+    return enteraFormateada;
+}
+
+
     
     function cargarDetalleEnTabla(detalle) {
                 // Destruye la instancia de DataTables si ya existe
@@ -630,9 +659,9 @@ $(document).ready(function() {
                         item.descripcion,
                         item.unidad_medida,
                         `${impuestoPorcentaje.toFixed(0)}%`,
-                        `<input type="number" class="form-control form-control-sm cantidad-comprar" value="${cantidad}" min="1" readonly>`,
-                        `<input type="text" class="form-control form-control-sm precio-item" data-raw-value="${precio}" value="${precio.toLocaleString('es-PY')}" readonly>`,
-                        `<input type="text" class="form-control-plaintext subtotal-item" readonly value="${subtotal.toLocaleString('es-PY')}">`
+                        `<input type="text" class="form-control form-control-sm cantidad-comprar text-right" value="${formatearCantidadOC(cantidad)}" readonly>`,
+                        `<input type="text" class="form-control form-control-sm precio-item text-right" data-raw-value="${precio}" value="${precio.toLocaleString('es-PY')}" readonly>`     ,
+                                           `<input type="text" class="form-control-plaintext subtotal-item" readonly value="${subtotal.toLocaleString('es-PY')}">`
                     ];
                 });
 
@@ -681,31 +710,39 @@ $(document).ready(function() {
                 calcularTotales();
             }
 
-    function configurarEventosCalculo() {
-        const table = $('#detalleOrdenCompraTable').DataTable();
+function configurarEventosCalculo() {
+    // Permitir solo dígitos, punto y coma mientras se escribe
+    $('#detalleOrdenCompraTable tbody').off('input').on('input', '.cantidad-comprar, .precio-item', function() {
+        let val = $(this).val();
+        val = val.replace(/[^0-9.,]/g, '');
+        $(this).val(val);
+    });
 
-        $('#detalleOrdenCompraTable tbody').off('input').on('input', '.cantidad-comprar, .precio-item', function() {
-            const $fila = $(this).closest('tr');
-            
-            // Actualiza los valores de la fila
-            const cantidad = parseFloat($fila.find('.cantidad-comprar').val()) || 0;
-            const precioInput = $fila.find('.precio-item');
-            
-            // Lógica de formato para el precio
-            if ($(this).hasClass('precio-item')) {
-                let valor = $(this).val().replace(/[^\d]/g, '');
-                const numeroLimpio = parseInt(valor, 10) || 0;
-                precioInput.attr('data-raw-value', numeroLimpio);
-                precioInput.val(numeroLimpio.toLocaleString('es-PY'));
+    // Al perder el foco, formatear a estilo PY y recalcular
+    $('#detalleOrdenCompraTable tbody').off('blur').on('blur', '.cantidad-comprar, .precio-item', function() {
+        const $fila = $(this).closest('tr');
+        const $input = $(this);
+        let valorMostrado = $input.val();
+        let numero = parseNumeroRegional(valorMostrado);
+        
+        if (!isNaN(numero)) {
+            if ($input.hasClass('precio-item')) {
+                $input.attr('data-raw-value', numero);
             }
+            $input.val(numero.toLocaleString('es-PY'));
+        } else {
+            $input.val('');
+        }
 
-            const precio = parseFloat(precioInput.attr('data-raw-value')) || 0;
-            const subtotal = cantidad * precio;
-            
-            $fila.find('.subtotal-item').val(subtotal.toLocaleString('es-PY'));
-            calcularTotales();
-        });
-    }
+        // Recalcular subtotal de la fila
+        const cantidad = parseNumeroRegional($fila.find('.cantidad-comprar').val());
+        const precio = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
+        const subtotal = cantidad * precio;
+        $fila.find('.subtotal-item').val(subtotal.toLocaleString('es-PY'));
+        
+        calcularTotales();
+    });
+}
 
     function calcularTotales() {
         let subtotal5 = 0, iva5 = 0;
@@ -722,7 +759,8 @@ $(document).ready(function() {
             const rowNode = this.node();
             const $fila = $(rowNode);
             
-            const cantidad = parseFloat($fila.find('.cantidad-comprar').val()) || 0;
+            const cantidad = parseNumeroRegional($fila.find('.cantidad-comprar').val());
+
             const precio = parseFloat($fila.find('.precio-item').attr('data-raw-value')) || 0;
             const subtotal = cantidad * precio;
 
@@ -812,8 +850,8 @@ $(document).ready(function() {
             
             table.rows().every(function() {
                 const filaNode = this.node();
-                const cantidad = parseFloat($(filaNode).find('.cantidad-comprar').val()) || 0;
-                
+                const cantidad = parseNumeroRegional($(filaNode).find('.cantidad-comprar').val());
+
                 if (cantidad > 0) {
                     tieneProductos = true;
                     return false; // Salir del bucle early si encuentra al menos un producto

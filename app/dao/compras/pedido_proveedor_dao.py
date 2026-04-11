@@ -98,7 +98,7 @@ class PedidoProveedorDAO:
         join personas g on g.id_persona = f.persona_id 
         join estados h on a.estado_id = h.id 
         left join solicitud_pedidos_internos spi 
-        on a.solicitud_pedidos_internos_id = spi.id_solicitud order by id_pedido_compra desc
+        on a.solicitud_pedidos_internos_id = spi.id_solicitud order by a.creacion_fecha  asc
         """
         conexion = Conexion()
         con = conexion.getConexion()
