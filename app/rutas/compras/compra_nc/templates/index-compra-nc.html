@@ -119,17 +119,31 @@
                                                     </div>
                                                 </div>
 
-                                             
-                                            <div class="form-group col-md-3 mb-0">
-                                                <label for="selectTimbradoNC" class="small mb-1">Timbrado/Rango de NC</label>
-                                                <select class="form-control form-control-sm select2" id="selectTimbradoNC" name="id_timbrado_nc" required disabled>
-                                                    <option value="">Seleccione...</option>
-                                                    </select>
-                                                    <div class="mt-1">
-                                                        <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
-                                                    </div>
-                                            </div>
-                                            
+                                             <div class="form-group col-md-2 mb-0">
+                                                                    <label for="nroTimbradoNC" class="small mb-1">N° Timbrado <span class="text-danger">*</span></label>
+                                                                    <input type="text" class="form-control form-control-sm" id="nroTimbradoNC" name="nro_timbrado_nc" disabled>
+                                                                </div>
+
+                                                                <div class="form-group col-md-2 mb-0">
+                                                                    <label for="fechaVigenciaTimbradoNC" class="small mb-1">Fecha vigencia <span class="text-danger">*</span></label>
+                                                                    <input type="date" class="form-control form-control-sm" id="fechaVigenciaTimbradoNC" name="fecha_vigencia_timbrado_nc" disabled>
+                                                                </div>
+
+                                                                <div class="form-group col-md-2 mb-0" id="wrapperFechaVencimientoTimbradoNC">
+                                                                    <label for="fechaVencimientoTimbradoNC" class="small mb-1">Fecha vencimiento <span class="text-danger">*</span></label>
+                                                                    <input type="date" class="form-control form-control-sm" id="fechaVencimientoTimbradoNC" name="fecha_vencimiento_timbrado_nc" disabled>
+                                                                </div>
+
+                                                                <div class="form-group col-md-2 mb-0">
+                                                                    <label class="small mb-1 d-block">Tipo de comprobante</label>
+                                                                    <div class="custom-control custom-checkbox mt-1">
+                                                                        <input type="checkbox" class="custom-control-input" id="esFacturaElectronicaNC">                   
+                                                                        <label class="custom-control-label" for="esFacturaElectronicaNC">
+                                                                            Es documento electrónico
+                                                                        </label>
+                                                                    </div>
+                                                                </div>
+                                                                                                                
                                             
                                             <div class="form-group col-md-3 mb-0">
                                                 <label for="fechaEmisionNC" class="small mb-1">Fecha Emisión NC</label>
@@ -347,7 +361,6 @@ const URLS = {
     validar_stock_nota_credito: "{{ url_for('compra_nc_rutas.validar_stock_nota_credito') }}",
     validar_stock_item_individual: "{{ url_for('compra_nc_rutas.validar_stock_item_individual') }}",
     guardar_nota_credito: "{{ url_for('compra_nc_rutas.guardar_nota_credito') }}",
-    getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
 };
 
 // Inicializar DataTable de Facturas
@@ -722,6 +735,8 @@ function procederConNotaCredito(detalleAfectacion) {
     guardarNotaCreditoConStock(detalleAfectacion);
 }
 
+
+
 function guardarNotaCreditoConStock(detalleAfectacion) {
     const total = parseFloat($('#totalNCCredito').text().replace(/\./g, '')) || 0;
     if (total <= 0) { 
@@ -729,12 +744,44 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
         return; 
     }
 
-    // Validar timbrado seleccionado
-    const timbrado = $('#selectTimbradoNC').val();
-    if (!timbrado || timbrado === '' || timbrado === 'Seleccione timbrado...') {
-        Swal.fire('Error', 'Debe seleccionar un timbrado válido para la Nota de Crédito.', 'warning');
+    
+
+
+    const esElectronica = $('#esFacturaElectronicaNC').is(':checked');
+    const nroTimbrado = $('#nroTimbradoNC').val().trim();
+    const fechaVigencia = $('#fechaVigenciaTimbradoNC').val();
+    const fechaVencimiento = $('#fechaVencimientoTimbradoNC').val();
+    const fechaEmision = $('#fechaEmisionNC').val();
+
+    if (!nroTimbrado) {
+        Swal.fire('Error', 'Debe ingresar el número de timbrado.', 'warning');
         return;
     }
+
+    if (!fechaVigencia) {
+        Swal.fire('Error', 'Debe ingresar la fecha de vigencia.', 'warning');
+        return;
+    }
+
+    if (!esElectronica && !fechaVencimiento) {
+        Swal.fire('Error', 'Debe ingresar la fecha de vencimiento.', 'warning');
+        return;
+    }
+
+    if (!esElectronica) {
+        if (fechaEmision < fechaVigencia) {
+            Swal.fire('Error', 'La fecha de emisión de la NC no puede ser menor a la fecha de vigencia del timbrado.', 'warning');
+            return;
+        }
+
+        if (fechaEmision > fechaVencimiento) {
+            Swal.fire('Error', 'La fecha de emisión de la NC no puede ser mayor a la fecha de vencimiento del timbrado.', 'warning');
+            return;
+        }
+    }
+
+
+
 
     // Validar N° NC
     const nroNC = $('#nroNotaCredito').val().trim();
@@ -788,10 +835,15 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
 
     const dataNC = {
         id_factura_compra_original: $('#id_factura_compra_original').val(),
-        id_timbrado_nc: $('#selectTimbradoNC').val(),
         nro_nota_credito: $('#nroNotaCredito').val(),
         fecha_emision_nc: $('#fechaEmisionNC').val(),
         motivo_nc: $('#motivoNC').val(),
+        es_factura_electronica: $('#esFacturaElectronicaNC').is(':checked'),
+        nro_timbrado_nc: $('#nroTimbradoNC').val().trim(),
+        fecha_vigencia_timbrado_nc: $('#fechaVigenciaTimbradoNC').val(),
+        fecha_vencimiento_timbrado_nc: $('#esFacturaElectronicaNC').is(':checked')
+            ? null
+            : $('#fechaVencimientoTimbradoNC').val(),
         monto_total_credito: total,
         detalle: detalleAcreditar
     };
@@ -1004,9 +1056,14 @@ function validarYRecalcularTotal() {
     $('#totalNCCredito').text(formatNumber(Math.abs(total)));
 
     // Validación corregida
+    const esElectronica = $('#esFacturaElectronicaNC').is(':checked');
+
     const esValido = $('#id_factura_compra_original').val() != 0
                     && $('#nroNotaCredito').val().trim()
                     && $('#motivoNC').val().trim()
+                    && $('#nroTimbradoNC').val().trim()
+                    && $('#fechaVigenciaTimbradoNC').val()
+                    && (esElectronica || $('#fechaVencimientoTimbradoNC').val())
                     && total > 0
                     && !hayError;
 
@@ -1054,40 +1111,10 @@ function seleccionarFactura(facturaData) {
 
     // Habilitar campos para el siguiente paso
     $('#nroNotaCredito, #fechaEmisionNC, #motivoNC').prop('disabled', false);
-
-    cargarTimbradosNC(facturaData.proveedor_id);
+    $('#nroTimbradoNC, #fechaVigenciaTimbradoNC, #fechaVencimientoTimbradoNC').prop('disabled', false);
 }
 
-function cargarTimbradosNC(proveedorId) {
-    const url_timbrado = URLS.getTimbrado.replace(/0$/, proveedorId);
 
-    $.ajax({
-        url: url_timbrado,
-        type: 'GET',
-        success: function(response) {
-            const select = $('#selectTimbradoNC');
-            select.empty();
-            select.prop('disabled', false);
-            
-            if (response.data.length === 0) {
-                select.append('<option selected disabled>Sin timbrados activos</option>');
-                $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
-            } else {
-                select.append('<option selected disabled>Seleccione timbrado...</option>');
-                response.data.forEach(timbrado => {
-                    const fechaVenc = new Date(timbrado.fecha_vencimiento);
-                    const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
-                    select.append(`
-                        <option value="${timbrado.id_timbrado}">
-                            ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
-                        </option>
-                    `);
-                });
-                $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
-            }
-        }
-    });
-}
 
 // --------------------- FORMULARIO ---------------------
 function limpiarFormularioNC() {
@@ -1098,11 +1125,17 @@ function limpiarFormularioNC() {
     $('#factura_compra_texto').val('');
     $('#infoFCSeleccionada, #detalleNCWrapper').slideUp();
     $('#detalleNotaCreditoTable tbody').empty();
-    $('#selectTimbradoNC').empty().append('<option value="">Seleccione...</option>');
+
+    $('#nroTimbradoNC').val('');
+    $('#fechaVigenciaTimbradoNC').val('');
+    $('#fechaVencimientoTimbradoNC').val('');
+    $('#esFacturaElectronicaNC').prop('checked', false);
+    $('#wrapperFechaVencimientoTimbradoNC').show();
 
     $('#paso1CardNC').removeClass('completado').addClass('activo');
     $('#paso2CardNC').removeClass('activo');
-    $('#nroNotaCredito, #fechaEmisionNC, #motivoNC').prop('disabled', true);
+    $('#nroNotaCredito, #fechaEmisionNC, #motivoNC, #nroTimbradoNC, #fechaVigenciaTimbradoNC, #fechaVencimientoTimbradoNC')
+        .prop('disabled', true);
     $('#btnGuardarNotaCredito').prop('disabled', true);
 
     $('#subtotalNCCredito, #ivaNCCredito, #totalNCCredito').text(formatearMoneda(0));
@@ -1325,6 +1358,25 @@ $(document).ready(function() {
             
         });
 
+
+        $('#esFacturaElectronicaNC').on('change', function() {
+        const esElectronica = $(this).is(':checked');
+
+        if (esElectronica) {
+            $('#wrapperFechaVencimientoTimbradoNC').hide();
+            $('#fechaVencimientoTimbradoNC').val('');
+        } else {
+            $('#wrapperFechaVencimientoTimbradoNC').show();
+        }
+
+        validarYRecalcularTotal();
+    });
+
+
+    $('#nroTimbradoNC').on('input', function() {
+    // Elimina todo lo que NO sea número
+    this.value = this.value.replace(/\D/g, '');
+});
 
 });
         

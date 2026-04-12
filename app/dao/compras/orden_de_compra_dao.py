@@ -1,5 +1,4 @@
 from app.conexion.Conexion import Conexion
-from app.dao.ref_sistema.TipoDocumento import TipoDocumentoDAO
 import psycopg2
 from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,from_iso_date
 from app.rutas.referencial.sistema.complementos.complementos import comple_to_option, redondear_guaranies
@@ -39,27 +38,23 @@ class OrdenDeCompraDAO:
 
     def get_all_sucursales_oc(self):
         dicc_sucursales = []
-        query = '''SELECT su.id_sucursal, 
-                su.id_establecimiento, 
-                nombre_sucursal, 
-                direccion,
-                concat('Depto: ',du.nombre_departamento,' Ciudad: ', c.descripcion) as ciudad 
-                , su.telefono, 
-                correo,
-                activo,
-                e.nombre_establecimiento,
-                su.ciudad_id,
-                punto_expedicion,
-                td.timbrado_doc,
-                td.expedicion,
-                td.validez_ini_timbrado,
-                td.validez_timbrado_doc 
-                FROM public.sucursales su
-                join ciudades c on c.id = su.ciudad_id
-                join departamento_ubicacion du on du.id = c.id_depar_ubicacion
-                join establecimiento e on e.id_establecimiento = su.id_establecimiento 
-                join tipo_documento td on td.id_sucursal = su.id_sucursal 
-                where td.tipo_documen in ('OC');'''
+        query = '''SELECT 
+            su.id_sucursal, 
+            su.id_establecimiento, 
+            su.nombre_sucursal, 
+            su.direccion,
+            concat('Depto: ', du.nombre_departamento, ' Ciudad: ', c.descripcion) as ciudad,
+            su.telefono, 
+            su.correo,
+            su.activo,
+            e.nombre_establecimiento,
+            su.ciudad_id,
+            su.punto_expedicion
+        FROM public.sucursales su
+        JOIN ciudades c ON c.id = su.ciudad_id
+        JOIN departamento_ubicacion du ON du.id = c.id_depar_ubicacion
+        JOIN establecimiento e ON e.id_establecimiento = su.id_establecimiento;'''
+
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
@@ -79,12 +74,9 @@ class OrdenDeCompraDAO:
                         'activo': item[7],
                         'nombre_establecimiento': item[8],
                         'ciudad_id': item[9],
-                        'punto_expedicion': item[10],
-                        'timbrado_doc': item[11],
-                        'expedicion': item[12],
-                        'validez_ini_timbrado': to_iso_date(item[13]) if item[13] else None,
-                        'validez_timbrado_doc': to_iso_date(item[14]) if item[14] else None
+                        'punto_expedicion': item[10]
                     })
+                    
                 return dicc_sucursales
             else:
                 dicc_sucursales = []
@@ -118,15 +110,12 @@ class OrdenDeCompraDAO:
                 con.close()
 
     def guardar_orden_compra(self, data, id_usuario, username_logeado):
-
         query = '''INSERT INTO public.orden_compra
                 (
                 nro_documento, 
-                tipo_documento_id, 
                 cotizacion_proveedor_id, 
                 sucursal_id, 
                 proveedor_id,
-                timbrado_nro, 
                 fecha_emision,
                 fecha_entrega, 
                 condicion_pago_id, 
@@ -134,50 +123,52 @@ class OrdenDeCompraDAO:
                 observacion,
                 estado_id, 
                 usuario_creacion_id,
-                metodo_pago_id)
-                VALUES( %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                    RETURNING id_orden_compra;'''
+                metodo_pago_id
+                )
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                RETURNING id_orden_compra;'''
 
         query_detalle = '''INSERT INTO public.orden_compra_detalle(
-            orden_compra_id, items_codigo, impuesto_item_id, unidad_medida_id,cantidad, precio_unitario, subtotal, subtotal_gravado_5, subtotal_gravado_10, liquidacion_iva_5, liquidacion_iva_10
+            orden_compra_id, items_codigo, impuesto_item_id, unidad_medida_id,
+            cantidad, precio_unitario, subtotal, subtotal_gravado_5,
+            subtotal_gravado_10, liquidacion_iva_5, liquidacion_iva_10
         ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);'''
+
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
+
         try:
-            tipo_documento_dao = TipoDocumentoDAO() 
-            tipo_doc = tipo_documento_dao.obtener_datos_documento_by_sucursal_val_timbrado_fecha(data['id_sucursal'], 'OC')
-            if not tipo_doc:
-                return {'success': False, 'msg': 'No hay un tipo de documento OC activo para la sucursal seleccionada o el timbrado no es válido en la fecha actual.'}
-            id_tipo_documento, nro_inicial,nro_actual, nro_fin,nro_timbrado  = tipo_doc[0]
-            if nro_actual >= nro_fin:
-                return {'success': False, 'msg': 'El número actual ha alcanzado el número final para el timbrado de OC en la sucursal seleccionada.'}
-            nro_actual = nro_actual + 1
-            id_estado_vigente = 13 # Suponiendo que 13 es el ID para "Vigente"
-            # observacion se envia vacio por ahora
+            # siguiente número correlativo seguro
+            cur.execute("SELECT nextval('orden_compra_nro_seq')")
+            nro_documento = cur.fetchone()[0]
+
+            id_estado_emitido = 13
             observacion = ''
-            # validar fecha emision no sea menor a la fecha  de entrega
+
             if from_iso_date(data.get('fecha_emision')) > from_iso_date(data.get('fecha_entrega')):
-                return {'success': False, 'msg': 'La fecha de emisión no puede ser menor a la fecha de entrega.'}
-            
+                return {
+                    'success': False,
+                    'msg': 'La fecha de emisión no puede ser mayor a la fecha de entrega.'
+                }
+
             cur.execute(query, (
-                nro_actual,
-                id_tipo_documento,
+                nro_documento,
                 data['id_cotizacion'],
                 data['id_sucursal'],
                 data['id_proveedor'],
-                nro_timbrado,
                 from_iso_date(data.get('fecha_emision')),
                 from_iso_date(data.get('fecha_entrega')),
                 data.get('id_condicion_pago'),
                 data.get('cuotas'),
                 observacion,
-                id_estado_vigente,
+                id_estado_emitido,
                 id_usuario,
                 data.get('id_metodo_pago')
             ))
 
             id_orden_compra = cur.fetchone()[0]
+
             for item in data['detalle']:
                 cur.execute(query_detalle, (
                     id_orden_compra,
@@ -192,12 +183,14 @@ class OrdenDeCompraDAO:
                     redondear_guaranies(item['liquidacion_iva_5']),
                     redondear_guaranies(item['liquidacion_iva_10'])
                 ))
-            # Actualizar el número actual en tipo_documento
-            update_tipo_doc_query = '''UPDATE tipo_documento SET nro_actual = %s WHERE id_tipo_documento = %s;'''
-            cur.execute(update_tipo_doc_query, (nro_actual, id_tipo_documento))
+
             con.commit()
-            #  pendiente actualizar el estado del pedido a utilizado pendiente
-            return {'success': True, 'msg': 'Orden de compra guardada exitosamente.', 'id_orden_compra': id_orden_compra}
+            return {
+                'success': True,
+                'msg': 'Orden de compra guardada exitosamente.',
+                'id_orden_compra': id_orden_compra
+            }
+
         except Exception as e:
             con.rollback()
             print(f"Error al guardar orden de compra: {e}")
@@ -249,8 +242,8 @@ class OrdenDeCompraDAO:
             p.razon_social,             
             p.ruc,                    
             s.nombre_sucursal,          
-            oc.timbrado_nro,            
-            td.validez_timbrado_doc,    
+            0 as timbrado_nro,            
+            null as validez_timbrado_doc,    
             cp.descripcion,             
             e.descripcion  as estado,              
             SUM(ocd.subtotal) OVER (PARTITION BY oc.id_orden_compra) AS total_general,
@@ -270,7 +263,6 @@ class OrdenDeCompraDAO:
             orden_compra oc
             JOIN proveedores p ON oc.proveedor_id = p.id_proveedor
             JOIN sucursales s ON oc.sucursal_id = s.id_sucursal
-            JOIN tipo_documento td ON td.id_tipo_documento = oc.tipo_documento_id 
             JOIN condiciones_pago cp ON oc.condicion_pago_id = cp.id_condicion_pago
             JOIN estados e ON oc.estado_id = e.id
             JOIN orden_compra_detalle ocd ON oc.id_orden_compra = ocd.orden_compra_id
@@ -368,8 +360,8 @@ class OrdenDeCompraDAO:
             p.razon_social,             
             p.ruc,                    
             s.nombre_sucursal,          
-            oc.timbrado_nro,            
-            td.validez_timbrado_doc,    
+            0 as timbrado_nro,            
+            null as validez_timbrado_doc,    
             cp.descripcion as codicion_pago,             
             e.descripcion  as estado,              
             SUM(ocd.subtotal)  AS total_general,
@@ -383,7 +375,6 @@ class OrdenDeCompraDAO:
             orden_compra oc
             JOIN proveedores p ON oc.proveedor_id = p.id_proveedor
             JOIN sucursales s ON oc.sucursal_id = s.id_sucursal
-            JOIN tipo_documento td ON td.id_tipo_documento = oc.tipo_documento_id 
             JOIN condiciones_pago cp ON oc.condicion_pago_id = cp.id_condicion_pago
             JOIN estados e ON oc.estado_id = e.id
             JOIN orden_compra_detalle ocd ON oc.id_orden_compra = ocd.orden_compra_id
@@ -399,7 +390,6 @@ class OrdenDeCompraDAO:
             p.razon_social,
             p.ruc,
             s.nombre_sucursal,
-            td.validez_timbrado_doc,
             cp.descripcion,
             e.descripcion,
             cantidad_cuotas,
@@ -458,8 +448,8 @@ class OrdenDeCompraDAO:
             p.razon_social,             
             p.ruc,                    
             s.nombre_sucursal,          
-            oc.timbrado_nro,            
-            td.validez_timbrado_doc,    
+            0 as timbrado_nro,            
+            null as validez_timbrado_doc,    
             cp.descripcion as codicion_pago,             
             e.descripcion  as estado,              
             SUM(ocd.subtotal)  AS total_general,
@@ -473,7 +463,6 @@ class OrdenDeCompraDAO:
             orden_compra oc
             JOIN proveedores p ON oc.proveedor_id = p.id_proveedor
             JOIN sucursales s ON oc.sucursal_id = s.id_sucursal
-            JOIN tipo_documento td ON td.id_tipo_documento = oc.tipo_documento_id 
             JOIN condiciones_pago cp ON oc.condicion_pago_id = cp.id_condicion_pago
             JOIN estados e ON oc.estado_id = e.id
             JOIN orden_compra_detalle ocd ON oc.id_orden_compra = ocd.orden_compra_id
@@ -490,7 +479,6 @@ class OrdenDeCompraDAO:
             p.razon_social,
             p.ruc,
             s.nombre_sucursal,
-            td.validez_timbrado_doc,
             cp.descripcion,
             e.descripcion,
             cantidad_cuotas,

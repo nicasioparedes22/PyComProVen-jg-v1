@@ -1,5 +1,4 @@
 from app.conexion.Conexion import Conexion
-from app.dao.ref_sistema.TipoDocumento import TipoDocumentoDAO
 import psycopg2
 
 
@@ -74,11 +73,10 @@ class PedidosInternosDAO:
                 con.close()
 
                     
-
-    def insertarPedidoInterno(self,id_funcionario, id_estado, 
-                                fecha_entrega, id_usuario, documento_codigo, detalle, funcionario_id):
+    def insertarPedidoInterno(self, id_funcionario, id_estado,
+                            fecha_entrega, id_usuario, detalle, funcionario_id):
         sqlPedidoInterno = """
-                INSERT INTO public.solicitud_pedidos_internos (
+            INSERT INTO public.solicitud_pedidos_internos (
                 nro_solicitud,
                 id_estado,
                 id_funcionario,
@@ -86,33 +84,27 @@ class PedidosInternosDAO:
                 creacion_usuario,
                 creacion_hora,
                 fecha_entrega,
-                documento_id,
                 id_funcionario_creador_pedido
-            ) VALUES (%s, %s, %s, CURRENT_DATE, %s, CURRENT_TIME, %s, %s, %s)
-            RETURNING id_solicitud;   
-                """
+            ) VALUES (%s, %s, %s, CURRENT_DATE, %s, CURRENT_TIME, %s, %s)
+            RETURNING id_solicitud;
+        """
+
         sqlInsertDetalle = """
-                INSERT INTO public.detalle_solicitud (
-                        id_solicitud,
-                        id_insumo,
-                        cantidad
-                    ) VALUES (%s, %s, %s);
+            INSERT INTO public.detalle_solicitud (
+                id_solicitud,
+                id_insumo,
+                cantidad
+            ) VALUES (%s, %s, %s);
         """
 
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
 
-        dao_doc = TipoDocumentoDAO()
-
         try:
-            datos_doc = dao_doc.obtener_datos_documento(documento_codigo,cur)
-            nuevo_nro = datos_doc["nro_actual"] + 1
-
-            if datos_doc["nro_fin"] and nuevo_nro > datos_doc["nro_fin"]:
-                    return {"status": "error", "type": "negocio", "msg": "Se alcanzó el número final permitido."}
-
-            nro_documento = f"{documento_codigo}-{nuevo_nro:06d}"
+            cur.execute("SELECT nextval('solicitud_pedidos_internos_nro_seq')")
+            nro_correlativo = cur.fetchone()[0]
+            nro_documento = f"PED-INT-{nro_correlativo:06d}"
 
             cur.execute(sqlPedidoInterno, (
                 nro_documento,
@@ -120,38 +112,39 @@ class PedidosInternosDAO:
                 id_funcionario,
                 id_usuario,
                 fecha_entrega,
-                datos_doc["id_tipo_documento"],
                 funcionario_id
             ))
             id_solicitud = cur.fetchone()[0]
 
-            # inserar detalle
             for item in detalle:
-                cur.execute(sqlInsertDetalle, (id_solicitud,item["id_insumo"], item["cantidad"]))
-            
-            dao_doc.actualizar_numero_documento(datos_doc["id_tipo_documento"], nuevo_nro, cur)
-            con.commit()
+                cur.execute(sqlInsertDetalle, (
+                    id_solicitud,
+                    item["id_insumo"],
+                    item["cantidad"]
+                ))
 
+            con.commit()
             return {"status": "ok", "msg": f"Pedido interno creado. Nro: {nro_documento}"}
 
         except psycopg2.IntegrityError as e:
-                con.rollback()
-                if 'detalle_solicitud_pk' in str(e):
-                    return {
-                        "status": "error",
-                        "type": "negocio",
-                        "msg": "No puede agregar el mismo insumo más de una vez en la misma solicitud."
-                    }
-                else:
-                    return {
-                        "status": "error",
-                        "type": "tecnico",
-                        "msg": "Error de integridad: " + str(e)
-                    }
+            con.rollback()
+            if 'detalle_solicitud_pk' in str(e):
+                return {
+                    "status": "error",
+                    "type": "negocio",
+                    "msg": "No puede agregar el mismo insumo más de una vez en la misma solicitud."
+                }
+            return {
+                "status": "error",
+                "type": "tecnico",
+                "msg": "Error de integridad: " + str(e)
+            }
+
         except Exception as e:
-                con.rollback()
-                print(f"Error al insertar pedido interno: {e}")
-                return {"status": "error", "type": "tecnico", "msg": str(e)}
+            con.rollback()
+            print(f"Error al insertar pedido interno: {e}")
+            return {"status": "error", "type": "tecnico", "msg": str(e)}
+
         finally:
             if cur is not None:
                 cur.close()

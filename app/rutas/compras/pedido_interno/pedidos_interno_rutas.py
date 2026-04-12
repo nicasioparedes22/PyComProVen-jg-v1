@@ -239,13 +239,13 @@ def save_pedido_interno():
             dao = PedidosInternosDAO()
             if id_solicitud == 0:
                 res = dao.insertarPedidoInterno(
-                id_funcionario,
-                id_estado,
-                fechaEntrega,
-                id_usuario,
-                "PED-INT",  # Código de documento para pedidos internos
-                detalle,
-                funcionario_id)
+                        id_funcionario,
+                        id_estado,
+                        fechaEntrega,
+                        id_usuario,
+                        detalle,
+                        funcionario_id
+                    )
                 if res["status"] == "ok":
                     return jsonify({'status': 'ok', 'msg': res["msg"]}), 200
                 else:

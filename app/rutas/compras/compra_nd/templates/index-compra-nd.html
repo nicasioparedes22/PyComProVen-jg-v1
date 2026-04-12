@@ -97,16 +97,46 @@
                                                     placeholder="000-000-0000000" required disabled>
                                             </div>
 
-                                            <div class="form-group col-md-3 mb-0">
-                                                <label for="selectTimbradoND" class="small mb-1">Timbrado/Rango de ND</label>
-                                                <select class="form-control form-control-sm select2" id="selectTimbradoND" name="id_timbrado_nd" required disabled>
-                                                    <option value="">Seleccione...</option>
-                                                </select>
-                                                <div class="mt-1">
-                                                    <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
-                                                </div>
-                                            </div>
-                                            
+                                          
+                                            <div class="form-group col-md-2 mb-0">
+                                                        <label for="nroTimbradoND" class="small mb-1">N° Timbrado <span class="text-danger">*</span></label>
+                                                        <input type="text"
+                                                            class="form-control form-control-sm"
+                                                            id="nroTimbradoND"
+                                                            name="nro_timbrado_nd"
+                                                            inputmode="numeric"
+                                                            pattern="[0-9]*"
+                                                            disabled>
+                                                    </div>
+
+                                                    <div class="form-group col-md-2 mb-0">
+                                                        <label for="fechaVigenciaTimbradoND" class="small mb-1">Fecha vigencia <span class="text-danger">*</span></label>
+                                                        <input type="date"
+                                                            class="form-control form-control-sm"
+                                                            id="fechaVigenciaTimbradoND"
+                                                            name="fecha_vigencia_timbrado_nd"
+                                                            disabled>
+                                                    </div>
+
+                                                    <div class="form-group col-md-2 mb-0" id="wrapperFechaVencimientoTimbradoND">
+                                                        <label for="fechaVencimientoTimbradoND" class="small mb-1">Fecha vencimiento <span class="text-danger">*</span></label>
+                                                        <input type="date"
+                                                            class="form-control form-control-sm"
+                                                            id="fechaVencimientoTimbradoND"
+                                                            name="fecha_vencimiento_timbrado_nd"
+                                                            disabled>
+                                                    </div>
+
+                                                    <div class="form-group col-md-3 mb-0">
+                                                        <label class="small mb-1 d-block">Tipo de comprobante</label>
+                                                        <div class="custom-control custom-checkbox mt-1">
+                                                            <input type="checkbox" class="custom-control-input" id="esNotaDebitoElectronica">
+                                                            <label class="custom-control-label" for="esNotaDebitoElectronica">
+                                                                Es Nota de Débito electrónica
+                                                            </label>
+                                                        </div>
+                                                    </div>
+                                                                                                
                                             <div class="form-group col-md-3 mb-0">
                                                 <label for="fechaEmisionND" class="small mb-1">Fecha Emisión ND</label>
                                                 <input type="date" class="form-control form-control-sm" id="fechaEmisionND" name="fecha_emision_nd" value={{current_date}} disabled>
@@ -258,7 +288,6 @@ const URLS = {
     consultar_facturas: "{{ url_for('factura_compra.get_proveedores_con_facturas') }}",
     verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}",
     guardar_nota_debito: "{{ url_for('compra_nd_rutas.guardar_nota_debito') }}",
-    getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
 };
 
 // ===================== UTILIDADES =====================
@@ -478,6 +507,7 @@ function recalcularTotales() {
 }
 
 // ===================== VALIDAR FORMULARIO =====================
+
 function validarFormulario() {
     let total = 0;
     $('.item-select:checked').each(function() {
@@ -485,9 +515,14 @@ function validarFormulario() {
         total += parseFloat($montoInput.attr('data-raw-value')) || 0;
     });
 
+    const esElectronica = $('#esNotaDebitoElectronica').is(':checked');
+
     const esValido = $('#id_factura_compra_original').val() != 0
                     && $('#nroNotaDebito').val().trim()
                     && $('#motivoND').val().trim()
+                    && $('#nroTimbradoND').val().trim()
+                    && $('#fechaVigenciaTimbradoND').val()
+                    && (esElectronica || $('#fechaVencimientoTimbradoND').val())
                     && total > 0;
 
     $('#btnGuardarNotaDebito').prop('disabled', !esValido);
@@ -501,6 +536,43 @@ function guardarNotaDebito() {
         return; 
     }
 
+        const esElectronica = $('#esNotaDebitoElectronica').is(':checked');
+        const nroTimbrado = $('#nroTimbradoND').val().trim();
+        const fechaVigencia = $('#fechaVigenciaTimbradoND').val();
+        const fechaVencimiento = $('#fechaVencimientoTimbradoND').val();
+        const fechaEmision = $('#fechaEmisionND').val();
+
+        if (!nroTimbrado) {
+            Swal.fire('Error', 'Debe ingresar el número de timbrado.', 'warning');
+            return;
+        }
+
+        if (!/^\d+$/.test(nroTimbrado)) {
+            Swal.fire('Error', 'El número de timbrado debe contener solo números.', 'warning');
+            return;
+        }
+
+        if (!fechaVigencia) {
+            Swal.fire('Error', 'Debe ingresar la fecha de vigencia.', 'warning');
+            return;
+        }
+
+        if (!esElectronica && !fechaVencimiento) {
+            Swal.fire('Error', 'Debe ingresar la fecha de vencimiento.', 'warning');
+            return;
+        }
+
+        if (!esElectronica) {
+            if (fechaEmision < fechaVigencia) {
+                Swal.fire('Error', 'La fecha de emisión de la ND no puede ser menor a la fecha de vigencia del timbrado.', 'warning');
+                return;
+            }
+
+            if (fechaEmision > fechaVencimiento) {
+                Swal.fire('Error', 'La fecha de emisión de la ND no puede ser mayor a la fecha de vencimiento del timbrado.', 'warning');
+                return;
+            }
+        }
     const detalleDebitar = [];
     
     $('.item-select:checked').each(function() {
@@ -529,15 +601,20 @@ function guardarNotaDebito() {
         }
     });
 
-    const dataND = {
-        id_factura_compra_original: $('#id_factura_compra_original').val(),
-        id_timbrado_nd: $('#selectTimbradoND').val(),
-        nro_nota_debito: $('#nroNotaDebito').val(),
-        fecha_emision_nd: $('#fechaEmisionND').val(),
-        motivo_nd: $('#motivoND').val(),
-        monto_total_debito: total,
-        detalle: detalleDebitar
-    };
+        const dataND = {
+            id_factura_compra_original: $('#id_factura_compra_original').val(),
+            nro_nota_debito: $('#nroNotaDebito').val(),
+            fecha_emision_nd: $('#fechaEmisionND').val(),
+            motivo_nd: $('#motivoND').val(),
+            es_nota_debito_electronica: $('#esNotaDebitoElectronica').is(':checked'),
+            nro_timbrado_nd: $('#nroTimbradoND').val().trim(),
+            fecha_vigencia_timbrado_nd: $('#fechaVigenciaTimbradoND').val(),
+            fecha_vencimiento_timbrado_nd: $('#esNotaDebitoElectronica').is(':checked')
+                ? null
+                : $('#fechaVencimientoTimbradoND').val(),
+            monto_total_debito: total,
+            detalle: detalleDebitar
+        };
 
     // Mostrar confirmación
     let resumenHtml = '<div class="table-responsive"><table class="table table-sm">';
@@ -614,6 +691,7 @@ function enviarNotaDebito(dataND) {
 }
 
 // ===================== SELECCIÓN DE FACTURA =====================
+
 function seleccionarFactura(facturaData) {
     $('#modalBuscarFactura').modal('hide');
     
@@ -627,58 +705,49 @@ function seleccionarFactura(facturaData) {
     $('#infoFCSeleccionada').slideDown();
     $('#paso1CardND').removeClass('activo').addClass('completado');
     $('#paso2CardND').addClass('activo');
-    $('#nroNotaDebito, #fechaEmisionND, #motivoND').prop('disabled', false);
 
-    cargarTimbradosND(facturaData.proveedor_id);
-}
+    $('#nroNotaDebito, #fechaEmisionND, #motivoND, #nroTimbradoND, #fechaVigenciaTimbradoND, #fechaVencimientoTimbradoND')
+        .prop('disabled', false);
 
-function cargarTimbradosND(proveedorId) {
-    const url_timbrado = URLS.getTimbrado.replace(/0$/, proveedorId);
+    if ($('#esNotaDebitoElectronica').is(':checked')) {
+        $('#wrapperFechaVencimientoTimbradoND').hide();
+        $('#fechaVencimientoTimbradoND').val('');
+    } else {
+        $('#wrapperFechaVencimientoTimbradoND').show();
+    }
 
-    $.ajax({
-        url: url_timbrado,
-        type: 'GET',
-        success: function(response) {
-            const select = $('#selectTimbradoND');
-            select.empty();
-            select.prop('disabled', false);
-            
-            if (response.data.length === 0) {
-                select.append('<option selected disabled>Sin timbrados activos</option>');
-                $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
-            } else {
-                select.append('<option selected disabled>Seleccione timbrado...</option>');
-                response.data.forEach(timbrado => {
-                    const fechaVenc = new Date(timbrado.fecha_vencimiento);
-                    const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
-                    select.append(`
-                        <option value="${timbrado.id_timbrado}">
-                            ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
-                        </option>
-                    `);
-                });
-                $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
-            }
-        }
-    });
+    validarFormulario();
 }
 
 // ===================== FORMULARIO =====================
+
+
 function limpiarFormularioND() {
     $('#formNotaDebito')[0].reset();
     $('#id_factura_compra_original').val(0);
     $('#factura_compra_texto').val('');
     $('#infoFCSeleccionada, #detalleNDWrapper').slideUp();
     $('#detalleNotaDebitoTable tbody').empty();
-    $('#selectTimbradoND').empty().append('<option value="">Seleccione...</option>');
+
+    $('#nroTimbradoND').val('');
+    $('#fechaVigenciaTimbradoND').val('');
+    $('#fechaVencimientoTimbradoND').val('');
+    $('#esNotaDebitoElectronica').prop('checked', false);
+    $('#wrapperFechaVencimientoTimbradoND').show();
 
     $('#paso1CardND').removeClass('completado').addClass('activo');
     $('#paso2CardND').removeClass('activo');
-    $('#nroNotaDebito, #fechaEmisionND, #motivoND').prop('disabled', true);
+
+    $('#nroNotaDebito, #fechaEmisionND, #motivoND, #nroTimbradoND, #fechaVigenciaTimbradoND, #fechaVencimientoTimbradoND')
+        .prop('disabled', true);
+
     $('#btnGuardarNotaDebito').prop('disabled', true);
 
     $('#subtotalNDDebito, #ivaNDDebito, #totalNDDebito').text('0');
 }
+
+
+
 
 function cambiarFacturaOriginal() {
     limpiarFormularioND();
@@ -791,7 +860,28 @@ $(document).ready(function() {
     });
 
     $('#btnGuardarNotaDebito').on('click', guardarNotaDebito);
-    $('#nroNotaDebito, #motivoND').on('change input', validarFormulario);
+
+    $('#nroNotaDebito, #motivoND, #nroTimbradoND, #fechaVigenciaTimbradoND, #fechaVencimientoTimbradoND, #fechaEmisionND')
+        .on('change input', validarFormulario);
+
+    $('#esNotaDebitoElectronica').on('change', function() {
+    const esElectronica = $(this).is(':checked');
+
+    if (esElectronica) {
+        $('#wrapperFechaVencimientoTimbradoND').hide();
+        $('#fechaVencimientoTimbradoND').val('');
+    } else {
+        $('#wrapperFechaVencimientoTimbradoND').show();
+    }
+
+    validarFormulario();
+});
+
+$('#nroTimbradoND').on('input', function() {
+    this.value = this.value.replace(/\D/g, '');
+    validarFormulario();
+});
+
 });
 
 </script>

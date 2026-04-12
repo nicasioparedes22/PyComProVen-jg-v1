@@ -36,14 +36,15 @@ def guardar_nota_debito():
 
         # Validar campos requeridos
         campos_requeridos = [
-            'id_factura_compra_original',
-            'id_timbrado_nd',
-            'nro_nota_debito',
-            'fecha_emision_nd',
-            'motivo_nd',
-            'monto_total_debito',
-            'detalle'
-        ]
+        'id_factura_compra_original',
+        'nro_nota_debito',
+        'fecha_emision_nd',
+        'motivo_nd',
+        'nro_timbrado_nd',
+        'fecha_vigencia_timbrado_nd',
+        'monto_total_debito',
+        'detalle'
+    ]
         for campo in campos_requeridos:
             if campo not in data:
                 return jsonify({
@@ -56,6 +57,40 @@ def guardar_nota_debito():
                 'success': False,
                 'message': 'Falta el detalle'
             }), 400
+        
+
+
+        es_nota_debito_electronica = data.get('es_nota_debito_electronica', False)
+        nro_timbrado = data.get('nro_timbrado_nd', '').strip()
+        fecha_vigencia = data.get('fecha_vigencia_timbrado_nd')
+        fecha_vencimiento = data.get('fecha_vencimiento_timbrado_nd')
+        fecha_emision = data.get('fecha_emision_nd')
+
+        if not re.match(r'^\d+$', nro_timbrado):
+            return jsonify({
+                'success': False,
+                'message': 'El número de timbrado debe contener solo números'
+            }), 400
+
+        if not es_nota_debito_electronica and not fecha_vencimiento:
+            return jsonify({
+                'success': False,
+                'message': 'Debe ingresar la fecha de vencimiento del timbrado'
+            }), 400
+
+        if not es_nota_debito_electronica:
+            if fecha_emision < fecha_vigencia:
+                return jsonify({
+                    'success': False,
+                    'message': 'La fecha de emisión no puede ser menor a la fecha de vigencia del timbrado'
+                }), 400
+
+            if fecha_emision > fecha_vencimiento:
+                return jsonify({
+                    'success': False,
+                    'message': 'La fecha de emisión no puede ser mayor a la fecha de vencimiento del timbrado'
+                }), 400
+            
 
         # Validar formato número ND
         nro_nd = data['nro_nota_debito'].strip()

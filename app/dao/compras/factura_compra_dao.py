@@ -287,6 +287,308 @@ class FacturaCompraDAO:
         con = conexion.getConexion()
         cur = con.cursor()
         try:
+            # 1) calcular totales recorrer por detalles
+            total_compra = 0.0
+            total_iva_compra = 0.0
+            total_descuento = 0.0
+
+            ESTADO_INICIAL_ID = 15  # ID para 'Vigente', según tu tabla de estados
+            detalles_para_insercion = []
+
+            for item in data['items']:
+                resultados = calcular_impuesto_item(item)
+
+                total_compra += resultados['total']
+                total_iva_compra += resultados['monto_iva']
+
+                detalles_para_insercion.append((
+                    item['codigo_item'],
+                    item['cantidad_recibida'],
+                    item['precio_unitario'],
+                    resultados['total'],
+                    resultados['monto_iva'],
+                    item['lote'],
+                    item['fecha_vencimiento'],
+                    item['porcentaje'],
+                    item.get('es_item_adicional', False)
+                ))
+
+            total_compra_final = total_compra
+            total_iva_compra_final = total_iva_compra
+            total_descuento_final = total_descuento
+
+            # 2) Insertar cabecera en compra_fac
+            sql_compra_fac = """
+            INSERT INTO public.compra_fac (
+                proveedor_id,
+                nro_timbrado,
+                fecha_vigencia_timbrado,
+                fecha_vencimiento_timbrado,
+                es_factura_electronica,
+                nro_factura,
+                fecha_emision,
+                fecha_recepcion,
+                total,
+                total_iva,
+                total_descuento,
+                orden_compra_id,
+                sucursal_id,
+                usuario_creacion_id,
+                creacion_fecha,
+                creacion_hora,
+                estado_id,
+                condicion_pago_id,
+                cantidad_cuotas,
+                metodo_pago_id,
+                intervalo_dias
+            ) VALUES (
+                %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s
+            )
+            RETURNING id;
+            """
+
+            current_date = datetime.now().strftime('%Y-%m-%d')
+            current_time = datetime.now().strftime('%H:%M:%S')
+
+            datos_fac = (
+                data['id_proveedor'],
+                data.get('nro_timbrado'),
+                data.get('fecha_vigencia_timbrado'),
+                data.get('fecha_vencimiento_timbrado'),
+                data.get('es_factura_electronica', False),
+                data['nro_factura'],
+                data['fecha_emision'],
+                data['fecha_recepcion'],
+                total_compra_final,
+                total_iva_compra_final,
+                total_descuento_final,
+                data['id_orden_compra'],
+                data['id_sucursal'],
+                id_usuario,
+                current_date,
+                current_time,
+                ESTADO_INICIAL_ID,
+                data['id_condicion_pago'],
+                data.get('cantidad_cuotas'),
+                data['id_metodo_pago'],
+                data.get('intervalo_dias')
+            )
+
+            cur.execute(sql_compra_fac, datos_fac)
+            id_compra_fac = cur.fetchone()[0]
+
+            # 3) Insertar detalles
+            sql_detalle = """
+            INSERT INTO public.compra_detalle_fac (
+                compra_fac_id, item_id, cantidad, precio_unitario,
+                valor_total, iva, lote, fecha_vencimiento, porcentaje_impuesto, es_item_adicional
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+            """
+            detalles_final = [(id_compra_fac,) + detalle for detalle in detalles_para_insercion]
+            execute_batch(cur, sql_detalle, detalles_final)
+
+            # 4) Cambiar estado de la orden de compra a FACTURADO
+            id_estado_oc = 16
+            sql_compra_factura = """
+            UPDATE public.orden_compra
+            SET estado_id = %s
+            WHERE id_orden_compra = %s
+            """
+            cur.execute(sql_compra_factura, (id_estado_oc, data['id_orden_compra']))
+
+            # 5) Insertar en cuentas_a_pagar
+            sql_cuentas_pagar = """
+            INSERT INTO public.cuentas_a_pagar (
+                factura_id, proveedor_id, numero_documento, fecha_emision, fecha_vencimiento,
+                condicion_pago_id, metodo_pago_id, cantidad_cuotas, intervalo_dias,
+                monto_total, saldo_pendiente, estado, usuario_creacion_id
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+            RETURNING id;
+            """
+
+            fecha_emision = datetime.strptime(data['fecha_emision'], '%Y-%m-%d')
+            intervalo_dias = data.get('intervalo_dias')
+            cantidad_cuotas = data.get('cantidad_cuotas')
+
+            if not cantidad_cuotas or cantidad_cuotas == 1 or intervalo_dias is None:
+                fecha_vencimiento = fecha_emision
+            else:
+                fecha_vencimiento = fecha_emision + timedelta(days=intervalo_dias)
+
+            datos_cuenta_pagar = (
+                id_compra_fac,
+                data['id_proveedor'],
+                data['nro_factura'],
+                data['fecha_emision'],
+                fecha_vencimiento.strftime('%Y-%m-%d'),
+                data['id_condicion_pago'],
+                data['id_metodo_pago'],
+                data.get('cantidad_cuotas'),
+                data.get('intervalo_dias'),
+                total_compra_final,
+                total_compra_final,
+                'PENDIENTE',
+                id_usuario
+            )
+            cur.execute(sql_cuentas_pagar, datos_cuenta_pagar)
+            id_cuenta_pagar = cur.fetchone()[0]
+
+            # 6) Insertar detalle de cuotas si es crédito
+            if data['id_condicion_pago'] == 2 and data.get('cantidad_cuotas', 1) > 1:
+                sql_cuotas = """
+                INSERT INTO public.cuentas_a_pagar_detalle (
+                    cuenta_a_pagar_id, numero_cuota, fecha_vencimiento,
+                    monto_cuota, saldo_pendiente
+                ) VALUES (%s, %s, %s, %s, %s);
+                """
+
+                monto_por_cuota = total_compra_final / data['cantidad_cuotas']
+                cuotas_data = []
+
+                for i in range(data['cantidad_cuotas']):
+                    fecha_cuota = fecha_emision + timedelta(days=data['intervalo_dias'] * i)
+                    cuotas_data.append((
+                        id_cuenta_pagar,
+                        i + 1,
+                        fecha_cuota.strftime('%Y-%m-%d'),
+                        monto_por_cuota,
+                        monto_por_cuota
+                    ))
+
+                execute_batch(cur, sql_cuotas, cuotas_data)
+
+            # 7) Insertar en libro_compras
+            resultados_items = [calcular_impuesto_item(item) for item in data['items']]
+
+            gravadas_10 = sum(
+                resultados['total'] - resultados['monto_iva']
+                for item, resultados in zip(data['items'], resultados_items)
+                if item['porcentaje'] == 10
+            )
+
+            gravadas_5 = sum(
+                resultados['total'] - resultados['monto_iva']
+                for item, resultados in zip(data['items'], resultados_items)
+                if item['porcentaje'] == 5
+            )
+
+            iva_10 = sum(
+                resultados['monto_iva']
+                for item, resultados in zip(data['items'], resultados_items)
+                if item['porcentaje'] == 10
+            )
+
+            iva_5 = sum(
+                resultados['monto_iva']
+                for item, resultados in zip(data['items'], resultados_items)
+                if item['porcentaje'] == 5
+            )
+
+            sql_libro_compras = """
+            INSERT INTO public.libro_compras (
+                periodo,
+                compra_fac_id,
+                proveedor_id,
+                establecimiento,
+                punto_expedicion,
+                numero_documento,
+                fecha_emision,
+                gravadas_10,
+                gravadas_5,
+                exentas,
+                iva_10,
+                iva_5,
+                total_operacion,
+                condicion_pago_id,
+                usuario_creacion_id
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
+            """
+
+            partes_factura = data['nro_factura'].split('-')
+            establecimiento = partes_factura[0]
+            punto_expedicion = partes_factura[1]
+            numero_documento = partes_factura[2]
+            periodo = data['fecha_emision'][:7]
+
+            datos_libro = (
+                periodo,
+                id_compra_fac,
+                data['id_proveedor'],
+                establecimiento,
+                punto_expedicion,
+                numero_documento,
+                data['fecha_emision'],
+                gravadas_10,
+                gravadas_5,
+                0,
+                iva_10,
+                iva_5,
+                total_compra_final,
+                data['id_condicion_pago'],
+                id_usuario
+            )
+            cur.execute(sql_libro_compras, datos_libro)
+
+            # 8) Actualizar stock
+            sql_stock = """
+            INSERT INTO public.stock_lote_deposito (
+                items_codigo, lote, deposito_id, cantidad, fecha_vencimiento,
+                compra_fac_id, proveedor_id, precio_compra, fecha_compra
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s);
+            """
+
+            stock_data = []
+            for item in data['items']:
+                cantidad_redondeada = round(float(item['cantidad_recibida']), 2)
+                stock_data.append((
+                    item['codigo_item'],
+                    item['lote'],
+                    item['id_deposito'],
+                    cantidad_redondeada,
+                    item['fecha_vencimiento'],
+                    id_compra_fac,
+                    data['id_proveedor'],
+                    item['precio_unitario'],
+                    data['fecha_emision']
+                ))
+
+            execute_batch(cur, sql_stock, stock_data)
+
+            con.commit()
+            return {
+                "success": True,
+                "message": "Factura registrada con éxito.",
+                "nro_factura": data['nro_factura'],
+                "id_compra_fac": id_compra_fac,
+                "id_cuenta_pagar": id_cuenta_pagar
+            }
+
+        except psycopg2.errors.UniqueViolation:
+            return {
+                "success": False,
+                "message": "No se pudo guardar. El producto ya existe en ese depósito con el mismo número de lote.",
+                "nro_factura": None
+            }
+
+        except (Exception, psycopg2.Error) as error:
+            return {
+                "success": False,
+                "message": str(error),
+                "nro_factura": None
+            }
+
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
+
+    def registrar_factura_anterior(self, data, id_usuario, username_logeado):
+        '''insertar factura compra con cuentas a pagar y libro de compras'''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
             
             # 1) calcular totales recorrer por detalles 
             total_compra = 0.0

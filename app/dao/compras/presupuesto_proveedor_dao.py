@@ -1,5 +1,4 @@
 from app.conexion.Conexion import Conexion
-from app.dao.ref_sistema.TipoDocumento import TipoDocumentoDAO
 import psycopg2
 from app.rutas.referencial.sistema.complementos.fechas import to_iso_date,validar_rango_fechas
 
@@ -150,52 +149,52 @@ class PresupuestoProveedorDAO:
     def obtener_presupuesto_proveedor_aprobada_oc(self):
         diccionario_presup = []
         sqlPedidoCabecera = """ 
-        SELECT distinct
+                SELECT
                     cp.id_cotizacion_proveedor,
                     cp.nro_presupuesto,
-                    cp.fecha_vigencia ,
-                    cp.fecha_entrega ,
+                    cp.fecha_vigencia,
+                    cp.fecha_entrega,
                     cp.fecha_vencimiento,
                     cp.creacion_fecha,
-                   cp.observacion AS observacion_cotizacion,
-                      p.ruc_nro_identificador AS ruc,
+                    cp.observacion AS observacion_cotizacion,
+                    p.ruc_nro_identificador AS ruc,
                     p.razon_social AS nombre_proveedor,
-                    u.username AS nombre_usuario, 
+                    u.username AS nombre_usuario,
                     e_cot.descripcion AS descripcion_estado_cotizacion,
-                  sum(cpd.cantidad_cotizada * cpd.precio_unitario) as total_cotizacion
-
-                FROM
-                    public.cotizacion_proveedor AS cp
-                LEFT JOIN
-                    public.cotizacion_proveedor_detalle AS cpd ON cp.id_cotizacion_proveedor = cpd.id_cotizacion_proveedor
-                LEFT JOIN
-                    public.proveedores AS p ON cp.proveedor_id = p.id_proveedor
-                LEFT JOIN
-                    public.usuarios AS u ON cp.usuario_id = u.id_usuario
-                LEFT JOIN
-                    public.estados AS e_cot ON cp.estado_id = e_cot.id
-                LEFT JOIN
-                    public.pedido_compras_proveedores AS pcp ON cp.pedido_compra_id = pcp.id_pedido_compra
-                LEFT JOIN
-                    public.unidad_medida AS um ON cpd.unidad_medida_id = um.id
-                    where e_cot.descripcion  in('Aprobado')
-                    AND NOT EXISTS (
-                            SELECT 1 
-                            FROM public.orden_compra oc 
-                            WHERE oc.cotizacion_proveedor_id  = cp.id_cotizacion_proveedor 
-                            AND  oc.estado_id = 13 
-                        )
-                     group by  cp.id_cotizacion_proveedor,
+                    SUM(cpd.cantidad_cotizada * cpd.precio_unitario) AS total_cotizacion,
+                    oc.id_orden_compra,
+                    oc.nro_documento AS nro_oc,
+                    e_oc.descripcion AS estado_oc
+                FROM public.cotizacion_proveedor AS cp
+                LEFT JOIN public.cotizacion_proveedor_detalle AS cpd
+                    ON cp.id_cotizacion_proveedor = cpd.id_cotizacion_proveedor
+                LEFT JOIN public.proveedores AS p
+                    ON cp.proveedor_id = p.id_proveedor
+                LEFT JOIN public.usuarios AS u
+                    ON cp.usuario_id = u.id_usuario
+                LEFT JOIN public.estados AS e_cot
+                    ON cp.estado_id = e_cot.id
+                LEFT JOIN public.orden_compra AS oc
+                    ON oc.cotizacion_proveedor_id = cp.id_cotizacion_proveedor
+                LEFT JOIN public.estados AS e_oc
+                    ON e_oc.id = oc.estado_id
+                WHERE e_cot.descripcion = 'Aprobado'
+                GROUP BY
+                    cp.id_cotizacion_proveedor,
                     cp.nro_presupuesto,
-                    cp.fecha_vigencia ,
-                    cp.fecha_entrega ,
+                    cp.fecha_vigencia,
+                    cp.fecha_entrega,
                     cp.fecha_vencimiento,
                     cp.creacion_fecha,
-                   cp.observacion ,
-                      p.ruc_nro_identificador ,
-                    p.razon_social ,
-                    u.username , 
-                    e_cot.descripcion;
+                    cp.observacion,
+                    p.ruc_nro_identificador,
+                    p.razon_social,
+                    u.username,
+                    e_cot.descripcion,
+                    oc.id_orden_compra,
+                    oc.nro_documento,
+                    e_oc.descripcion
+                ORDER BY cp.id_cotizacion_proveedor DESC;
             """
         conexion = Conexion()
         con = conexion.getConexion()
@@ -218,7 +217,11 @@ class PresupuestoProveedorDAO:
                         'nombre_proveedor': pedido[8],
                         'nombre_usuario': pedido[9],
                         'descripcion_estado_cotizacion': pedido[10],
-                        'total_cotizacion': float(pedido[11]) if pedido[11] is not None else 0.0
+                        'total_cotizacion': float(pedido[11]) if pedido[11] is not None else 0.0,
+                        'id_orden_compra': pedido[12],
+                        'nro_oc': pedido[12],
+                        'estado_oc': pedido[14],
+
                     }
          
            
@@ -248,12 +251,10 @@ class PresupuestoProveedorDAO:
         username_creado,
         id_usuario
     ):
-        
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
-        dao_doc = TipoDocumentoDAO()
-        
+
         sql_insert_cab = """
             INSERT INTO public.cotizacion_proveedor (
                 pedido_compra_id,
@@ -263,16 +264,15 @@ class PresupuestoProveedorDAO:
                 observacion,
                 estado_id,
                 nro_presupuesto,
-                tipo_docu_id,
                 fecha_vencimiento,
                 fecha_entrega,
                 creacion_fecha,
                 creacion_hora
             )
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, CURRENT_TIME)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, CURRENT_DATE, CURRENT_TIME)
             RETURNING id_cotizacion_proveedor;
         """
-        
+
         sql_insert_det = """
             INSERT INTO public.cotizacion_proveedor_detalle (
                 id_cotizacion_proveedor,
@@ -286,40 +286,23 @@ class PresupuestoProveedorDAO:
             )
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s);
         """
+
         try:
-            tipo_doc = "NRO_PRESU"
-            
-            # 1) Obtener el documento y BLOQUEAR fila
-            datos_doc = dao_doc.obtener_datos_documento(tipo_doc, cur)
-            
-            if not datos_doc:
-                raise ValueError("No se encontró configuración del tipo de documento.")
-            
-            # Corrección: Desempaqueta solo tres variables, ya que el SELECT solo devuelve tres columnas.
-            # tipo_documen ya está disponible en la variable `tipo_doc`
-            # En lugar de intentar desempaquetar, asigna cada valor a su variable
-            id_tipo_documento = datos_doc['id_tipo_documento']
-            nro_actual = datos_doc['nro_actual']
-            nro_fin = datos_doc['nro_fin']
-            
-            # 2) Calcular nuevo número y validar contra nro_fin
-            nuevo_nro = (nro_actual or 0) + 1
-            if nro_fin is not None and nuevo_nro > nro_fin:
-                raise ValueError(f"Se alcanzó el número final permitido ({nro_fin}) para el tipo de documento {id_tipo_documento}.")
-            
-            # 3) Validar detalle
             if not detalle:
                 raise ValueError("El detalle de la cotización está vacío.")
-            
-            # 3.1) validar que la fecha de pedido no sea menor de la fecha de emision del presupuesto y la fecha de vencimiento no sea menor a la fecha de vigencia
+
             if fecha_entrega < fecha_vigencia:
                 raise ValueError("La fecha de entrega no puede ser menor a la fecha de vigencia.")
+
             if fecha_vencimiento < fecha_vigencia:
                 raise ValueError("La fecha de vencimiento no puede ser menor a la fecha de vigencia.")
-            
-       
 
-            # 4) Insertar cabecera
+            if fecha_entrega > fecha_vencimiento:
+                raise ValueError("La fecha de entrega no puede ser posterior a la fecha de vencimiento.")
+
+            cur.execute("SELECT nextval('cotizacion_proveedor_nro_seq')")
+            nuevo_nro = cur.fetchone()[0]
+
             cur.execute(sql_insert_cab, (
                 pedido_compra_id,
                 id_proveedor,
@@ -328,14 +311,12 @@ class PresupuestoProveedorDAO:
                 observacion,
                 estado_id,
                 nuevo_nro,
-                id_tipo_documento,
                 fecha_vencimiento,
                 fecha_entrega
             ))
-            
+
             id_cotizacion = cur.fetchone()[0]
-            
-            # 5) Insertar detalle
+
             for item in detalle:
                 cur.execute(sql_insert_det, (
                     id_cotizacion,
@@ -347,9 +328,10 @@ class PresupuestoProveedorDAO:
                     item.get('observacion', ''),
                     item['estado_item']
                 ))
-            
+
             msg_faltantes = ""
             items_faltantes = []
+
             for item in detalle:
                 if item.get('estado_item') in ('parcial', 'no_disponible'):
                     cantidad_faltante = float(item.get('cantidad_pedido', 0)) - float(item.get('cantidad_proveedor', 0))
@@ -358,36 +340,33 @@ class PresupuestoProveedorDAO:
                         item_faltante['cantidad'] = cantidad_faltante
                         items_faltantes.append(item_faltante)
 
-            if items_faltantes and  id_solicitud_original is not None and id_solicitud_original > 0:
+            if items_faltantes and id_solicitud_original is not None and id_solicitud_original > 0:
                 datos_solicitud_original = self.obtener_cabecera_por_id(id_solicitud_original, cur)
                 if not datos_solicitud_original:
                     raise ValueError(f"No se encontró la solicitud interna original ID: {id_solicitud_original}")
 
                 obs_faltantes = f"Generado por faltantes en Cotización Nro. {nuevo_nro}"
-                id_nuevo_pedido = self.crear_para_faltantes(
-                    datos_solicitud_original, items_faltantes, obs_faltantes, cur
+                nro_nueva_solicitud = self.crear_para_faltantes(
+                    datos_solicitud_original,
+                    items_faltantes,
+                    obs_faltantes,
+                    cur
                 )
-                msg_faltantes = f". Se generó una nueva Solicitud Interna por faltantes con el Nro: {id_nuevo_pedido}."
+                msg_faltantes = f". Se generó una nueva Solicitud Interna por faltantes con el Nro: {nro_nueva_solicitud}."
 
-            
-            # 6) Actualizar correlativo en la MISMA transacción
-            dao_doc.actualizar_numero_documento(id_tipo_documento, nuevo_nro, cur)
-        
-            # 7) Commit actualizar el estado del presupuesto a utilizado
-            actualizar_estado_pedido = self.actualizar_estado_pedido(pedido_compra_id, cur)
-            msg_base = f"Cotización registrada con éxito, nro de presupuesto: {nuevo_nro}"
+            self.actualizar_estado_pedido(pedido_compra_id, cur)
 
-            mensaje_final = f"{msg_base}{msg_faltantes}"
+            mensaje_final = f"Cotización registrada con éxito, nro de presupuesto: {nuevo_nro}{msg_faltantes}"
 
             con.commit()
-            
+
             return {
                 "status": "ok",
                 "msg": mensaje_final,
                 "id_cotizacion_proveedor": id_cotizacion,
                 "nro_presupuesto": nuevo_nro
             }
-        
+
         except psycopg2.IntegrityError as e:
             con.rollback()
             print(f"Error al {e.pgerror or str(e)}")
@@ -398,7 +377,7 @@ class PresupuestoProveedorDAO:
             }
         except Exception as e:
             con.rollback()
-            print(f"Error al insertar presu : { str(e)}")
+            print(f"Error al insertar presu : {str(e)}")
             return {
                 "status": "error",
                 "type": "sistema",
@@ -406,9 +385,11 @@ class PresupuestoProveedorDAO:
             }
         finally:
             try:
-                if cur: cur.close()
+                if cur:
+                    cur.close()
             finally:
-                if con: con.close()
+                if con:
+                    con.close()
 
 
 
@@ -470,46 +451,45 @@ class PresupuestoProveedorDAO:
             print(f"Error al obtener cabecera de solicitud original: {e}")
             raise e
 
+    
     def crear_para_faltantes(self, datos_cabecera_original, detalle_faltante, observacion, cursor):
-        """
-        (MÉTODO NUEVO - TRANSACCIONAL)
-        Crea un nuevo pedido interno para los ítems faltantes.
-        Usa el mismo cursor para ser parte de una transacción externa.
-        """
         try:
-            
-            # 1. Obtener y validar el nuevo número para el Pedido Interno
-            dao_doc = TipoDocumentoDAO()
-            tipo_doc = "PED-INT"
+            if not detalle_faltante:
+                raise ValueError("No hay ítems faltantes para generar la solicitud interna.")
 
-            datos_doc = dao_doc.obtener_datos_documento(tipo_doc, cursor)
-            nuevo_nro = datos_doc["nro_actual"] + 1
-            nro_documento = f"{tipo_doc}-{nuevo_nro:06d}"
+            # 🔥 1. Generar nro_solicitud usando SECUENCIA (igual que tu DAO)
+            cursor.execute("SELECT nextval('solicitud_pedidos_internos_nro_seq')")
+            nro_correlativo = cursor.fetchone()[0]
+            nro_documento = f"PED-INT-{nro_correlativo:06d}"
 
-            # 2. Insertar la cabecera del nuevo pedido, usando los datos del original
+            # 🔥 2. Insertar cabecera
             sql_insert_cab = """
                 INSERT INTO public.solicitud_pedidos_internos (
-                    nro_solicitud, 
-                    id_estado, 
-                    id_funcionario, 
-                    creacion_fecha, 
-                    creacion_usuario, 
-                    creacion_hora, 
-                    modificacion_usuario, 
-                    modificacion_fecha, 
-                    modificacion_hora, 
-                    fecha_entrega, 
-                    documento_id, 
+                    nro_solicitud,
+                    id_estado,
+                    id_funcionario,
+                    creacion_fecha,
+                    creacion_usuario,
+                    creacion_hora,
+                    modificacion_usuario,
+                    modificacion_fecha,
+                    modificacion_hora,
+                    fecha_entrega,
+                    documento_id,
                     id_funcionario_apro_anu,
-                    id_funcionario_creador_pedido, 
+                    id_funcionario_creador_pedido,
                     id_pedido_referencia_saldo,
                     observacion_saldo
-                ) VALUES (%s, %s, %s, CURRENT_DATE, %s,CURRENT_TIME, %s,CURRENT_DATE, CURRENT_TIME , %s, %s, %s, %s, %s, %s)
+                ) VALUES (
+                    %s, %s, %s, CURRENT_DATE, %s, CURRENT_TIME, %s, CURRENT_DATE, CURRENT_TIME,
+                    %s, %s, %s, %s, %s, %s
+                )
                 RETURNING id_solicitud;
             """
+
             cursor.execute(sql_insert_cab, (
                 nro_documento,
-                5,  # ID de estado inicial, ej: 'Pendiente' 
+                5,
                 datos_cabecera_original['id_funcionario'],
                 datos_cabecera_original['creacion_usuario'],
                 datos_cabecera_original['modificacion_usuario'],
@@ -520,31 +500,35 @@ class PresupuestoProveedorDAO:
                 datos_cabecera_original["id_solicitud"],
                 observacion
             ))
+
             id_nuevo_pedido = cursor.fetchone()[0]
 
-            # 3. Insertar el detalle del nuevo pedido (los ítems faltantes)
+            # 🔥 3. Insertar detalle
             sql_insert_det = """
                 INSERT INTO public.detalle_solicitud (
                     id_solicitud, id_insumo, cantidad
                 ) VALUES (%s, %s, %s);
             """
+
             for item in detalle_faltante:
-                # Tu detalle de cotización tiene 'codigo_item', pero el pedido interno necesita 'id_insumo'.
-                # Deberás asegurarte de que este dato esté disponible.
-                # Si 'codigo_item' es lo mismo que 'id_insumo', puedes usarlo directamente.
-                id_insumo_para_insertar = item['codigo_item'] 
+                id_insumo = item.get('id_insumo') or item.get('codigo_item')
+                cantidad = item.get('cantidad')
+
+                if not id_insumo:
+                    raise ValueError(f"Item sin id_insumo: {item}")
+
+                if cantidad is None or float(cantidad) <= 0:
+                    raise ValueError(f"Cantidad inválida: {item}")
+
                 cursor.execute(sql_insert_det, (
                     id_nuevo_pedido,
-                    id_insumo_para_insertar,
-                    item['cantidad']
+                    id_insumo,
+                    cantidad
                 ))
-            
-            # 4. Actualizar el número de documento del pedido interno que acabamos de usar
-            dao_doc.actualizar_numero_documento(datos_doc["id_tipo_documento"], nuevo_nro, cursor)
 
             return nro_documento
 
-        except (Exception, psycopg2.Error) as e:
+        except Exception as e:
             print(f"Error al crear pedido de faltantes: {e}")
             raise e
 
@@ -558,141 +542,131 @@ class PresupuestoProveedorDAO:
 
     def get_presupuesto_by_id(self, id_presupuesto):
         """
-        Obtiene un pedido de proveedor con todos sus detalles por su ID.
-        Devuelve un diccionario con los datos del pedido y su detalle.
+        Obtiene una cotización de proveedor con todos sus detalles por su ID.
+        Devuelve un diccionario con cabecera y detalle.
         """
-        sql = """ SELECT
-            a.id_cotizacion_proveedor,
-            a.fecha_entrega,
-            a.fecha_vigencia,
-            a.fecha_vencimiento,
-            a.estado_id,
-            h.descripcion AS estado_pedido,
-            a.nro_presupuesto,
-            a.proveedor_id,
-            b.ruc,
-            b.razon_social,
-            a.creacion_fecha AS fecha_alta,
-            c.id_tipo_documento AS id_tipo_documento_presupuesto,
-            a.pedido_compra_id,
-            spi.nro_pedido,
-            docu_compra.id_tipo_documento AS id_tipo_documento_pedido,
-            docu_compra.tipo_documen AS tipo_documen_pedido,
-            i.codigo_item,
-            i.descripcion,
-            um.abreviatura AS unidad_medida,
-            m.descripcion AS marca,
-            dpdc2.cantidad AS cantidad_pedido, -- Cantidad del pedido de compra original
-            dpdc.cantidad_cotizada,         -- Cantidad cotizada por el proveedor
-            dpdc.precio_unitario,
-            dpdc.observacion,
-            dpdc.estado_item,
-            i2.descripcion AS impuesto_descripcion,
-            i2.porcentaje AS por,
-            i2.divisor_incluido,
-            i.id_unidad_medida,
-            i.id_impuesto,
-            sup.nombre_sucursal  as nombre_suc_pedido,
-            a.observacion as observacion_cabecera
-        FROM
-            cotizacion_proveedor a
-        JOIN cotizacion_proveedor_detalle dpdc ON
-            dpdc.id_cotizacion_proveedor = a.id_cotizacion_proveedor
-        JOIN items i ON
-            i.codigo_item = dpdc.codigo_item
-        JOIN impuestos i2 ON
-            i.id_impuesto = i2.id
-        JOIN unidad_medida um ON
-            um.id = i.id_unidad_medida
-        JOIN marcas m ON
-            m.id = i.id_marca
-        JOIN proveedores b ON
-            a.proveedor_id = b.id_proveedor
-        JOIN tipo_documento c ON
-            a.tipo_docu_id = c.id_tipo_documento
-        JOIN usuarios e ON
-            a.usuario_id = e.id_usuario
-        JOIN funcionarios f ON
-            e.funcionario_id = f.id
-        JOIN personas g ON
-            g.id_persona = f.persona_id
-        JOIN estados h ON
-            a.estado_id = h.id
-        JOIN pedido_compras_proveedores spi ON
-            a.pedido_compra_id = spi.id_pedido_compra
-        JOIN tipo_documento docu_compra ON
-            spi.documento_id = docu_compra.id_tipo_documento
-        JOIN sucursales sup on 
-        sup.id_sucursal = spi.sucursal_id 
-        JOIN detalle_pedido_de_compras dpdc2 ON
-            dpdc2.pedido_compra_id = spi.id_pedido_compra AND dpdc2.codigo_item = dpdc.codigo_item
-        where a.id_cotizacion_proveedor = %s
+        sql = """
+            SELECT
+                a.id_cotizacion_proveedor,
+                a.fecha_entrega,
+                a.fecha_vigencia,
+                a.fecha_vencimiento,
+                a.estado_id,
+                h.descripcion AS estado_presupuesto,
+                a.nro_presupuesto,
+                a.proveedor_id,
+                b.ruc_nro_identificador AS ruc,
+                b.razon_social,
+                a.creacion_fecha AS fecha_alta,
+                a.pedido_compra_id,
+                spi.nro_pedido,
+                i.codigo_item,
+                i.descripcion,
+                um.abreviatura AS unidad_medida,
+                m.descripcion AS marca,
+                dpdc2.cantidad AS cantidad_pedido,
+                dpdc.cantidad_cotizada,
+                dpdc.precio_unitario,
+                dpdc.observacion,
+                dpdc.estado_item,
+                i2.descripcion AS impuesto_descripcion,
+                i2.porcentaje AS porcentaje,
+                i2.divisor_incluido,
+                i.id_unidad_medida,
+                i.id_impuesto,
+                sup.nombre_sucursal AS nombre_suc_pedido,
+                a.observacion AS observacion_cabecera
+            FROM cotizacion_proveedor a
+            JOIN cotizacion_proveedor_detalle dpdc
+                ON dpdc.id_cotizacion_proveedor = a.id_cotizacion_proveedor
+            JOIN items i
+                ON i.codigo_item = dpdc.codigo_item
+            JOIN impuestos i2
+                ON i.id_impuesto = i2.id
+            JOIN unidad_medida um
+                ON um.id = i.id_unidad_medida
+            JOIN marcas m
+                ON m.id = i.id_marca
+            JOIN proveedores b
+                ON a.proveedor_id = b.id_proveedor
+            JOIN estados h
+                ON a.estado_id = h.id
+            JOIN pedido_compras_proveedores spi
+                ON a.pedido_compra_id = spi.id_pedido_compra
+            JOIN sucursales sup
+                ON sup.id_sucursal = spi.sucursal_id
+            JOIN detalle_pedido_de_compras dpdc2
+                ON dpdc2.pedido_compra_id = spi.id_pedido_compra
+            AND dpdc2.codigo_item = dpdc.codigo_item
+            WHERE a.id_cotizacion_proveedor = %s
         """
+
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
+
         try:
             cur.execute(sql, (id_presupuesto,))
             rows = cur.fetchall()
-            
+
             if not rows:
                 return None
 
-            # 1. Tomar los datos de la cabecera (que son iguales en todas las filas)
-            #    usando el primer registro obtenido.
-            first_row = rows[0]
+            columnas = [desc[0] for desc in cur.description]
+            filas = [dict(zip(columnas, row)) for row in rows]
+
+            cab = filas[0]
+
             presupuesto = {
-                'id_cotizacion_proveedor': first_row[0],
-                'fecha_entrega': to_iso_date(first_row[1]),
-                'fecha_vigencia': to_iso_date(first_row[2]),
-                'fecha_vencimiento': to_iso_date(first_row[3]),
-                'estado_id': first_row[4],
-                'estado_presupuesto': first_row[5],
-                'nro_presupuesto': first_row[6],
-                'proveedor_id': first_row[7],
-                'ruc': first_row[8],
-                'razon_social': first_row[9],
-                'fecha_alta': to_iso_date(first_row[10]),
-                'pedido_compra_id': first_row[12],
-                'nro_pedido': f"{ first_row[30].upper()} - {first_row[15]}-{int(first_row[13]):06d}",
-                'observacion_cabecera': first_row[31],
-                'detalle': [] 
+                'id_cotizacion_proveedor': cab['id_cotizacion_proveedor'],
+                'fecha_entrega': to_iso_date(cab['fecha_entrega']),
+                'fecha_vigencia': to_iso_date(cab['fecha_vigencia']),
+                'fecha_vencimiento': to_iso_date(cab['fecha_vencimiento']),
+                'estado_id': cab['estado_id'],
+                'estado_presupuesto': cab['estado_presupuesto'],
+                'nro_presupuesto': cab['nro_presupuesto'],
+                'proveedor_id': cab['proveedor_id'],
+                'ruc': cab['ruc'],
+                'razon_social': cab['razon_social'],
+                'fecha_alta': to_iso_date(cab['fecha_alta']),
+                'pedido_compra_id': cab['pedido_compra_id'],
+                'nro_pedido': f"{cab['nombre_suc_pedido'].upper()} - {int(cab['nro_pedido']):06d}",
+                'observacion_cabecera': cab['observacion_cabecera'],
+                'detalle': []
             }
 
-            # 2. Recorrer TODAS las filas para construir la lista de detalles
-            for row in rows:
+            for row in filas:
                 detalle_item = {
-                    'codigo_item': row[16],
-                    'descripcion': row[17],
-                    'unidad_medida': row[18],
-                    'marca': row[19],
-                    'cantidad_pedido': float(row[20]),
-                    'cantidad_cotizada': float(row[21]),
-                    'precio_unitario': float(row[22]),
-                    'observacion': row[23],
-                    'estado_item': row[24],
-                    'impuesto_descripcion': row[25],
-                    'porcentaje': float(row[26]),
-                    'divisor_incluido': float(row[27]),
-                    'id_unidad_medida': row[28],
-                    'id_impuesto': row[29]
+                    'codigo_item': row['codigo_item'],
+                    'descripcion': row['descripcion'],
+                    'unidad_medida': row['unidad_medida'],
+                    'marca': row['marca'],
+                    'cantidad_pedido': float(row['cantidad_pedido']) if row['cantidad_pedido'] is not None else 0.0,
+                    'cantidad_cotizada': float(row['cantidad_cotizada']) if row['cantidad_cotizada'] is not None else 0.0,
+                    'precio_unitario': float(row['precio_unitario']) if row['precio_unitario'] is not None else 0.0,
+                    'observacion': row['observacion'] or '',
+                    'estado_item': row['estado_item'],
+                    'impuesto_descripcion': row['impuesto_descripcion'],
+                    'porcentaje': float(row['porcentaje']) if row['porcentaje'] is not None else 0.0,
+                    'divisor_incluido': float(row['divisor_incluido']) if row['divisor_incluido'] is not None else 0.0,
+                    'id_unidad_medida': row['id_unidad_medida'],
+                    'id_impuesto': row['id_impuesto']
                 }
                 presupuesto['detalle'].append(detalle_item)
-                
+
             return presupuesto
 
         except psycopg2.Error as e:
-            # Es buena práctica registrar el error específico
             print(f"Error en la base de datos al obtener la cotización: {e}")
             return None
+        except Exception as e:
+            print(f"Error inesperado al obtener la cotización: {e}")
+            return None
         finally:
-            # Asegurarse de que la conexión siempre se cierre
             if cur:
                 cur.close()
             if con:
                 con.close()
-
-
 
 
 #aprobar

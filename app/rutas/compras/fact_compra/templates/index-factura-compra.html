@@ -1,47 +1,51 @@
-
 {% extends "home/index.html" %}
 {% block page_title %}
     {{ page_title }} 
 {% endblock page_title %}
+
 <style>
-#resumenTotalesFC table td {
+
+    #resumenTotalesFC table td {
     cursor: default;
     user-select: none;
 }
-#detalleFacturaCompraTable tbody {
-    max-height: 350px;
-    overflow-y: auto;
-    display: block;
+
+.tabla-detalle-scroll {
+    height: 80px !important;
+    border: 4px solid red !important;
+    overflow-y: scroll !important;
 }
-#detalleFacturaCompraTable thead {
-    display: block;
+
+#detalleFacturaCompraTable {
+    margin-bottom: 0;
+    min-width: 1400px;
+}
+
+#detalleFacturaCompraTable thead th {
+    position: sticky;
+    top: 0;
+    background: #17a2b8;
+    color: #fff;
+    z-index: 2;
 }
 
 .cantidad-recibida {
     text-align: right !important;
 }
+
 .deposito-individual {
     width: 130px !important;
 }
+
 .badge-oc {
     font-size: 0.9rem;
     padding: 5px 10px;
 }
+
 .info-oc-card {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     border-radius: 10px;
-}
-.paso-card {
-    transition: all 0.3s ease;
-    border: 2px solid transparent;
-}
-.paso-card.activo {
-    border-color: #28a745;
-    box-shadow: 0 0 10px rgba(40, 167, 69, 0.3);
-}
-.paso-card.completado {
-    background: #d4edda !important;
 }
 
 .lote-required {
@@ -57,7 +61,6 @@
     margin-top: 2px;
     font-size: 0.75em;
 }
-
 </style>
 
 {% block dynamic_content %}
@@ -67,8 +70,7 @@
             <div class="col-md-12">
                 <div class="card card-primary">
                     <div class="card-header">
-                    <h3 class="card-title">Registrar Factura de Compra</h3>
-                
+                        <h3 class="card-title">Registrar Factura de Compra</h3>
                     </div>
 
                     <form id="formFacturaCompra" onsubmit="return false;">
@@ -111,90 +113,110 @@
                                 </div>
                             </div>
 
-                            <div class="form-row">
-                                <!-- Paso 1: Orden de Compra (OBLIGATORIO) -->
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso1Card">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-danger">1</span> Orden de Compra
-                                            <span class="text-danger">*</span>
-                                        </h6>
-                                        <p class="small text-muted" style="font-size: 0.7rem;">
-                                            <strong>OBLIGATORIO:</strong> Selecciona la OC asociada.
-                                        </p>
-                                        <div class="input-group">
-                                         <input type="hidden" id="id_sucursal" name="id_sucursal" required>
+                            <!-- Bloque superior simplificado -->
+                            <div class="card border mb-3">
+                                <div class="card-body py-3">
 
+                                    <div class="form-row align-items-end">
+                                        <div class="form-group col-md-6">
+                                            <label for="orden_compra_texto">
+                                                Orden de Compra <span class="text-danger">*</span>
+                                            </label>
+
+                                            <input type="hidden" id="id_sucursal" name="id_sucursal" required>
                                             <input type="hidden" id="id_orden_compra" name="id_orden_compra" required>
-                                            <input type="text" class="form-control form-control-sm" id="orden_compra_texto" 
-                                                   placeholder="Seleccionar OC..." readonly>
-                                            <div class="input-group-append">
-                                                <button type="button" class="btn btn-primary btn-sm" id="btnBuscarOC" 
-                                                        data-toggle="modal" data-target="#modalBuscarOrdenCompra">
-                                                    <i class="fas fa-search"></i> Buscar
-                                                </button>
-                                            </div>
-                                        </div>
-                                    </div>
-                                </div>
 
-                                <!-- Paso 2: Timbrado -->
-                                <div class="col-md-3">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso2Card">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-secondary">2</span> Timbrado
-                                        </h6>
-                                        <p class="small text-muted" style="font-size: 0.7rem;">
-                                            Timbrado del proveedor para la factura.
-                                        </p>
-                                        <select class="form-control form-control-sm select2" id="selectTimbrado" disabled>
-                                            <option selected>Esperando OC...</option>
-                                        </select>
-                                        <div class="mt-1">
-                                            <span class="badge" id="estadoTimbrado" style="font-size: 0.7rem;"></span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                <!-- Paso 3: Asignación de Depósitos -->
-                                <div class="col-md-6">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso3Card">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-secondary">3</span> Asignación de Depósitos
-                                        </h6>
-                                        <div class="row">
-                                            <div class="col-md-6">
-                                                <p class="small text-muted mb-1" style="font-size: 0.7rem;">
-                                                    Asignación masiva (todos los items)
-                                                </p>
-                                                <div class="input-group input-group-sm">
-                                                    <select class="form-control select2" id="selectDepositoMasivo" disabled>
-                                                        <option selected disabled>Seleccione depósito...</option>
-                                                    </select>
-                                                    <div class="input-group-append">
-                                                        <button type="button" class="btn btn-success btn-sm" id="btnAsignarMasivo" disabled>
-                                                            <i class="fas fa-check-double"></i> Aplicar
-                                                        </button>
-                                                    </div>
+                                            <div class="input-group">
+                                                <input type="text"
+                                                       class="form-control"
+                                                       id="orden_compra_texto"
+                                                       placeholder="Seleccionar OC..."
+                                                       readonly>
+                                                <div class="input-group-append">
+                                                    <button type="button"
+                                                            class="btn btn-primary"
+                                                            id="btnBuscarOC"
+                                                            data-toggle="modal"
+                                                            data-target="#modalBuscarOrdenCompra">
+                                                        <i class="fas fa-search"></i> Buscar
+                                                    </button>
                                                 </div>
                                             </div>
-                                            <div class="col-md-6">
-                                                <p class="small text-info mb-1" style="font-size: 0.7rem;">
-                                                    <i class="fas fa-info-circle"></i> También puedes asignar depósitos individualmente en la tabla
-                                                </p>
-                                                <div class="custom-control custom-checkbox">
-                                                    <input type="checkbox" class="custom-control-input" id="permitirMultiplesDepositos">
-                                                    <label class="custom-control-label small" for="permitirMultiplesDepositos">
-                                                        Permitir múltiples depósitos
-                                                    </label>
+                                            <small class="text-muted">Seleccione la orden de compra asociada.</small>
+                                        </div>
+
+                                        <div class="form-group col-md-3">
+                                            <label for="selectDepositoMasivo">Depósito masivo</label>
+                                            <div class="input-group">
+                                                <select class="form-control select2" id="selectDepositoMasivo" disabled>
+                                                    <option selected disabled>Seleccione depósito...</option>
+                                                </select>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="btn btn-success" id="btnAsignarMasivo" disabled>
+                                                        <i class="fas fa-check-double"></i> Aplicar
+                                                    </button>
                                                 </div>
+                                            </div>
+                                            <small class="text-muted">Aplica a todos los ítems.</small>
+                                        </div>
+
+                                        <div class="form-group col-md-3">
+                                            <div class="custom-control custom-checkbox mt-md-4 pt-md-2">
+                                                <input type="checkbox" class="custom-control-input" id="permitirMultiplesDepositos">
+                                                <label class="custom-control-label" for="permitirMultiplesDepositos">
+                                                    Permitir múltiples depósitos
+                                                </label>
                                             </div>
                                         </div>
                                     </div>
+
+                                    <hr class="my-3">
+
+                                    <div class="form-row">
+                                        <div class="form-group col-md-3">
+                                            <label for="nroTimbrado">
+                                                N° Timbrado <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="text"
+                                                   class="form-control"
+                                                   id="nroTimbrado"
+                                                   placeholder="Ingrese timbrado">
+                                        </div>
+
+                                        <div class="form-group col-md-3">
+                                            <label for="fechaVigenciaTimbrado">
+                                                Fecha vigencia <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date"
+                                                   class="form-control"
+                                                   id="fechaVigenciaTimbrado">
+                                        </div>
+
+                                        <div class="form-group col-md-3" id="wrapperFechaVencimientoTimbrado">
+                                            <label for="fechaVencimientoTimbrado">
+                                                Fecha vencimiento <span class="text-danger">*</span>
+                                            </label>
+                                            <input type="date"
+                                                   class="form-control"
+                                                   id="fechaVencimientoTimbrado">
+                                        </div>
+
+                                        <div class="form-group col-md-3">
+                                            <label class="d-block">Tipo de comprobante</label>
+                                            <div class="custom-control custom-checkbox mt-2">
+                                                <input type="checkbox" class="custom-control-input" id="esFacturaElectronica">
+                                                <label class="custom-control-label" for="esFacturaElectronica">
+                                                    Es factura electrónica
+                                                </label>
+                                            </div>
+                                            <div class="mt-2">
+                                                <span class="badge badge-info" id="estadoTimbrado">Carga manual</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
                                 </div>
                             </div>
-
-                            <hr>
 
                             <div id="formularioPrincipalFC" style="display: none;">
                                 <h6 class="agrupador">Datos de la Factura</h6>
@@ -202,12 +224,12 @@
                                     <div class="form-group col-md-2">
                                         <label for="nroFactura">N° de Factura <span class="text-danger">*</span></label>
                                         <input type="text" class="form-control" id="nroFactura" name="nro_factura" 
-                                               placeholder="001-001-0001234"  autocomplete="off" required>
-                                        <input type="hidden" id="id_factura_compra"  name="id_factura_compra">
+                                               placeholder="001-001-0001234" autocomplete="off" required>
+                                        <input type="hidden" id="id_factura_compra" name="id_factura_compra">
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" readonly id="fechaEmision" name="fecha_emision"  required>
+                                        <input type="date" class="form-control" readonly id="fechaEmision" name="fecha_emision" required>
                                     </div>
                                     <div class="form-group col-md-2">
                                         <label for="fechaRecepcion">Fecha Recepción</label>
@@ -229,15 +251,15 @@
                                             <option value="6">6 cuotas</option>
                                         </select>
                                     </div>
-                                        <div class="form-group col-md-1" id="intervaloDiasWrapper" style="display: none;">
-                                            <label for="intervaloDias">Intervalos en Días</label>
-                                            <select class="form-control select2" id="intervaloDias" name="intervalo_dias">
-                                                <option value="15">15</option>
-                                                <option value="30" selected>30</option>
-                                                <option value="45">45</option>
-                                                <option value="60">60</option>
-                                            </select>
-                                        </div>
+                                    <div class="form-group col-md-1" id="intervaloDiasWrapper" style="display: none;">
+                                        <label for="intervaloDias">Intervalos en Días</label>
+                                        <select class="form-control select2" id="intervaloDias" name="intervalo_dias">
+                                            <option value="15">15</option>
+                                            <option value="30" selected>30</option>
+                                            <option value="45">45</option>
+                                            <option value="60">60</option>
+                                        </select>
+                                    </div>
                                     <div class="form-group col-md-1">
                                         <label for="metodoPago">Método Pago</label>
                                         <select class="form-control select2" id="metodoPago">
@@ -258,16 +280,15 @@
                                         </h3>
                                     </div>
                                     <div class="card-body p-3">
-                                         <!-- ocultar por el momento                              
+                                        <!-- ocultar por el momento
                                         <div class="mb-2">
-                                                <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarItem">
-                                                    <i class="fas fa-plus"></i> Agregar Item Adicional
-
-                                                </button>
-                                            </div>
-                                            -->  
-
-                                        <table id="detalleFacturaCompraTable" class="table table-bordered table-striped table-sm w-100">
+                                            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarItem">
+                                                <i class="fas fa-plus"></i> Agregar Item Adicional
+                                            </button>
+                                        </div>
+                                        -->
+                                    <div class="tabla-detalle-scroll">
+                                        <table id="detalleFacturaCompraTable" class="table table-bordered table-striped table-sm w-100 mb-0">
                                             <thead>
                                                 <tr>
                                                     <th style="width: 3%">N°</th>
@@ -278,22 +299,22 @@
                                                     <th style="width: 6%">Cant. OC</th>
                                                     <th style="width: 6%" class="text-right">Cant. Reci.</th>
                                                     <th style="width: 8%">Precio Unit.</th>
-                                                     <th style="width: 8%">Impuesto.</th>
+                                                    <th style="width: 8%">Impuesto.</th>
                                                     <th style="width: 8%">Subtotal</th>
                                                     <th style="width: 8%">Lote</th>
                                                     <th style="width: 8%">Venc.</th>
                                                     <th style="width: 12%">Depósito</th>
-                                                   <!--  <th style="width: 5%">Acción</th>-->
                                                 </tr>
                                             </thead>
                                             <tbody></tbody>
                                         </table>
                                     </div>
+                                    </div>
                                     <div class="card-footer">
                                         <div class="row">
                                             <div class="col-md-8">
                                                 <div class="alert alert-info mb-0 py-2">
-                                                    <i class="fas fa-info-circle"></i> 
+                                                    <i class="fas fa-info-circle"></i>
                                                     <strong>Nota:</strong> Los items deben tener asignado un depósito antes de guardar la factura.
                                                 </div>
                                             </div>
@@ -321,11 +342,10 @@
 
                         <div class="card-footer text-center text-md-right">
                             <div class="row">
-                                   <div class="col-12 col-md-auto mb-2 mb-md-0">
+                                <div class="col-12 col-md-auto mb-2 mb-md-0">
                                     <button type="button" class="btn btn-info btn-block btn-md-inline" id="btnConsultarFacturas">
                                         <i class="fas fa-search"></i> Consultar Facturas
                                     </button>
-
                                 </div>
                                 <div class="col-12 col-md-auto mb-2 mb-md-0">
                                     <button type="button" class="btn btn-primary btn-block btn-md-inline" id="btnGuardarFactura" disabled>
@@ -333,7 +353,7 @@
                                     </button>
                                 </div>
                                 <div class="col-12 col-md-auto mb-2 mb-md-0" style="display: none;">
-                                    <button type="button" class="btn btn-success btn-block btn-md-inline"  id="btnGuardarContinuar" disabled>
+                                    <button type="button" class="btn btn-success btn-block btn-md-inline" id="btnGuardarContinuar" disabled>
                                         <i class="fas fa-save"></i> Guardar y Continuar
                                     </button>
                                 </div>
@@ -362,7 +382,7 @@
                 </div>
                 <div class="modal-body">
                     <div class="alert alert-warning">
-                        <i class="fas fa-exclamation-triangle"></i> 
+                        <i class="fas fa-exclamation-triangle"></i>
                         Solo se muestran órdenes de compra <strong>Emitidas</strong>
                     </div>
                     <table id="tablaOrdenesCompraFC" class="table table-bordered table-striped w-100">
@@ -384,60 +404,56 @@
         </div>
     </div>
 
-
     <!-- Modal para agregar item adicional -->
-<div class="modal fade" id="modalAgregarItem" tabindex="-1" role="dialog" >
-    <div class="modal-dialog" role="document">
-        <div class="modal-content">
-            <div class="modal-header" >
-                
-                <h5 class="modal-title" >Agregar Item Adicional</h5>
-                <button type="button" class="close" data-dismiss="modal">
-                    <span>&times;</span>
-                </button>
-            </div>
-            <div class="modal-body">
-                <div class="form-group">
-                    <label>Item:</label>
-                    <select class="form-control select2" id="selectItemAdicional">
-                        <option value="">Seleccione...</option>
-                    </select>
+    <div class="modal fade" id="modalAgregarItem" tabindex="-1" role="dialog">
+        <div class="modal-dialog" role="document">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title">Agregar Item Adicional</h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span>&times;</span>
+                    </button>
                 </div>
-                <div class="row">
-                    <div class="col-md-6">
-                        <div class="form-group">
-                            <label>Cantidad:</label>
-                            <input type="number" class="form-control" id="cantidadItemAdicional" 
-                                   min="1" value="1" step="1">
-                        </div>
-                    </div>
-                
-                <div class="col-md-6">
-
+                <div class="modal-body">
                     <div class="form-group">
-                        <label>Precio Unitario:</label>
-                        <div class="input-group">
-                            <div class="input-group-prepend">
-                                <span class="input-group-text">Gs.</span>
+                        <label>Item:</label>
+                        <select class="form-control select2" id="selectItemAdicional">
+                            <option value="">Seleccione...</option>
+                        </select>
+                    </div>
+                    <div class="row">
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Cantidad:</label>
+                                <input type="number" class="form-control" id="cantidadItemAdicional"
+                                       min="1" value="1" step="1">
                             </div>
-                            <input type="text" class="form-control" id="precioItemAdicionalDisplay" 
-                                placeholder="0">
-                            <input type="hidden" id="precioItemAdicional">
+                        </div>
+
+                        <div class="col-md-6">
+                            <div class="form-group">
+                                <label>Precio Unitario:</label>
+                                <div class="input-group">
+                                    <div class="input-group-prepend">
+                                        <span class="input-group-text">Gs.</span>
+                                    </div>
+                                    <input type="text" class="form-control" id="precioItemAdicionalDisplay"
+                                           placeholder="0">
+                                    <input type="hidden" id="precioItemAdicional">
+                                </div>
+                            </div>
                         </div>
                     </div>
-                    </div>
-
                 </div>
-            </div>
-            <div class="modal-footer">
-                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
-                <button type="button" class="btn btn-success" onclick="agregarItemAdicional()">
-                    <i class="fas fa-plus"></i> Agregar Item
-                </button>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="button" class="btn btn-success" onclick="agregarItemAdicional()">
+                        <i class="fas fa-plus"></i> Agregar Item
+                    </button>
+                </div>
             </div>
         </div>
     </div>
-</div>
 
 </section>
 {% endblock %}
@@ -1084,8 +1100,12 @@ window.quitarItem = function(index) {
             nro_factura: $('#nroFactura').val(),
             fecha_emision: $('#fechaEmision').val(),
             fecha_recepcion: $('#fechaRecepcion').val() || null,
-            id_timbrado: parseInt($('#selectTimbrado').val()) || null,
-            id_condicion_pago: parseInt($('#condicionPago').val()) || null,
+            es_factura_electronica: $('#esFacturaElectronica').is(':checked'),
+            nro_timbrado: $('#nroTimbrado').val().trim(),
+            fecha_vigencia_timbrado: $('#fechaVigenciaTimbrado').val() || null,
+            fecha_vencimiento_timbrado: $('#esFacturaElectronica').is(':checked')
+                ? null  : ($('#fechaVencimientoTimbrado').val() || null),
+                id_condicion_pago: parseInt($('#condicionPago').val()) || null,
             cantidad_cuotas: parseInt($('#cantidadCuotas').val()) || null,
             intervalo_dias: parseInt($('#intervaloDias').val()) || null,
             id_metodo_pago: parseInt($('#metodoPago').val()) || null,
@@ -1231,11 +1251,54 @@ window.quitarItem = function(index) {
         }
 
         
-        
-        if (!$('#selectTimbrado').val()) {
-            Swal.fire('Atención', 'Debe seleccionar un timbrado', 'warning');
-            return false;
-        }
+       const esElectronica = $('#esFacturaElectronica').is(':checked');
+                const nroTimbrado = $('#nroTimbrado').val().trim();
+                const fechaVigenciaTimbrado = $('#fechaVigenciaTimbrado').val();
+                const fechaVencimientoTimbrado = $('#fechaVencimientoTimbrado').val();
+
+                if (!nroTimbrado) {
+                    Swal.fire('Atención', 'Debe ingresar el número de timbrado', 'warning');
+                    return false;
+                }
+
+                if (!fechaVigenciaTimbrado) {
+                    Swal.fire('Atención', 'Debe ingresar la fecha de vigencia del timbrado', 'warning');
+                    return false;
+                }
+
+                if (!esElectronica && !fechaVencimientoTimbrado) {
+                    Swal.fire('Atención', 'Debe ingresar la fecha de vencimiento del timbrado', 'warning');
+                    return false;
+                }
+
+                if (!esElectronica && fechaVencimientoTimbrado < fechaVigenciaTimbrado) {
+                    Swal.fire('Atención', 'La fecha de vencimiento no puede ser menor a la fecha de vigencia', 'warning');
+                    return false;
+                }
+
+
+                                // VALIDAR QUE LA FECHA DE EMISION ESTE DENTRO DEL RANGO DEL TIMBRADO
+                const fechaEmisionStr = $('#fechaEmision').val();
+
+                if (fechaEmisionStr && fechaVigenciaTimbrado) {
+                    const fechaEmision = new Date(fechaEmisionStr);
+                    const fechaInicio = new Date(fechaVigenciaTimbrado);
+
+                    if (fechaEmision < fechaInicio) {
+                        Swal.fire('Atención', 'La fecha de emisión no puede ser anterior a la vigencia del timbrado', 'warning');
+                        return false;
+                    }
+
+                    if (!esElectronica && fechaVencimientoTimbrado) {
+                        const fechaFin = new Date(fechaVencimientoTimbrado);
+
+                        if (fechaEmision > fechaFin) {
+                            Swal.fire('Atención', 'La fecha de emisión no puede ser posterior al vencimiento del timbrado', 'warning');
+                            return false;
+                        }
+                    }
+                }
+
         
         return true;
     }
@@ -1771,6 +1834,28 @@ $('#selectItemAdicional').change(function() {
             .replace(',', '.');
         return parseFloat(limpio) || 0;
     }
+
+    $('#esFacturaElectronica').change(function () {
+    const esElectronica = $(this).is(':checked');
+
+    if (esElectronica) {
+        $('#wrapperFechaVencimientoTimbrado').hide();
+        $('#fechaVencimientoTimbrado').val('').prop('disabled', true);
+        $('#estadoTimbrado')
+            .text('Factura electrónica')
+            .removeClass('badge-danger badge-success')
+            .addClass('badge-primary');
+    } else {
+        $('#wrapperFechaVencimientoTimbrado').show();
+        $('#fechaVencimientoTimbrado').prop('disabled', false);
+        $('#estadoTimbrado')
+            .text('Factura física')
+            .removeClass('badge-danger badge-primary')
+            .addClass('badge-success');
+    }
+
+    validarFormulario();
+});
 
 });
 </script>

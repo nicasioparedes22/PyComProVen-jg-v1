@@ -101,47 +101,78 @@ def validar_stock_item_individual():
         }), 500
     
 
+
+
 @compra_nc_rutas.route('/guardar_nota_credito', methods=['POST'])
 def guardar_nota_credito():
     try:
         nota_credito_dao = NotaCreditoDao()
         data = request.get_json()
+
         if not data:
             return jsonify({
                 'success': False,
                 'message': 'Datos incompletos'
             }), 400
-        #validar campos
+
         campos_requeridos = [
             'id_factura_compra_original',
-            'id_timbrado_nc',
             'nro_nota_credito',
             'fecha_emision_nc',
             'motivo_nc',
             'monto_total_credito',
-            'detalle'
+            'detalle',
+            'nro_timbrado_nc',
+            'fecha_vigencia_timbrado_nc',
+            'es_factura_electronica'
         ]
+
         for campo in campos_requeridos:
-            if campo not in data or not data[campo]:
+            if campo not in data or data[campo] in [None, '', []]:
                 return jsonify({
                     'success': False,
                     'message': f'Falta el campo requerido: {campo}'
                 }), 400
+
         if not data['detalle'] or len(data['detalle']) == 0:
             return jsonify({
                 'success': False,
                 'message': 'Falta el detalle'
             }), 400
-        
-        # Validar timbrado válido
-        if not data.get('id_timbrado_nc') or data['id_timbrado_nc'] in ('', 'Seleccione timbrado...'):
+
+        es_factura_electronica = bool(data.get('es_factura_electronica', False))
+
+        fecha_emision_nc = data.get('fecha_emision_nc')
+        fecha_vigencia_timbrado_nc = data.get('fecha_vigencia_timbrado_nc')
+        fecha_vencimiento_timbrado_nc = data.get('fecha_vencimiento_timbrado_nc')
+
+        if not es_factura_electronica and not fecha_vencimiento_timbrado_nc:
             return jsonify({
                 'success': False,
-                'message': 'Debe seleccionar un timbrado válido para la Nota de Crédito.'
+                'message': 'Debe ingresar la fecha de vencimiento del timbrado para NC no electrónica.'
             }), 400
-       
-        
-        #validar formato
+
+        if not es_factura_electronica and fecha_vigencia_timbrado_nc and fecha_vencimiento_timbrado_nc:
+            if fecha_vencimiento_timbrado_nc < fecha_vigencia_timbrado_nc:
+                return jsonify({
+                    'success': False,
+                    'message': 'La fecha de vencimiento del timbrado no puede ser menor a la fecha de vigencia.'
+                }), 400
+
+        if fecha_emision_nc and fecha_vigencia_timbrado_nc:
+            if fecha_emision_nc < fecha_vigencia_timbrado_nc:
+                return jsonify({
+                    'success': False,
+                    'message': 'La fecha de emisión de la NC no puede ser menor a la fecha de vigencia del timbrado.'
+                }), 400
+
+        if not es_factura_electronica and fecha_emision_nc and fecha_vencimiento_timbrado_nc:
+            if fecha_emision_nc > fecha_vencimiento_timbrado_nc:
+                return jsonify({
+                    'success': False,
+                    'message': 'La fecha de emisión de la NC no puede ser mayor a la fecha de vencimiento del timbrado.'
+                }), 400
+
         nro_nc = data['nro_nota_credito'].strip()
         patron_nc = r'^\d{3}-\d{3}-\d{7}$'
         if not re.match(patron_nc, nro_nc):
@@ -149,15 +180,19 @@ def guardar_nota_credito():
                 'success': False,
                 'message': 'El número de nota de crédito debe tener el formato 001-001-0000001 (3-3-7 dígitos).'
             }), 400
-        # llmar al metodo dal DAO
+
         id_usuario = session.get('id_usuario')
         username_logeado = session.get('username')
         data['id_usuario'] = id_usuario
         data['username_logeado'] = username_logeado
+
         resultado = nota_credito_dao.guardar_nota_credito(data)
+
         if not resultado['success']:
             return jsonify(resultado), 400
+
         return jsonify(resultado), 200
+
     except Exception as e:
         print(f"Error en ruta guardar_nota_credito: {e}")
         import traceback
@@ -167,7 +202,7 @@ def guardar_nota_credito():
             'message': 'Error interno del servidor'
         }), 500
     
-
+    
     ## listar nota de credito 
 
 

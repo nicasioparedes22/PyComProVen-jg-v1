@@ -162,19 +162,6 @@
                                         <label for="docEstadoOC">Estado OC</label>
                                         <input type="text" class="form-control" readonly id="docEstadoOC">
                                     </div>
-
-                                    <div class="form-group col-lg-2 col-md-3 col-sm-6">
-                                        <label for="docTimbrado">N° de Timbrado</label>
-                                        <input type="text" class="form-control" id="docTimbrado" readonly>
-                                    </div>
-
-                                    <div class="form-group col-lg-4 col-md-6 col-sm-12">
-                                        <label for="docTimbradoVigencia">Vigencia del Timbrado</label>
-                                        <div class="d-flex align-items-center">
-                                            <input type="text" class="form-control mr-2" id="docTimbradoVigencia" readonly>
-                                            <span class="badge" id="estadoTimbrado" style="font-size: 1rem;"></span>
-                                        </div>
-                                    </div>
                                 </div>
                                 <div class="card card-info mt-3">
                                     <div class="card-header">
@@ -230,6 +217,7 @@
                                 <th>N° Cotización</th>
                                 <th>Proveedor</th>
                                 <th>Fecha Aprob.</th>
+                                <th>Estado OC</th>
                                 <th class="text-right">Monto</th>
                                 <th>Acción</th>
                             </tr>
@@ -319,9 +307,56 @@ $(document).ready(function() {
         ajax: { url: URLS.getCotizaciones, dataSrc: 'data' },
         columns: [
             { data: 'nro_presupuesto' }, { data: 'nombre_proveedor' }, { data: 'fecha_vigencia' },
+                {
+            data: 'estado_oc',
+            render: function(data, type, row) {
+
+                        // 🔵 SIN OC
+                        if (!data) {
+                            return '<span class="badge badge-success">Disponible</span>';
+                        }
+
+                        const estado = data.toLowerCase();
+                        const nro = row.nro_oc ? ` #${row.nro_oc}` : '';
+
+                        // 🟡 ANULADO → DISPONIBLE
+                        if (estado === 'anulado') {
+                            return `<span class="badge badge-success">Disponible${nro}</span>`;
+                        }
+
+                        // 🔴 EMITIDO → NO DISPONIBLE
+                        if (estado === 'emitido') {
+                            return `<span class="badge badge-danger">Emitido${nro}</span>`;
+                        }
+
+                        // 🔵 FACTURADO → NO DISPONIBLE
+                        if (estado === 'facturado') {
+                            return `<span class="badge badge-primary">Facturado${nro}</span>`;
+                        }
+
+                        return `<span class="badge badge-secondary">${data}${nro}</span>`;
+                    }
+                
+            
+        },
             { data: 'total_cotizacion', className: 'text-right', render: (d) => formatearGuaranies(d) },
-            { data: 'id_cotizacion_proveedor', orderable: false, render: (id) => `<button class="btn btn-success btn-sm seleccionar-cot" data-id="${id}">Seleccionar</button>` }
-        ],
+           
+                {
+                    data: null,
+                    orderable: false,
+                    render: function(row) {
+                        const estado = (row.estado_oc || '').toLowerCase();
+
+                        // oc activa bloquea
+                        if (estado && estado !== 'anulado') {
+                            return `<button class="btn btn-secondary btn-sm" disabled>No disponible</button>`;
+                        }
+
+                        // ✅ Si no tiene OC o está anulada → permitir
+                        return `<button class="btn btn-success btn-sm seleccionar-cot" data-id="${row.id_cotizacion_proveedor}">Seleccionar</button>`;
+                    }
+                } 
+       ],
         language: { url: "/static/assets/plugins/datatables/es-ES.json" }
     });
 
@@ -470,11 +505,7 @@ $(document).ready(function() {
     $('#selectSucursal').on('change', function() {
         const sucursal = $(this).find('option:selected').data('sucursal');
         if (!sucursal) return;
-        $('#docTimbrado').val(sucursal.timbrado_doc);
-        $('#docTimbradoVigencia').val(`Desde ${sucursal.validez_ini_timbrado} hasta ${sucursal.validez_timbrado_doc}`);
-        const hoy = new Date(), inicio = new Date(sucursal.validez_ini_timbrado), fin = new Date(sucursal.validez_timbrado_doc);
-        const esValido = (hoy >= inicio && hoy <= fin);
-        $('#estadoTimbrado').text(esValido ? "Timbrado Vigente" : "Timbrado Vencido").removeClass('badge-success badge-danger').addClass(esValido ? 'badge-success' : 'badge-danger');
+ 
         
         if (!$('#id_orden_compra').val()) {
             const hoy = new Date();
@@ -496,7 +527,8 @@ $(document).ready(function() {
         } else if (estadoActual === 'anulado' || estadoActual === 'facturado') {
             $('#btnGenerarOC').prop('disabled', true);
         } else {
-            $('#btnGenerarOC').prop('disabled', !esValido);
+
+            $('#btnGenerarOC').prop('disabled', false);
         }
 
     });
@@ -601,9 +633,7 @@ $(document).ready(function() {
                         tablaCotizaciones.ajax.reload();
                     }
                     
-                    if (response.id_orden_compra && response.modo !== 'anular') {
-                        window.open(URLS.generarPDF.replace(/0$/, response.id_orden_compra), '_blank');
-                    }
+                   
 
                 },
                 error: function(xhr) {

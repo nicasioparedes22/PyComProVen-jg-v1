@@ -215,7 +215,7 @@
 <script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script>
-   let tablaSolicitudes;
+  let tablaSolicitudes;
 
   $(function () {
 
@@ -388,38 +388,57 @@
       detalleTable.row($(this).closest('tr')).remove().draw();
       if (detalleTable.rows().count() === 0) agregarFila();
     });
-  // ENTER → agregar nueva fila
+// ENTER → formatear y navegar o agregar fila
 $('#detalleTable tbody').on('keydown', '.cantidad-insumo', function (e) {
     if (e.key === 'Enter') {
         e.preventDefault();
 
-        const $tr = $(this).closest('tr');
-        const insumoId = $tr.find('.select2-insumo').val();
-        const cantidad = $(this).val();
+        const $inputActual = $(this);
+        const $trActual = $inputActual.closest('tr');
+        const insumoId = $trActual.find('.select2-insumo').val();
+        let cantidad = $inputActual.val().trim();
 
-        // Validar que tenga datos
-        if (insumoId && cantidad && $tr.is(':last-child')) {
+        // 1. FORMATEAR el valor actual
+        if (cantidad) {
+            const numero = convertirNumero(cantidad);
+            const formateado = formatearNumeroPY(numero);
+            $inputActual.val(formateado);
+        }
 
-            // Validar duplicados
+        // 2. VALIDAR duplicados (solo si hay insumo y cantidad)
+        if (insumoId && cantidad) {
             if (hayInsumosDuplicados()) {
                 mostrarFlash("No puede agregar el mismo insumo más de una vez en el detalle.", "danger");
                 return;
             }
+        }
 
-            // Formatear antes de agregar nueva fila
-            $(this).val(formatearNumeroPY(cantidad));
+        // 3. DETERMINAR si es la última fila visible en la tabla
+        const todasLasFilas = $('#detalleTable tbody tr');
+        const esUltimaFila = $trActual.is(todasLasFilas.last());
 
+        if (esUltimaFila) {
+            // 3A. ES LA ÚLTIMA FILA → agregar nueva fila si tiene datos válidos
+            if (insumoId && cantidad && convertirNumero(cantidad) > 0) {
+                // Prevenir doble procesamiento
+                if ($inputActual.data('procesado')) return;
+                $inputActual.data('procesado', true);
+                setTimeout(() => $inputActual.data('procesado', false), 300);
 
-            if ($(this).data('procesado')) return;
-                $(this).data('procesado', true);
+                agregarFila();
+            }
+        } else {
+            // 3B. NO ES LA ÚLTIMA → bajar al siguiente input de cantidad
+            const indexActual = todasLasFilas.index($trActual);
+            const $siguienteFila = todasLasFilas.eq(indexActual + 1);
+            const $siguienteInput = $siguienteFila.find('.cantidad-insumo');
 
-                setTimeout(() => $(this).data('procesado', false), 300);
-
-            agregarFila();
+            if ($siguienteInput.length) {
+                $siguienteInput.focus().select(); // Foco + seleccionar todo el texto
+            }
         }
     }
 });
-
 
 // INPUT → permitir solo números, punto y coma
 $('#detalleTable tbody').on('input', '.cantidad-insumo', function () {
@@ -725,121 +744,155 @@ $('#detalleTable tbody').on('blur', '.cantidad-insumo', function () {
           .catch(() => {});
       });
 
+/**
+ * Formatea un número al estilo paraguayo: punto para miles, coma para decimales
+ * Ejemplos: 2003.6 → 2.003,6  |  1000 → 1.000  |  15.5 → 15,5
+ */
 
-      function formatearNumeroPY(valor) {
-    if (valor === null || valor === undefined) return '';
+ /**
+ * Formatea un número al estilo paraguayo: punto para miles, coma para decimales
+ * Ejemplos: 2003.6 → 2.003,6  |  106025.23 → 106.025,23  |  1000 → 1.000
+ */
+
+
+ /**
+ * Formatea un número al estilo paraguayo: punto para miles, coma para decimales
+ * Ejemplos: .36 → 0,36  |  2003.6 → 2.003,6  |  106025.23 → 106.025,23
+ */
+function formatearNumeroPY(valor) {
+    if (valor === null || valor === undefined || valor === '') return '';
 
     let str = valor.toString().trim();
-    if (str === '') return '';
-
-    // dejar solo números, coma y punto
+    
+    // NUEVO: Si empieza con punto o coma, agregar 0 adelante
+    if (str.startsWith('.')) str = '0' + str;
+    if (str.startsWith(',')) str = '0' + str;
+    
     str = str.replace(/[^0-9.,]/g, '');
+    
+    if (str === '') return '';
 
     let numero;
 
-    // Caso: tiene coma y punto
-    if (str.includes(',') && str.includes('.')) {
-        if (str.lastIndexOf('.') > str.lastIndexOf(',')) {
-            // último separador es punto => decimal estilo USA
-            str = str.replace(/,/g, '');
+    // CASO 1: Tiene punto y coma (ej: 106.025,23 ← editando un valor ya formateado)
+    if (str.includes('.') && str.includes(',')) {
+        const ultimoPunto = str.lastIndexOf('.');
+        const ultimaComa = str.lastIndexOf(',');
+        
+        if (ultimaComa > ultimoPunto) {
+            // Formato PY: 106.025,23 → quitar puntos (miles), coma a punto (decimal)
+            str = str.replace(/\./g, '').replace(',', '.');
             numero = parseFloat(str);
         } else {
-            // último separador es coma => decimal estilo PY/ES
-            str = str.replace(/\./g, '').replace(',', '.');
+            // Formato USA: 1,000.50 → quitar comas (miles)
+            str = str.replace(/,/g, '');
             numero = parseFloat(str);
         }
     }
-    // Caso: tiene más de un punto y no tiene coma
-    else if ((str.match(/\./g) || []).length > 1) {
-        const ultimaPos = str.lastIndexOf('.');
-        const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
-        const parteDecimal = str.substring(ultimaPos + 1);
-        str = parteEntera + '.' + parteDecimal;
-        numero = parseFloat(str);
-    }
-    // Caso: tiene más de una coma y no tiene punto
-    else if ((str.match(/,/g) || []).length > 1) {
-        const ultimaPos = str.lastIndexOf(',');
-        const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
-        const parteDecimal = str.substring(ultimaPos + 1);
-        str = parteEntera + '.' + parteDecimal;
-        numero = parseFloat(str);
-    }
-    // Solo coma
+    // CASO 2: Solo tiene coma (asumir decimal estilo PY)
     else if (str.includes(',')) {
         str = str.replace(/\./g, '').replace(',', '.');
         numero = parseFloat(str);
     }
-    // Solo punto
+    // CASO 3: Solo tiene punto
     else if (str.includes('.')) {
         const partes = str.split('.');
-        if (partes.length === 2 && partes[1].length <= 3) {
-            // decimal
+        
+        // NUEVO: Si la parte entera está vacía o es "0", es decimal
+        if (partes[0] === '' || partes[0] === '0') {
+            // .36 o 0.36 → decimal
             numero = parseFloat(str);
+        }
+        // Detectar si es decimal o miles
+        else if (partes.length === 2 && partes[1].length > 0 && partes[1].length <= 3) {
+            // Heurística mejorada
+            if (partes[1].length < 3 || partes[0].length > 3) {
+                // Es decimal: 2003.6, 106.5, 106025.23
+                numero = parseFloat(str);
+            } else {
+                // Es miles: 2.003 (ambas partes <= 3 dígitos)
+                str = str.replace(/\./g, '');
+                numero = parseFloat(str);
+            }
         } else {
-            // miles
+            // Múltiples puntos: asumir separadores de miles
             str = str.replace(/\./g, '');
             numero = parseFloat(str);
         }
     }
-    // Entero puro
+    // CASO 4: Solo números (entero)
     else {
         numero = parseFloat(str);
     }
 
     if (isNaN(numero)) return valor;
 
-    return numero.toLocaleString('es-PY', {
-        minimumFractionDigits: 0,
-        maximumFractionDigits: 3
-    });
+    // Formatear al estilo paraguayo con precisión controlada
+    const partes = numero.toString().split('.');
+    let entero = parseInt(partes[0]).toString();
+    let decimal = partes[1] || '';
+
+    // Agregar separador de miles (punto)
+    entero = entero.replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+
+    // Retornar con coma decimal si hay decimales
+    return decimal ? `${entero},${decimal}` : entero;
 }
 
+/**
+ * Convierte un valor formateado (PY o USA) a número JavaScript float
+ * Ejemplos: 106.025,23 → 106025.23  |  0,36 → 0.36  |  .36 → 0.36
+ */
 function convertirNumero(valor) {
     if (valor === null || valor === undefined || valor === '') return 0;
 
     let str = valor.toString().trim();
+    
+    // NUEVO: Si empieza con punto o coma, agregar 0 adelante
+    if (str.startsWith('.')) str = '0' + str;
+    if (str.startsWith(',')) str = '0' + str;
+    
     str = str.replace(/[^0-9.,]/g, '');
 
-    // Si hay punto y coma, asumimos que el último separador es decimal
+    if (str === '') return 0;
+
+    // CASO 1: Tiene punto y coma
     if (str.includes('.') && str.includes(',')) {
-        if (str.lastIndexOf(',') > str.lastIndexOf('.')) {
-            // 1.002,36
+        const ultimoPunto = str.lastIndexOf('.');
+        const ultimaComa = str.lastIndexOf(',');
+        
+        if (ultimaComa > ultimoPunto) {
+            // Formato PY: 106.025,23 → quitar puntos, coma a punto
             str = str.replace(/\./g, '').replace(',', '.');
         } else {
-            // 1,002.36
+            // Formato USA: 1,000.50 → quitar comas
             str = str.replace(/,/g, '');
         }
     }
-    // Si hay varios puntos, el último es decimal
-    else if ((str.match(/\./g) || []).length > 1) {
-        const ultimaPos = str.lastIndexOf('.');
-        const parteEntera = str.substring(0, ultimaPos).replace(/\./g, '');
-        const parteDecimal = str.substring(ultimaPos + 1);
-        str = parteEntera + '.' + parteDecimal;
-    }
-    // Si hay varias comas, la última es decimal
-    else if ((str.match(/,/g) || []).length > 1) {
-        const ultimaPos = str.lastIndexOf(',');
-        const parteEntera = str.substring(0, ultimaPos).replace(/,/g, '');
-        const parteDecimal = str.substring(ultimaPos + 1);
-        str = parteEntera + '.' + parteDecimal;
-    }
-    // Solo coma decimal
+    // CASO 2: Solo coma (decimal PY)
     else if (str.includes(',')) {
         str = str.replace(/\./g, '').replace(',', '.');
     }
-    // Solo punto: decidir si es miles o decimal
+    // CASO 3: Solo punto
     else if (str.includes('.')) {
         const partes = str.split('.');
-        if (!(partes.length === 2 && partes[1].length <= 3)) {
+        
+        // NUEVO: Si la parte entera es vacía o "0", es decimal
+        if (partes[0] === '' || partes[0] === '0') {
+            // .36 o 0.36 → decimal (dejar como está)
+            // Ya se manejó arriba agregando el 0
+        }
+        // Heurística: si tiene 3 dígitos después del punto Y parte entera <= 3, es miles
+        else if (partes.length === 2 && partes[1].length === 3 && partes[0].length <= 3) {
+            // 2.003 → miles
             str = str.replace(/\./g, '');
         }
+        // Sino: 2003.6, 106.5, 106025.23 → decimal (dejar como está)
     }
 
-    return parseFloat(str) || 0;
+    const numero = parseFloat(str);
+    return isNaN(numero) ? 0 : numero;
 }
-
 
 
 

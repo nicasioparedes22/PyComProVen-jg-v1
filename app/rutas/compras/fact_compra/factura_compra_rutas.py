@@ -123,83 +123,135 @@ def get_ordenes_compra_fact_por_by_id(id):
      
 
 #metodo registrar facturas 
+#metodo registrar facturas 
 @factura_compra_blueprint.route('registrar-factura', methods=['POST'])
 def registrar_factura():
-     data = request.get_json()
-     id_usuario = session.get('id_usuario')
-     username_logeado = session.get('username')
-     #Falta cambiar el estado de la oc a utilizado 
-     #Falta entender que tengo actualziar al momento que se le paga al proveedor
-     #Falta entender como debemos hacer si hay un nota debito o credito 
-     #Falta validar que la factura no este repetida
-     
-    
-     if not data:
-          return jsonify({'error': 'Datos no proporcionados'}), 400
-     #validar el detalle 
-     campos_requeridos = [
-        'id_orden_compra', 'nro_factura', 'fecha_emision', 'fecha_recepcion',
-        'id_timbrado', 'id_condicion_pago', 'id_metodo_pago', 'items'
-     ]
-     errores = {}
-     for campo in campos_requeridos:
-          if campo not in data or not data[campo]:
-               errores[campo] = 'Este campo es requerido'
-        
-     # Validar cantidad de cuotas si la condición de pago es 2 (Crédito)
-     if 'id_condicion_pago' in data and data['id_condicion_pago'] == 2:
-          if 'cantidad_cuotas' not in data or not data['cantidad_cuotas']:
-               errores['cantidad_cuotas'] = 'La cantidad de cuotas es obligatoria para pagos a crédito.'
-          if 'intervalo_dias' not in data or not data['intervalo_dias']:
-              errores['intervalo_dias'] = 'El intervalo de días es obligatorio para pagos a crédito.'
+    data = request.get_json()
+    id_usuario = session.get('id_usuario')
+    username_logeado = session.get('username')
 
-     if to_iso_date_comparar(data.get('fecha_recepcion')) < to_iso_date_comparar(data.get('fecha_emision')):
-        errores['fecha_recepcion'] = 'La fecha de recepción no puede ser anterior a la fecha de emisión.'
-     print(errores)
-     if errores:
-          return jsonify({'error': errores}), 400
+    if not data:
+        return jsonify({'error': 'Datos no proporcionados'}), 400
 
+    errores = {}
 
-     # validar items 
-     if 'items' in data and isinstance(data['items'], list):
+    campos_requeridos = [
+        'id_orden_compra',
+        'nro_factura',
+        'fecha_emision',
+        'fecha_recepcion',
+        'id_condicion_pago',
+        'id_metodo_pago',
+        'items',
+        'nro_timbrado',
+        'fecha_vigencia_timbrado'
+    ]
+
+    for campo in campos_requeridos:
+        if campo not in data or data[campo] in [None, '', []]:
+            errores[campo] = 'Este campo es requerido'
+
+    es_factura_electronica = bool(data.get('es_factura_electronica', False))
+    fecha_vigencia_timbrado = data.get('fecha_vigencia_timbrado')
+    fecha_vencimiento_timbrado = data.get('fecha_vencimiento_timbrado')
+
+    if not es_factura_electronica:
+        if not fecha_vencimiento_timbrado:
+            errores['fecha_vencimiento_timbrado'] = 'Este campo es requerido para factura no electrónica.'
+
+    # Validar cantidad de cuotas si la condición de pago es 2 (Crédito)
+    if 'id_condicion_pago' in data and data.get('id_condicion_pago') == 2:
+        if 'cantidad_cuotas' not in data or not data.get('cantidad_cuotas'):
+            errores['cantidad_cuotas'] = 'La cantidad de cuotas es obligatoria para pagos a crédito.'
+        if 'intervalo_dias' not in data or not data.get('intervalo_dias'):
+            errores['intervalo_dias'] = 'El intervalo de días es obligatorio para pagos a crédito.'
+
+    # Validar fechas principales
+    fecha_emision = data.get('fecha_emision')
+    fecha_recepcion = data.get('fecha_recepcion')
+
+    if fecha_emision and fecha_recepcion:
+        if to_iso_date_comparar(fecha_recepcion) < to_iso_date_comparar(fecha_emision):
+            errores['fecha_recepcion'] = 'La fecha de recepción no puede ser anterior a la fecha de emisión.'
+
+    # Validar fechas de timbrado
+# Validar fechas de timbrado solo para factura no electrónica
+   # VALIDAR RANGO DE TIMBRADO (APLICA A TODOS)
+    if fecha_vigencia_timbrado and fecha_emision:
+        if to_iso_date_comparar(fecha_emision) < to_iso_date_comparar(fecha_vigencia_timbrado):
+            errores['fecha_emision'] = 'La fecha de emisión no puede ser anterior a la vigencia del timbrado.'
+
+    # VALIDAR VENCIMIENTO SOLO SI EXISTE (factura física)
+    if fecha_vigencia_timbrado and fecha_vencimiento_timbrado:
+        if to_iso_date_comparar(fecha_vencimiento_timbrado) < to_iso_date_comparar(fecha_vigencia_timbrado):
+            errores['fecha_vencimiento_timbrado'] = 'La fecha de vencimiento del timbrado no puede ser anterior a la vigencia.'
+
+        if fecha_emision and to_iso_date_comparar(fecha_emision) > to_iso_date_comparar(fecha_vencimiento_timbrado):
+            errores['fecha_emision'] = 'La fecha de emisión no puede ser posterior al vencimiento del timbrado.'
+    if errores:
+        return jsonify({'error': errores}), 400
+
+    # validar items
+    if 'items' in data and isinstance(data['items'], list):
         for index, item in enumerate(data['items']):
-
             item_campos_requeridos = [
-                'codigo_item', 'cantidad_recibida', 'precio_unitario',
-                'fecha_vencimiento', 'id_deposito', 'id_impuesto', 'porcentaje'
+                'codigo_item',
+                'cantidad_recibida',
+                'precio_unitario',
+                'fecha_vencimiento',
+                'id_deposito',
+                'id_impuesto',
+                'porcentaje'
             ]
-            if item.get('requiere_lote') == True:
-                    item_campos_requeridos.append('lote')
-          
+
+            if item.get('requiere_lote') is True:
+                item_campos_requeridos.append('lote')
+
             for campo in item_campos_requeridos:
-                if not item.get(campo):
+                if item.get(campo) in [None, '', []]:
                     errores[f"items[{index}].{campo}"] = f"El campo '{campo}' es obligatorio en el ítem {index + 1}."
-     else:
+    else:
         errores['items'] = "Debe proporcionar al menos un ítem válido."
 
-    # Si hay errores, retornar una respuesta con los errores
-     if errores:
+    if errores:
         return jsonify({'success': False, 'errors': errores}), 400
-     
-  
-     try:
+
+    try:
         factura_compra = FacturaCompraDAO()
-        # validar si la factura ya existe para el proveedor
-        existe_factura = factura_compra.verificar_factura_existente(data.get('nro_factura'), data.get('id_proveedor'))
+
+        existe_factura = factura_compra.verificar_factura_existente(
+            data.get('nro_factura'),
+            data.get('id_proveedor')
+        )
 
         if existe_factura:
-            return jsonify({'success': False, 'errors': 'Ya existe una factura con ese número para el proveedor seleccionado.', 'nro_factura': data.get('nro_factura')}), 400
-        resultado = factura_compra.registrar_factura(data,id_usuario,username_logeado)
-        if resultado['success'] == True:
-            return jsonify({'success': True, 'msg': resultado['message'], 'nro_factura': resultado['nro_factura']}), 200
-        else:
-            print(resultado)
-            return jsonify({'success': False, 'errors': resultado['message'], 'nro_factura': resultado['nro_factura']}), 400
+            return jsonify({
+                'success': False,
+                'errors': 'Ya existe una factura con ese número para el proveedor seleccionado.',
+                'nro_factura': data.get('nro_factura')
+            }), 400
 
-     except Exception as e:
+        resultado = factura_compra.registrar_factura(data, id_usuario, username_logeado)
+
+        if resultado['success'] is True:
+            return jsonify({
+                'success': True,
+                'msg': resultado['message'],
+                'nro_factura': resultado['nro_factura']
+            }), 200
+        else:
+            return jsonify({
+                'success': False,
+                'errors': resultado['message'],
+                'nro_factura': resultado['nro_factura']
+            }), 400
+
+    except Exception as e:
         flash(f'Error al registrar la factura: {str(e)}')
-        return jsonify({'error': False, 'errors': f'Error al registrar la factura: {str(e)}'}), 500
-     
+        return jsonify({
+            'error': False,
+            'errors': f'Error al registrar la factura: {str(e)}'
+        }), 500
 #ruta para consultar facturas
 @factura_compra_blueprint.route('consultar-facturas')
 def consultar_facturas():

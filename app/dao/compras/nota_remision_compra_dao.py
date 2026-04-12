@@ -145,6 +145,7 @@ class NotaRemisionCompraDao:
                 cur.close()
                 con.close()
 
+       
         def guardar_verificacion_remision(self, data):
             query_insert_remision = '''
                 INSERT INTO compra_nota_remision (
@@ -155,10 +156,9 @@ class NotaRemisionCompraDao:
                     motivo_traslado,
                     estado,
                     fecha_creacion,
-                    tipo_documento_id,
                     id_usuario_creador
-                ) VALUES (%s, %s, %s, %s, %s, %s, now(), %s, %s)
-                  RETURNING id_nota_remision;
+                ) VALUES (%s, %s, %s, %s, %s, %s, now(), %s)
+                RETURNING id_nota_remision;
             '''
 
             query_insert_detalle = '''
@@ -170,50 +170,30 @@ class NotaRemisionCompraDao:
                     id_registro_stock
                 ) VALUES (%s, %s, %s, %s, %s);
             '''
-            conexion = None
-            con = None
-            cur = None
+
+            conexion = Conexion()
+            con = conexion.getConexion()
+            cur = con.cursor()
 
             try:
-                conexion = Conexion()
-                con = conexion.getConexion()
+                # siguiente número correlativo seguro
+                cur.execute("SELECT nextval('compra_nota_remision_nro_seq')")
+                nro_remision = cur.fetchone()[0]
 
-                # Iniciar transacción
-                con.autocommit = False
-                cur = con.cursor()
-                # obtener tipo de documento para nota de remision
-                tipo_documento_dao = TipoDocumentoDAO()
-                #definir tipo documento para nota de remision
+                estado = 'Pendiente'
 
-            
-                datos_doc_lista = tipo_documento_dao.obtener_datos_documento_by_por_id_tipo_docu(data['id_tipo_documento'], cur)
-                if not datos_doc_lista:
-                    raise Exception("Tipo de documento para Nota de Remisión no encontrado.")
-                datos_doc = datos_doc_lista[0] 
-                id_tipo_documento = datos_doc[0]
-                nro_actual = datos_doc[1]
-                nro_fin = datos_doc[2]
-
-                # 2) Calcular nuevo número y validar contra nro_fin
-                nuevo_nro = (nro_actual or 0) + 1
-                if nro_fin is not None and nuevo_nro > nro_fin:
-                    raise ValueError(f"Se alcanzó el número final permitido ({nro_fin}) para el tipo de documento {id_tipo_documento}.")
-                
-
-                # Insertar cabecera de nota de remisión
-                estado = 'Pendiente'  # Estado inicial
                 cur.execute(query_insert_remision, (
-                    nuevo_nro,
+                    nro_remision,
                     from_iso_date(data['fecha_traslado']),
                     data['id_deposito_origen'],
                     data['id_deposito_destino'],
-                    data['motivo_traslado'],
+                    data.get('motivo_traslado'),
                     estado,
-                    id_tipo_documento,
                     data['id_usuario_creador']
                 ))
+
                 id_nota_remision = cur.fetchone()[0]
-                # Preparar datos para inserción masiva de detalles
+
                 detalles = []
                 for item in data['items']:
                     detalles.append((
@@ -221,27 +201,31 @@ class NotaRemisionCompraDao:
                         item['codigo_item'],
                         float(item['cantidad']),
                         float(item['stock_origen_snapshot']),
-                        item.get('id_registro_stock') 
+                        item.get('id_registro_stock')
                     ))
-                # Insertar detalles de nota de remisión
-                execute_batch(cur, query_insert_detalle, detalles)
-                # actualizar el número actual en tipo_documento
-                resul_ope = tipo_documento_dao.actualizar_numero_documento(id_tipo_documento, nuevo_nro, cur)
-                if not resul_ope:
-                    raise Exception("Error al actualizar el número de documento para Nota de Remisión.")
-                # Confirmar transacción
-                con.commit()
-                return {'success': True}
-            except Exception as e:
-                if con:
-                    con.rollback()
-                return {'success': False, 'error': str(e)}
-            finally:
-                if cur:
-                    cur.close()
-                if con:
-                    con.close()
 
+                execute_batch(cur, query_insert_detalle, detalles)
+
+                con.commit()
+                return {
+                    'success': True,
+                    'id_nota_remision': id_nota_remision,
+                    'nro_remision': nro_remision
+                }
+
+            except Exception as e:
+                con.rollback()
+                print(f"Error al guardar nota de remisión: {e}")
+                return {
+                    'success': False,
+                    'error': f'Error al guardar nota de remisión: {e}'
+                }
+
+            finally:
+                if cur is not None:
+                    cur.close()
+                if con is not None:
+                    con.close()
 
         def consultar_nota_remision(self):
             query = '''

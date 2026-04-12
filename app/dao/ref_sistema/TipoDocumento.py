@@ -89,10 +89,11 @@ class TipoDocumentoDAO:
         Deja al llamador decidir cuándo actualizar.
         """
         sql_select = """
-            SELECT id_tipo_documento, nro_inicial,nro_actual, nro_fin,timbrado_doc 
+            SELECT id_tipo_documento, nro_inicial, nro_actual, nro_fin
             FROM tipo_documento
-            WHERE id_sucursal = %s AND estado = true  and tipo_documen = %s
-            and (NOW()::date >= validez_ini_timbrado AND NOW()::date <= validez_timbrado_doc)
+            WHERE id_sucursal = %s
+            AND estado = true
+            AND tipo_documen = %s
             FOR UPDATE
         """
         conexion = Conexion()
