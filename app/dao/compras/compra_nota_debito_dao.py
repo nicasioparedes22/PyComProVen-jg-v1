@@ -1,14 +1,14 @@
 from app.conexion.Conexion import Conexion
 from app.rutas.referencial.sistema.complementos.fechas import to_iso_date, fecha_hora_actual_gmt, from_iso_date
-
+from psycopg2.extras import execute_batch
+from datetime import datetime, timedelta
 
 class NotaDebitoDao:
 
     
-    
     def guardar_nota_debito(self, datos_nota_debito):
         """
-        Guarda la Nota de Débito con su detalle, registra en cuentas_a_pagar (positivo)
+        Guarda la Nota de Débito con su detalle, registra en cuentas_a_pagar_detalle
         y libro_compras (positivo). NO afecta stock.
         """
         conexion = None
@@ -21,16 +21,15 @@ class NotaDebitoDao:
             con.autocommit = False
             cur = con.cursor()
 
-            id_factura_original = datos_nota_debito['id_factura_compra_original']
-            nro_nota_debito = datos_nota_debito['nro_nota_debito']
-            fecha_emision = datos_nota_debito['fecha_emision_nd']
-            motivo = datos_nota_debito['motivo_nd']
-            id_usuario = datos_nota_debito['id_usuario']
-            detalle = datos_nota_debito['detalle']
-
-            es_factura_electronica = datos_nota_debito.get('es_factura_electronica', False)
-            nro_timbrado = datos_nota_debito.get('nro_timbrado_nd', '').strip()
-            fecha_vigencia_timbrado = datos_nota_debito.get('fecha_vigencia_timbrado_nd')
+            id_factura_original    = datos_nota_debito['id_factura_compra_original']
+            nro_nota_debito        = datos_nota_debito['nro_nota_debito']
+            fecha_emision          = datos_nota_debito['fecha_emision_nd']
+            motivo                 = datos_nota_debito['motivo_nd']
+            id_usuario             = datos_nota_debito['id_usuario']
+            detalle                = datos_nota_debito['detalle']
+            es_factura_electronica = datos_nota_debito.get('es_nota_debito_electronica', False)
+            nro_timbrado           = datos_nota_debito.get('nro_timbrado_nd', '').strip()
+            fecha_vigencia_timbrado    = datos_nota_debito.get('fecha_vigencia_timbrado_nd')
             fecha_vencimiento_timbrado = datos_nota_debito.get('fecha_vencimiento_timbrado_nd')
 
             # 1. Obtener proveedor_id de la factura original
@@ -45,13 +44,13 @@ class NotaDebitoDao:
 
             # 2. Calcular totales fiscales
             subtotal_total = 0
-            iva_total = 0
-            total_total = 0
+            iva_total      = 0
+            total_total    = 0
 
             for item in detalle:
                 subtotal_total += float(item.get('subtotal', 0))
-                iva_total += float(item.get('iva', 0))
-                total_total += float(item.get('monto_debitado', 0))
+                iva_total      += float(item.get('iva', 0))
+                total_total    += float(item.get('monto_debitado', 0))
 
             # 3. Insertar cabecera nota de débito
             cur.execute("""
@@ -79,90 +78,119 @@ class NotaDebitoDao:
                 round(subtotal_total, 2),
                 round(iva_total, 2),
                 round(total_total, 2),
-                3,  # estado_id = 3 (Aprobado)
+                3,
                 id_usuario,
                 es_factura_electronica,
                 nro_timbrado,
                 fecha_vigencia_timbrado,
                 fecha_vencimiento_timbrado
             ))
+
             id_nota_debito = cur.fetchone()[0]
 
             # 4. Insertar detalle de la nota de débito
             for item in detalle:
-                id_detalle_fc_original = item['id_detalle_fc_original']
+                codigo_item = item['item_id']
 
                 cur.execute(
-                    "SELECT item_id FROM compra_detalle_fac WHERE id = %s",
-                    (id_detalle_fc_original,)
+                    "SELECT item_id FROM compra_detalle_fac WHERE compra_fac_id = %s AND item_id = %s",
+                    (id_factura_original, codigo_item,)
                 )
                 row_det = cur.fetchone()
                 if not row_det:
-                    raise Exception(f"Detalle FC original {id_detalle_fc_original} no encontrado")
+                    raise Exception(f"Item {codigo_item} no encontrado en la factura original")
                 item_id = row_det[0]
-
-                monto_debitado = float(item.get('monto_debitado', 0))
-                subtotal_linea = float(item.get('subtotal', 0))
-                iva_linea = float(item.get('iva', 0))
-                total_linea = monto_debitado
-                porcentaje_iva = float(item.get('porcentaje_iva', 0))
-                concepto = item.get('concepto', '')
-                condicion_pago_id = 1
-                metodo_pago_id = 6
 
                 cur.execute("""
                     INSERT INTO compra_detalle_nd (
-                        id_nota_debito, id_detalle_fc_original, item_id,
-                        monto_debitado, subtotal_linea, iva_linea,
-                        total_linea, porcentaje_iva, concepto, condicion_pago_id, matodo_pago_id
-                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                        id_nota_debito,
+                        item_id,
+                        monto_debitado,
+                        subtotal_linea,
+                        iva_linea,
+                        total_linea,
+                        porcentaje_iva,
+                        concepto
+                    ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
                 """, (
-                    id_nota_debito, id_detalle_fc_original, item_id,
-                    round(monto_debitado, 2), round(subtotal_linea, 2), round(iva_linea, 2),
-                    round(total_linea, 2), round(porcentaje_iva, 2), concepto, condicion_pago_id, metodo_pago_id
+                    id_nota_debito,
+                    item_id,
+                    round(float(item.get('monto_debitado', 0)), 2),
+                    round(float(item.get('subtotal', 0)), 2),
+                    round(float(item.get('iva', 0)), 2),
+                    round(float(item.get('monto_debitado', 0)), 2),
+                    round(float(item.get('porcentaje_iva', 0)), 2),
+                    item.get('concepto', '')
                 ))
 
-            # 5. Insertar en cuentas_a_pagar
+           # 5. Actualizar cuentas_a_pagar_detalle
+            # ND aumenta saldo de las cuotas existentes (última cuota primero)
+            monto_restante = round(total_total, 2)
+
             cur.execute("""
-                INSERT INTO cuentas_a_pagar (
-                    nota_debito_id, proveedor_id, numero_documento,
-                    fecha_emision, monto_total, saldo_pendiente, estado,
-                    usuario_creacion_id
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                SELECT id, saldo_pendiente, monto_cuota, numero_cuota
+                FROM cuentas_a_pagar_detalle
+                WHERE factura_id = %s
+                AND estado != 'PAGADO'
+                ORDER BY numero_cuota DESC
+                FOR UPDATE
+            """, (id_factura_original,))
+
+            cuotas = cur.fetchall()
+
+            if not cuotas:
+                raise Exception("No se encontraron cuotas pendientes para la factura original")
+
+            # Distribuir el monto de la ND en la última cuota
+            id_det, saldo_pendiente, monto_cuota, numero_cuota = cuotas[0]
+
+           
+            # REEMPLAZAR POR ESTO
+            cur.execute("""
+                UPDATE cuentas_a_pagar_detalle
+                SET saldo_pendiente = saldo_pendiente + %s,
+                    monto_cuota     = monto_cuota     + %s,
+                    monto_total     = monto_total     + %s,
+                    nota_debito_id  = %s,
+                    estado          = 'PENDIENTE',
+                    observacion_saldo = COALESCE(observacion_saldo, '') ||
+                        CASE
+                            WHEN observacion_saldo IS NULL OR observacion_saldo = '' THEN ''
+                            ELSE ' | '
+                        END || %s
+                WHERE id = %s
             """, (
-                id_nota_debito, proveedor_id,
-                f"ND-{nro_nota_debito}",
-                fecha_emision,
-                round(total_total, 2),
-                round(total_total, 2),
-                'PENDIENTE',
-                id_usuario
+                monto_restante,
+                monto_restante,
+                monto_restante,
+                id_nota_debito,
+                f'Aplicado por nota de débito N° {nro_nota_debito}',
+                id_det
             ))
 
-            # 6. Insertar en libro_compras
-            periodo = fecha_emision[:7]
-
-            partes_nro = nro_nota_debito.split('-')
+            # 6. Insertar en libro_compras (valores positivos)
+            periodo         = fecha_emision[:7]
+            partes_nro      = nro_nota_debito.split('-')
             establecimiento = partes_nro[0] if len(partes_nro) > 0 else ''
             punto_expedicion = partes_nro[1] if len(partes_nro) > 1 else ''
-            nro_doc = partes_nro[2] if len(partes_nro) > 2 else nro_nota_debito
+            nro_doc         = partes_nro[2] if len(partes_nro) > 2 else nro_nota_debito
 
             gravadas_10 = 0
-            gravadas_5 = 0
-            iva_10 = 0
-            iva_5 = 0
+            gravadas_5  = 0
+            iva_10      = 0
+            iva_5       = 0
 
             for item in detalle:
                 porcentaje = float(item.get('porcentaje_iva', 0))
-                sub = float(item.get('subtotal', 0))
-                iva = float(item.get('iva', 0))
+                sub        = float(item.get('subtotal', 0))
+                iva        = float(item.get('iva', 0))
 
                 if porcentaje == 10:
                     gravadas_10 += sub
-                    iva_10 += iva
+                    iva_10      += iva
                 elif porcentaje == 5:
                     gravadas_5 += sub
-                    iva_5 += iva
+                    iva_5      += iva
 
             cur.execute("""
                 INSERT INTO libro_compras (
@@ -170,8 +198,8 @@ class NotaDebitoDao:
                     establecimiento, punto_expedicion, numero_documento,
                     fecha_emision, gravadas_10, gravadas_5, exentas,
                     iva_10, iva_5, total_operacion,
-                    estado, usuario_creacion_id, compra_nd_id
-                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
+                    condicion_pago_id, estado, usuario_creacion_id, compra_nd_id
+                ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
             """, (
                 periodo, id_factura_original, proveedor_id,
                 establecimiento, punto_expedicion, nro_doc,
@@ -182,6 +210,7 @@ class NotaDebitoDao:
                 round(iva_10, 2),
                 round(iva_5, 2),
                 round(total_total, 2),
+                1,          # contado siempre
                 'ACTIVO',
                 id_usuario,
                 id_nota_debito
@@ -189,8 +218,8 @@ class NotaDebitoDao:
 
             con.commit()
             return {
-                'success': True,
-                'message': f'Nota de débito {nro_nota_debito} creada correctamente',
+                'success'       : True,
+                'message'       : f'Nota de débito {nro_nota_debito} creada correctamente',
                 'id_nota_debito': id_nota_debito
             }
 
@@ -209,7 +238,6 @@ class NotaDebitoDao:
                 cur.close()
             if con:
                 con.close()
-
 
 
 # ══════════════════════════════════════════════════════════════════════════
@@ -374,7 +402,6 @@ class NotaDebitoDao:
                 FROM  compra_detalle_nd dnd
                 INNER JOIN items i ON i.codigo_item = dnd.item_id
                 WHERE dnd.id_nota_debito = %s
-                ORDER BY dnd.id_detalle_nd
             ''', (id_nd,))
 
             items = []
@@ -404,17 +431,15 @@ class NotaDebitoDao:
 
     # ══════════════════════════════════════════════════════════════════════════
     # ANULAR NOTA DE DÉBITO
-    # ══════════════════════════════════════════════════════════════════════════
-
+    # ══
     def anular_nota_debito(self, id_nd, motivo_anulacion, id_usuario):
         """
         Anula una ND y revierte sus efectos contables:
-        1. Valida que exista y no esté ya anulada (estado_id != 14)
-        2. Anula cuentas_a_pagar  → estado = 'ANULADO'
-        3. Anula libro_compras    → estado = 'ANULADO'
+        1. Valida que exista y no esté ya anulada
+        2. Revierte cuentas_a_pagar_detalle (reduce saldo_pendiente)
+        3. Anula libro_compras
         4. Cambia estado_id = 14 en compra_nota_debito
-            + agrega motivo de anulación
-        ⚠️  NO afecta stock (la ND nunca lo modificó)
+        ⚠️ NO afecta stock (la ND nunca lo modificó)
         """
         conexion = Conexion()
         con = None
@@ -431,6 +456,7 @@ class NotaDebitoDao:
                     nd.estado_id,
                     nd.nro_nota_debito,
                     nd.id_factura_compra_original,
+                    nd.monto_total,
                     e.descripcion AS estado_desc
                 FROM  compra_nota_debito nd
                 INNER JOIN estados e ON e.id = nd.estado_id
@@ -440,56 +466,90 @@ class NotaDebitoDao:
             nd_info = cur.fetchone()
 
             if not nd_info:
-                return {
-                    'success': False,
-                    'message': 'Nota de débito no encontrada'
-                }
+                return {'success': False, 'message': 'Nota de débito no encontrada'}
 
-            estado_id = nd_info[1]
-            nro_nd    = nd_info[2]
+            estado_id      = nd_info[1]
+            nro_nd         = nd_info[2]
+            id_fac_orig    = nd_info[3]
+            monto_total_nd = float(nd_info[4] or 0)
 
-            # Verificar que no esté ya anulada
             if estado_id == 14:
                 return {
                     'success': False,
                     'message': f'La nota de débito {nro_nd} ya se encuentra anulada'
                 }
 
-            # ── 2. ANULAR CUENTAS A PAGAR ─────────────────────────────────────
-            cur.execute('''
-                UPDATE cuentas_a_pagar
-                SET    estado = 'ANULADO'
-                WHERE  nota_debito_id = %s
-            ''', (id_nd,))
+            # ── 2. REVERTIR CUENTAS A PAGAR DETALLE ──────────────────────────
+            monto_restante = monto_total_nd
 
-            filas_cap = cur.rowcount
-            print(f"DEBUG: cuentas_a_pagar anuladas: {filas_cap} fila(s)")
+            cur.execute("""
+                SELECT id, saldo_pendiente, monto_cuota, numero_cuota
+                FROM cuentas_a_pagar_detalle
+                WHERE nota_debito_id = %s
+                AND saldo_pendiente > 0
+                ORDER BY numero_cuota DESC
+                FOR UPDATE
+            """, (id_nd,))
+
+            cuotas = cur.fetchall()
+
+            for id_det, saldo_pendiente, monto_cuota, numero_cuota in cuotas:
+                if monto_restante <= 0:
+                    break
+
+                saldo_pendiente = float(saldo_pendiente)
+                monto_cuota     = float(monto_cuota)
+                monto_revertir  = min(saldo_pendiente, monto_restante)
+
+                cur.execute("""
+                    UPDATE cuentas_a_pagar_detalle
+                    SET saldo_pendiente = saldo_pendiente - %s,
+                        monto_cuota     = monto_cuota     - %s,
+                        monto_total     = monto_total     - %s,
+                        nota_debito_id  = NULL,
+                        estado          = 'PENDIENTE',
+                        observacion_saldo = COALESCE(observacion_saldo, '') ||
+                            CASE
+                                WHEN observacion_saldo IS NULL OR observacion_saldo = '' THEN ''
+                                ELSE ' | '
+                            END || %s
+                    WHERE id = %s
+                """, (
+                    monto_revertir,
+                    monto_revertir,
+                    monto_revertir,
+                    f'Revertido por anulación ND N° {nro_nd}',
+                    id_det
+                ))
+
+                monto_restante -= monto_revertir
+
+            print(f"DEBUG: cuentas_a_pagar_detalle revertidas para ND {nro_nd}")
 
             # ── 3. ANULAR LIBRO DE COMPRAS ────────────────────────────────────
             cur.execute('''
                 UPDATE libro_compras
-                SET    estado = 'ANULADO'
-                WHERE  compra_nd_id = %s
+                SET estado = 'ANULADO'
+                WHERE compra_nd_id = %s
             ''', (id_nd,))
 
-            filas_lc = cur.rowcount
-            print(f"DEBUG: libro_compras anuladas: {filas_lc} fila(s)")
+            print(f"DEBUG: libro_compras anulado: {cur.rowcount} fila(s)")
 
             # ── 4. CAMBIAR ESTADO ND → 14 (Anulado) ──────────────────────────
             cur.execute('''
                 UPDATE compra_nota_debito
-                SET    estado_id = 14,
-                    motivo    = motivo || ' | ANULADO: ' || %s
-                WHERE  id_nota_debito = %s
+                SET estado_id = 14,
+                    motivo = motivo || ' | ANULADO: ' || %s
+                WHERE id_nota_debito = %s
             ''', (motivo_anulacion, id_nd))
 
             con.commit()
             print(f"DEBUG: ND {nro_nd} anulada correctamente")
 
             return {
-                'success'         : True,
-                'message'         : f'Nota de débito {nro_nd} anulada correctamente',
-                'nro_nota_debito' : nro_nd
+                'success'        : True,
+                'message'        : f'Nota de débito {nro_nd} anulada correctamente',
+                'nro_nota_debito': nro_nd
             }
 
         except Exception as e:

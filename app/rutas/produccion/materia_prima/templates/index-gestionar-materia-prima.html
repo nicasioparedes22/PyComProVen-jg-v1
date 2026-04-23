@@ -82,12 +82,7 @@
                          value="{{ establecimientos[0]['nombre_establecimiento'] }} {{ establecimientos[0]['razon_social'] }}" readonly>
                 </div>
 
-                <div class="form-group col-12 col-sm-6 col-md-3">
-                  <label for="tipo_documento">Tipo Documento <span class="text-danger">*</span></label>
-                  <input type="hidden" id="tipo_doc_id" value="{{ tipos_documento[0]['id_tipo_documento'] }}">
-                  <input type="text" class="form-control" id="tipo_documento"
-                         value="{{ tipos_documento[0]['tipo_doc_id'] }} {{ tipos_documento[0]['tipo_documen'] }}" readonly>
-                </div>
+             
 
                 <div class="form-group col-12 col-sm-6 col-md-2">
                   <label for="fecha_pedido">Fecha Pedido <span class="text-danger">*</span></label>
@@ -194,7 +189,7 @@
                   </thead>
                   <tbody id="bodyTablaProductos">
                     <tr>
-                      <td colspan="6" class="text-center text-muted">
+                      <td colspan="7" class="text-center text-muted">
                         <i class="fas fa-inbox"></i> No hay productos agregados
                       </td>
                     </tr>
@@ -231,7 +226,7 @@
                   </thead>
                   <tbody id="bodyDetalleProductos">
                     <tr>
-                      <td colspan="6" class="text-center text-muted">
+                      <td colspan="7" class="text-center text-muted">
                         <i class="fas fa-inbox"></i> No hay detalles cargados
                       </td>
                     </tr>
@@ -302,7 +297,6 @@
               <tr>
                 <th>N° Pedido</th>
                 <th>Fecha</th>
-                <th>Tipo Documento</th>
                 <th>Estado</th>
                 <th>Destino</th>
                 <th>Programa Producción</th>
@@ -371,7 +365,6 @@ $(document).ready(function() {
             columns: [
                 { data: 'nro_pedido' },
                 { data: 'fecha_pedido' },
-                { data: 'tipo_documento' },
                 { data: 'estado' },
                 { data: 'destino_produccion' },
                 { data: 'programa_descripcion' },
@@ -531,7 +524,7 @@ $(document).ready(function() {
         if (productosProducir.length === 0) {
             tbody.append(`
                 <tr>
-                    <td colspan="6" class="text-center text-muted">
+                    <td colspan="5" class="text-center text-muted">
                         <i class="fas fa-inbox"></i> No hay productos agregados
                     </td>
                 </tr>
@@ -757,14 +750,13 @@ function actualizarTablaDetalle() {
 
     // 🔹 MODO GUARDAR (pedido nuevo)
     const establecimientoId = $('#establecimiento_id').val();
-    const tipoDocumentoId = $('#tipo_doc_id').val();
     const fechaPedido = $('#fecha_pedido').val();
     const depositoDestinoId = $('#deposito_destino').val();
     const estadoId = $('#estado').val();
     const programaProduccionId = $('#programa_produccion').val();
 
     // Validaciones básicas
-    if (!establecimientoId || !tipoDocumentoId || !fechaPedido || !depositoDestinoId || !estadoId || !programaProduccionId) {
+    if (!establecimientoId ||  !fechaPedido || !depositoDestinoId || !estadoId || !programaProduccionId) {
         Swal.fire('Advertencia', 'Por favor complete todos los campos obligatorios', 'warning');
         return;
     }
@@ -810,7 +802,6 @@ function actualizarTablaDetalle() {
     const datos = {
         id_pedido: $('#id_pedido').val() || '0',
         establecimiento_id: parseInt(establecimientoId),
-        tipo_documento: parseInt(tipoDocumentoId),
         fecha_pedido: fechaPedido,
         deposito_destino_id: parseInt(depositoDestinoId),
         estado: parseInt(estadoId),
@@ -1221,7 +1212,6 @@ function restaurarBotonGuardar() {
 
         // Habilitar campos
         $('#establecimiento').prop('disabled', false);
-        $('#tipo_documento').prop('disabled', false);
         $('#fecha_pedido').prop('disabled', false);
         $('#deposito_destino').prop('disabled', false);
         $('#estado').prop('disabled', false);

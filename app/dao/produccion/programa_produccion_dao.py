@@ -128,7 +128,7 @@ class ProgramaProduccionDao:
                     p.fecha_modificacion,
                     p.observaciones,
                     e.descripcion as estado,
-                    COUNT(d.id_detalle) as total_items
+                    COUNT(d.codigo_item) as total_items
                 FROM programa_produccion p
                 LEFT JOIN estados e ON p.id_estado = e.id
                 LEFT JOIN programa_produccion_detalle d ON p.id_programa = d.id_programa
@@ -264,7 +264,7 @@ class ProgramaProduccionDao:
             # Obtener detalle
             query_detalle = """
                 SELECT 
-                    d.id_detalle,
+                    0 as id_detalle,
                     d.id_programa,
                     d.codigo_item,
                     d.cantidad,
@@ -276,7 +276,7 @@ class ProgramaProduccionDao:
                 FROM programa_produccion_detalle d
                 LEFT JOIN items i ON d.codigo_item = i.codigo_item
                 WHERE d.id_programa = %s
-                ORDER BY d.id_detalle
+                ORDER BY d.fecha_creacion
             """
             cur.execute(query_detalle, [id_programa])
             detalle_data = cur.fetchall()

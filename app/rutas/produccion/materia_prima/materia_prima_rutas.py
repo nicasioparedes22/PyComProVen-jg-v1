@@ -57,15 +57,8 @@ def index_gestionar_materia_prima():
     else:
         dicc_estado.append({'id': 0, 'descripcion': 'No hay estados cargados'})
 
-    # ---------- TIPOS DOCUMENTO ----------
-    dicc_tipos_documento = []
-    tipos_doc = mp_dao.obtener_tipos_documento()
+
    
-    if tipos_doc:
-        for t in tipos_doc:
-            dicc_tipos_documento.append({'id_tipo_documento': t[0], 'tipo_documen': t[1]})
-    else:
-        dicc_tipos_documento.append({'id': 0, 'descripcion': 'No hay tipos cargados'})
  
     # ---------- DEPÓSITOS (DESTINO) ----------
     dicc_destinos_produccion = []
@@ -104,7 +97,6 @@ def index_gestionar_materia_prima():
         page_title=page_title,
         modo=modo,
         estados=dicc_estado,
-        tipos_documento=dicc_tipos_documento,
         depositos=dicc_destinos_produccion,
         programas_produccion=dicc_programas_produccion,
         formulas=dicc_formulas,

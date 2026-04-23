@@ -107,6 +107,7 @@ def guardar_nota_debito():
         data['id_usuario'] = id_usuario
         data['username_logeado'] = username_logeado
 
+       
         resultado = nota_debito_dao.guardar_nota_debito(data)
 
         if not resultado['success']:

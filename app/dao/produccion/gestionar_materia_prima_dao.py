@@ -250,7 +250,7 @@ class GestionarMateriaPrimaDao:
                 pmc.nro_pedido,
                 pmc.fecha_pedido,
                 e.nombre_establecimiento,
-                td.tipo_documen AS tipo_documento,
+                0 AS tipo_documento,
                 d.descripcion AS deposito_destino,
                 est.descripcion AS estado,
                 pp.id_programa AS programa_numero,
@@ -259,7 +259,6 @@ class GestionarMateriaPrimaDao:
                 pmc.fecha_creacion
             FROM pedido_materia_prima_cabecera pmc
             INNER JOIN establecimiento e ON pmc.establecimiento_id = e.id_establecimiento
-            INNER JOIN tipo_documento td ON pmc.tipo_documento_id = td.id_tipo_documento
             INNER JOIN depositos d ON pmc.deposito_destino_id = d.id
             INNER JOIN estados est ON pmc.estado_id = est.id
             INNER JOIN programa_produccion pp ON pmc.programa_produccion_id = pp.id_programa
@@ -331,7 +330,7 @@ class GestionarMateriaPrimaDao:
                     pmc.id_pedido_mp,
                     pmc.establecimiento_id,
                     pmc.nro_pedido,
-                    pmc.tipo_documento_id,
+                    0 as tipo_documento_id,
                     pmc.fecha_pedido,
                     pmc.deposito_destino_id,
                     d.descripcion as deposito_destino_nombre,
@@ -1039,7 +1038,7 @@ class GestionarMateriaPrimaDao:
 
     def obtener_producto_por_programa_produccion(self, id_programa):
             sql = """
-                SELECT ab.id_detalle,ab.codigo_item,concat(ab.codigo_item, ' - ',i.descripcion ) as descripcion_pt,
+                SELECT ab.id_programa,ab.codigo_item,concat(ab.codigo_item, ' - ',i.descripcion ) as descripcion_pt,
                 ab.cantidad
                 FROM programa_produccion a
                 join programa_produccion_detalle ab on ab.id_programa = a.id_programa 
@@ -1057,7 +1056,7 @@ class GestionarMateriaPrimaDao:
                 resul = cur.fetchall()
                 for item in resul:
                     dicc.append({
-                        'id_detalle': item[0],
+                        'id_programa': item[0],
                         'codigo_item': item[1],
                         'descripcion_pt': item[2],
                         'cantidad': item[3]
@@ -1083,7 +1082,7 @@ class GestionarMateriaPrimaDao:
             WHERE a.id_estado = 1 AND a.id_producto_final = %s
         '''
         query_cantidad_progra = '''
-            SELECT deta.id_detalle, deta.id_programa, deta.codigo_item, deta.cantidad
+            SELECT  deta.id_programa, deta.codigo_item, deta.cantidad
             FROM programa_produccion_detalle deta
             WHERE deta.codigo_item = %s AND deta.id_programa = %s
         '''
@@ -1116,10 +1115,9 @@ class GestionarMateriaPrimaDao:
             rows = cur.fetchall()
             for row in rows:
                 resultado['detalle_cantidad'].append({
-                    'id_detalle': row[0],
-                    'id_programa': row[1],
-                    'codigo_item': row[2],
-                    'cantidad': float(row[3])
+                    'id_programa': row[0],
+                    'codigo_item': row[1],
+                    'cantidad': float(row[2])
                 })
 
             return resultado
@@ -1158,7 +1156,6 @@ class GestionarMateriaPrimaDao:
             # ============================================================
             programa_id = datos.get('programa_produccion_id')
             productos = datos.get('productos', [])
-            programa_id = datos.get('programa_produccion_id')
 
             ESTADO_ANULADO_ID = 14  # 🔹 Usamos directamente el ID conocido
 
@@ -1195,10 +1192,12 @@ class GestionarMateriaPrimaDao:
             # ============================================================
             # GENERAR NRO DE PEDIDO
             # ============================================================
-            sqldocu = '''SELECT nro_actual FROM tipo_documento WHERE id_tipo_documento = %s'''
-            cur.execute(sqldocu, (datos.get('tipo_documento'),))
-            nro_actual = cur.fetchone()[0]
-            nro_pedido = int(nro_actual) + 1
+            sql_nro = '''
+                SELECT COALESCE(MAX(CAST(nro_pedido AS INTEGER)), 0) + 1
+                FROM pedido_materia_prima_cabecera
+            '''
+            cur.execute(sql_nro)
+            nro_pedido = cur.fetchone()[0]
             print(f"Número de pedido generado: {nro_pedido}")
 
             # ============================================================
@@ -1208,7 +1207,6 @@ class GestionarMateriaPrimaDao:
                 INSERT INTO pedido_materia_prima_cabecera (
                     establecimiento_id,
                     nro_pedido,
-                    tipo_documento_id,
                     fecha_pedido,
                     deposito_destino_id,
                     estado_id,
@@ -1217,14 +1215,13 @@ class GestionarMateriaPrimaDao:
                     usuario_creador_id,
                     activo
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING id_pedido_mp
             '''
 
             cur.execute(query_insert_cabecera, (
                 datos.get('establecimiento_id'),
                 nro_pedido,
-                datos.get('tipo_documento'),
                 datos.get('fecha_pedido'),
                 datos.get('deposito_destino_id'),
                 datos.get('estado'),
@@ -1308,12 +1305,6 @@ class GestionarMateriaPrimaDao:
                     print(f"         Cantidad solicitada: {insumo.get('cantidadCalculada')} {insumo.get('unidad_medida_conversion')}")
                     print(f"         Total equivalente: {total_equiv}")
 
-            # ============================================================
-            # ACTUALIZAR NRO DE DOCUMENTO
-            # ============================================================
-            sqldocup = '''UPDATE tipo_documento SET nro_actual = %s WHERE id_tipo_documento = %s'''
-            cur.execute(sqldocup, (nro_pedido, datos.get('tipo_documento')))
-
             con.commit()
             print("✅ Pedido guardado exitosamente")
 
@@ -1331,7 +1322,6 @@ class GestionarMateriaPrimaDao:
             import traceback
             traceback.print_exc()
 
-            # ✅ Si el mensaje ya es claro (por ejemplo, empieza con ⚠️ o Error:), lo enviamos tal cual
             mensaje_error = str(e)
             if not mensaje_error.startswith(("⚠️", "Error")):
                 mensaje_error = f"Error al guardar: {mensaje_error}"

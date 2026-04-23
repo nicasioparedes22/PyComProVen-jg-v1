@@ -15,6 +15,10 @@ body {
     padding: 0;
 }
 
+.section-title, table {
+    page-break-inside: avoid;
+}
+
 .container {
     width: 95%;
     margin: 0 auto;
@@ -106,6 +110,9 @@ thead {
 tr {
     page-break-inside: avoid;
 }
+
+
+
 
 </style>
 </head>
@@ -229,49 +236,6 @@ tr {
         <p class="text-center text-muted">No hay productos registrados</p>
     {% endfor %}
 
-
-<div style="page-break-before: always; page-break-inside: avoid;">
-    <div class="section-title">📊 Resumen Total de Materias Primas e Insumos</div>
-        {% set datos = pedido.insumos or pedido.insumos_detallados %}
-        <table>
-            <thead>
-                <tr>
-                    <th>Descripción Insumo / Materia Prima</th>
-                    <th>Unid. Insumo</th>
-                    <th class="text-right">Cant. total Equiv</th>
-                    <th>Unid. Conversión</th>
-                    <th class="text-right">Cantidad a Solicitar</th>
-                </tr>
-            </thead>
-                <tbody>
-                        {% set total_general = 0 %}
-                        {% for i in datos %}
-                            <tr>
-                                <td>{{ i.item_descripcion }}</td>
-                                <td class="text-center">{{ i.unidad_base }}</td>
-                                <td class="text-right">
-                                    {% if i.unidad_base == 'unid' %}
-                                        {{ "{:,.0f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                                    {% else %}
-                                        {{ "{:,.6f}".format(i.total_equivalente).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
-                                    {% endif %}
-                                </td>
-                                <td class="text-center">{{ i.unidad_conversion }}</td>
-                                <td class="text-right">
-                                    {% if i.unidad_base == 'unid' %}
-                                        {{ "{:,.0f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".") }}
-                                    {% else %}
-                                        {{ "{:,.6f}".format(i.cantidad_solicitar or i.cantidad_total).replace(",", "@").replace(".", ",").replace("@", ".").rstrip('0').rstrip(',') }}
-                                    {% endif %}
-                                </td>
-                            </tr>
-                        {% else %}
-                            <tr><td colspan="5" class="text-center">No hay insumos registrados</td></tr>
-                        {% endfor %}
-            
-                    </tbody>
-        </table>
-     </div> 
 
 
 

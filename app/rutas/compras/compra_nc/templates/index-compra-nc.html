@@ -76,7 +76,7 @@
                             </div>
 
                             <div class="form-row">
-                                <div class="col-md-4">
+                                <div class="col-md-2">
                                     <div class="p-3 bg-light border rounded paso-card activo" id="paso1CardNC">
                                         <h6 style="font-size: 0.9rem;">
                                             <span class="badge badge-danger">1</span> Factura de Compra <span class="text-danger">*</span>
@@ -98,66 +98,68 @@
                                 </div>
 
                                 <div class="col-md-8">
-                                    <div class="p-3 bg-light border rounded paso-card" id="paso2CardNC">
-                                        <h6 style="font-size: 0.9rem;">
-                                            <span class="badge badge-secondary">2</span> Datos de la Nota de Crédito <span class="text-danger">*</span>
-                                        </h6>
-                                        <div class="form-row">
-                                           
-                                            
-                                            <div class="form-group col-md-3 mb-0">
-                                                    <label for="nroNotaCredito" class="small mb-1">N° NC</label>
-                                                    <div class="input-group input-group-sm">
-                                                        <input type="text" class="form-control" id="nroNotaCredito" name="nro_nota_credito" 
-                                                            placeholder="000-000-0000000" required disabled>
-                                                        <div class="input-group-append">
-                                                            <button class="btn btn-outline-secondary" type="button" id="btnBuscarOC" 
-                                                                    data-toggle="modal" data-target="#modalBuscarOC" title="Buscar OC">
-                                                                <i class="fas fa-search"></i>
-                                                            </button>
-                                                        </div>
-                                                    </div>
-                                                </div>
+                                 <div class="col-md-10">
+    <div class="p-3 bg-light border rounded paso-card" id="paso2CardNC">
+        <h6 style="font-size: 0.9rem;">
+            <span class="badge badge-secondary">2</span> Datos de la Nota de Crédito <span class="text-danger">*</span>
+        </h6>
+        
+        <!-- ========== FILA 1: DATOS DEL COMPROBANTE ========== -->
+        <div class="form-row">
+            <div class="form-group col-md-2 mb-2">
+                <label for="nroNotaCredito" class="small mb-1">N° NC <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm" id="nroNotaCredito" name="nro_nota_credito" 
+                       placeholder="000-000-0000000" required disabled>
+            </div>
 
-                                             <div class="form-group col-md-2 mb-0">
-                                                                    <label for="nroTimbradoNC" class="small mb-1">N° Timbrado <span class="text-danger">*</span></label>
-                                                                    <input type="text" class="form-control form-control-sm" id="nroTimbradoNC" name="nro_timbrado_nc" disabled>
-                                                                </div>
+            <div class="form-group col-md-2 mb-2">
+                <label for="nroTimbradoNC" class="small mb-1">N° Timbrado <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm" id="nroTimbradoNC" name="nro_timbrado_nc" 
+                       placeholder="12345678" disabled>
+            </div>
 
-                                                                <div class="form-group col-md-2 mb-0">
-                                                                    <label for="fechaVigenciaTimbradoNC" class="small mb-1">Fecha vigencia <span class="text-danger">*</span></label>
-                                                                    <input type="date" class="form-control form-control-sm" id="fechaVigenciaTimbradoNC" name="fecha_vigencia_timbrado_nc" disabled>
-                                                                </div>
+            <div class="form-group col-md-2 mb-2">
+                <label for="fechaVigenciaTimbradoNC" class="small mb-1">F. Vigencia <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="fechaVigenciaTimbradoNC" 
+                       name="fecha_vigencia_timbrado_nc" disabled>
+            </div>
 
-                                                                <div class="form-group col-md-2 mb-0" id="wrapperFechaVencimientoTimbradoNC">
-                                                                    <label for="fechaVencimientoTimbradoNC" class="small mb-1">Fecha vencimiento <span class="text-danger">*</span></label>
-                                                                    <input type="date" class="form-control form-control-sm" id="fechaVencimientoTimbradoNC" name="fecha_vencimiento_timbrado_nc" disabled>
-                                                                </div>
+            <div class="form-group col-md-2 mb-2" id="wrapperFechaVencimientoTimbradoNC">
+                <label for="fechaVencimientoTimbradoNC" class="small mb-1">F. Vencimiento <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="fechaVencimientoTimbradoNC" 
+                       name="fecha_vencimiento_timbrado_nc" disabled>
+            </div>
 
-                                                                <div class="form-group col-md-2 mb-0">
-                                                                    <label class="small mb-1 d-block">Tipo de comprobante</label>
-                                                                    <div class="custom-control custom-checkbox mt-1">
-                                                                        <input type="checkbox" class="custom-control-input" id="esFacturaElectronicaNC">                   
-                                                                        <label class="custom-control-label" for="esFacturaElectronicaNC">
-                                                                            Es documento electrónico
-                                                                        </label>
-                                                                    </div>
-                                                                </div>
-                                                                                                                
-                                            
-                                            <div class="form-group col-md-3 mb-0">
-                                                <label for="fechaEmisionNC" class="small mb-1">Fecha Emisión NC</label>
-                                                <input type="date" class="form-control form-control-sm
-                                                " id="fechaEmisionNC" name="fecha_emision_nc" value={{current_date}} disabled>
-                                            </div>
-                                            
-                                            <div class="form-group col-md-3 mb-0">
-                                                <label for="motivoNC" class="small mb-1">Motivo <span class="text-danger">*</span></label>
-                                                <input type="text" class="form-control form-control-sm" id="motivoNC" name="motivo_nc" 
-                                                       placeholder="Devolución, Descuento..." required disabled>
-                                            </div>
-                                        </div>
-                                    </div>
+            <div class="form-group col-md-2 mb-2">
+                <label class="small mb-1 d-block">Tipo comprobante</label>
+                <div class="custom-control custom-checkbox mt-2">
+                    <input type="checkbox" class="custom-control-input" id="esFacturaElectronicaNC">
+                    <label class="custom-control-label small" for="esFacturaElectronicaNC">
+                        Documento electrónico
+                    </label>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== FILA 2: FECHA EMISIÓN, MOTIVO Y DATOS DE PAGO ========== -->
+        <div class="form-row">
+            <div class="form-group col-md-2 mb-0">
+                <label for="fechaEmisionNC" class="small mb-1">Fecha Emisión <span class="text-danger">*</span></label>
+                <input type="date" class="form-control form-control-sm" id="fechaEmisionNC" 
+                       name="fecha_emision_nc" value="{{ current_date }}" disabled>
+            </div>
+
+            <div class="form-group col-md-3 mb-0">
+                <label for="motivoNC" class="small mb-1">Motivo <span class="text-danger">*</span></label>
+                <input type="text" class="form-control form-control-sm" id="motivoNC" 
+                       name="motivo_nc" placeholder="Ej: Devolución de mercadería" disabled>
+            </div>
+
+          
+            <!-- ========== FIN CAMPOS DE PAGO ========== -->
+        </div>
+    </div>
+</div>
                                 </div>
                             </div>
 
@@ -360,7 +362,11 @@ const URLS = {
     verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}",
     validar_stock_nota_credito: "{{ url_for('compra_nc_rutas.validar_stock_nota_credito') }}",
     validar_stock_item_individual: "{{ url_for('compra_nc_rutas.validar_stock_item_individual') }}",
-    guardar_nota_credito: "{{ url_for('compra_nc_rutas.guardar_nota_credito') }}",
+    guardar_nota_credito: "{{ url_for('compra_nc_rutas.guardar_nota_credito') }}"
+    // ========== NUEVAS URLS PARA CAMPOS DE PAGO ==========
+   // getCondicionesPago: "{{ url_for('orden_compra.get_condicion_pago_oc') }}",
+    //getMetodoPago: "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
+   // getOpcionesPago: "{{ url_for('compra_nc_rutas.get_opciones_pago') }}"
 };
 
 // Inicializar DataTable de Facturas
@@ -411,13 +417,13 @@ const tablaFactura = $('#tablaFacturasParaNC').DataTable({
                 const taxPercentage = item.porcentaje || 0;
 
                 const rowHtml = `
-                    <tr data-detalle-id="${item.factura_detalle_id}">
+                    <tr data-detalle-id="${item.id_detalle_fc_original}">
                         <td class="text-center">
                             <div class="custom-control custom-checkbox">
                                 <input type="checkbox" class="custom-control-input item-select" 
                                     id="itemSelect${index}" 
                                     data-item-id="${item.item_id}"
-                                    data-detalle-fc-id="${item.factura_detalle_id}"
+                                    data-detalle-fc-id="${item.id_detalle_fc_original}"
                                     data-max-return="${item.cantidad}"
                                     data-unit-price="${item.precio_unitario}"
                                     data-tax-amount="${item.iva_item}"
@@ -806,7 +812,7 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
 
         if (cantidadAcreditar > 0) {
             const itemId = $checkbox.data('item-id');
-            const detalleFcId = $checkbox.data('detalle-fc-id'); // CORREGIDO: usar nombre consistente
+            const id_factura_compra_original = $checkbox.data('detalle-fc-id'); // CORREGIDO: usar nombre consistente
             const precioUnitario = parseFloat($checkbox.data('unit-price'));
             const monto = cantidadAcreditar * precioUnitario;
             
@@ -821,7 +827,7 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
             const afectacionItem = detalleAfectacion.find(det => det.item_id === itemId);
             
             detalleAcreditar.push({
-                id_detalle_fc_original: detalleFcId, // CORREGIDO: usar variable consistente
+                id_detalle_fc_original: id_factura_compra_original, // CORREGIDO: usar variable consistente
                 cantidad_acreditada: cantidadAcreditar,
                 precio_unitario: precioUnitario,
                 monto_total_linea: monto,
@@ -829,6 +835,7 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
                 iva: montoIva,
                 porcentaje_iva: parseFloat($checkbox.data('tax-percentage')) || 0,
                 afectaciones_stock: afectacionItem ? afectacionItem.afectaciones_deposito : [],
+                itemId: itemId
             });
         }
     });
@@ -843,9 +850,9 @@ function guardarNotaCreditoConStock(detalleAfectacion) {
         fecha_vigencia_timbrado_nc: $('#fechaVigenciaTimbradoNC').val(),
         fecha_vencimiento_timbrado_nc: $('#esFacturaElectronicaNC').is(':checked')
             ? null
-            : $('#fechaVencimientoTimbradoNC').val(),
-        monto_total_credito: total,
-        detalle: detalleAcreditar
+                : $('#fechaVencimientoTimbradoNC').val(),
+            monto_total_credito: total,
+            detalle: detalleAcreditar
     };
 
 
@@ -920,7 +927,12 @@ function calculateTotals() {
     $('#totalNCCredito').text(formatNumber(Math.abs(totalSubtotal + totalIVA)));
     
     // Validar formulario después del cálculo
-    validarYRecalcularTotal();
+    $('#nroNotaCredito, #motivoNC').on('change input', function() {
+        // Solo validar si la tabla tiene contenido
+        if ($('#detalleNotaCreditoTable tbody tr').length > 0) {
+            validarYRecalcularTotal();
+        }
+    });
 }
 
 function cargarDetalleItemsNC(items) {
@@ -1032,7 +1044,11 @@ function validarYRecalcularTotal() {
         if (!$checkbox.is(':checked')) return true;
 
         const $cantInput = $(this).find('.max-cantidad-devolver');
-        const cantidadAcreditar = parseFloat($cantInput.attr('data-raw-value')) || limpiarCantidad($cantInput.val());
+        
+        // ✅ Validación defensiva: verificar que el input exista
+        if (!$cantInput.length) return true;
+        
+        const cantidadAcreditar = parseFloat($cantInput.attr('data-raw-value')) || limpiarCantidad($cantInput.val() || '0');
 
         if (cantidadAcreditar > 0) {
             const cantidadOriginal = parseFloat($checkbox.data('max-return')) || 0;
@@ -1055,15 +1071,20 @@ function validarYRecalcularTotal() {
     $('#ivaNCCredito').text(formatNumber(Math.abs(ivaTotal)));
     $('#totalNCCredito').text(formatNumber(Math.abs(total)));
 
-    // Validación corregida
+    // ✅ Validación con valores por defecto
     const esElectronica = $('#esFacturaElectronicaNC').is(':checked');
+    const nroNotaCredito = $('#nroNotaCredito').val() || '';
+    const motivoNC = $('#motivoNC').val() || '';
+    const nroTimbradoNC = $('#nroTimbradoNC').val() || '';
+    const fechaVigencia = $('#fechaVigenciaTimbradoNC').val() || '';
+    const fechaVencimiento = $('#fechaVencimientoTimbradoNC').val() || '';
 
     const esValido = $('#id_factura_compra_original').val() != 0
-                    && $('#nroNotaCredito').val().trim()
-                    && $('#motivoNC').val().trim()
-                    && $('#nroTimbradoNC').val().trim()
-                    && $('#fechaVigenciaTimbradoNC').val()
-                    && (esElectronica || $('#fechaVencimientoTimbradoNC').val())
+                    && nroNotaCredito.trim() !== ''
+                    && motivoNC.trim() !== ''
+                    && nroTimbradoNC.trim() !== ''
+                    && fechaVigencia !== ''
+                    && (esElectronica || fechaVencimiento !== '')
                     && total > 0
                     && !hayError;
 
@@ -1112,6 +1133,13 @@ function seleccionarFactura(facturaData) {
     // Habilitar campos para el siguiente paso
     $('#nroNotaCredito, #fechaEmisionNC, #motivoNC').prop('disabled', false);
     $('#nroTimbradoNC, #fechaVigenciaTimbradoNC, #fechaVencimientoTimbradoNC').prop('disabled', false);
+
+      
+    // ========== CARGAR DATOS DE PAGO ==========
+    //cargarCondicionesPagoNC();
+    //cargarMetodosPagoNC();
+   // cargarOpcionesPagoNC();
+
 }
 
 
@@ -1139,6 +1167,10 @@ function limpiarFormularioNC() {
     $('#btnGuardarNotaCredito').prop('disabled', true);
 
     $('#subtotalNCCredito, #ivaNCCredito, #totalNCCredito').text(formatearMoneda(0));
+
+        // ========== LIMPIAR CAMPOS DE PAGO ==========
+
+
 }
 
 function cambiarFacturaOriginal() {
@@ -1212,6 +1244,9 @@ function validarNumeroNCCompleto(input) {
 // --------------------- INICIALIZACIÓN ---------------------
 $(document).ready(function() {
     $('.select2').select2({ theme: 'bootstrap4' });
+
+        // ========== EVENTO: MOSTRAR/OCULTAR CUOTAS E INTERVALOS ==========
+ 
 
    const $nroNotaCredito = $('#nroNotaCredito');
     
@@ -1350,8 +1385,12 @@ $(document).ready(function() {
 
 
     $('#btnGuardarNotaCredito').on('click', guardarNotaCredito);
-    $('#nroNotaCredito, #motivoNC').on('change input', validarYRecalcularTotal);
-
+    $('#nroNotaCredito, #motivoNC').on('change input', function() {
+        // Solo validar si la tabla tiene contenido
+        if ($('#detalleNotaCreditoTable tbody tr').length > 0) {
+            validarYRecalcularTotal();
+        }
+    });
 
      $('#btnIrConsultarNC').on('click', function() {
             window.location.href = "{{ url_for('compra_nc_nd_rutas.index_compra_consultar_nc_nd') }}";
@@ -1369,7 +1408,12 @@ $(document).ready(function() {
             $('#wrapperFechaVencimientoTimbradoNC').show();
         }
 
-        validarYRecalcularTotal();
+       $('#nroNotaCredito, #motivoNC').on('change input', function() {
+            // Solo validar si la tabla tiene contenido
+            if ($('#detalleNotaCreditoTable tbody tr').length > 0) {
+                validarYRecalcularTotal();
+            }
+        });
     });
 
 
@@ -1378,8 +1422,141 @@ $(document).ready(function() {
     this.value = this.value.replace(/\D/g, '');
 });
 
+
+
+
 });
-        
+       
+
+// ========== FUNCIONES PARA CARGAR OPCIONES DE PAGO ==========
+
+
+function cargarOpcionesPagoNC() {
+    $.ajax({
+        url: URLS.getOpcionesPago,
+        type: 'GET',
+        success: function(response) {
+            if (response.success) {
+                // ── LLENAR SELECT DE CUOTAS ──
+                const $selectCuotas = $('#cantidadCuotasNC');
+                $selectCuotas.empty();
+                
+                response.cuotas.forEach(cuota => {
+                    $selectCuotas.append(`<option value="${cuota}">${cuota} cuotas</option>`);
+                });
+                
+                // ── LLENAR SELECT DE INTERVALOS (30 días por defecto) ──
+                const $selectIntervalos = $('#intervaloDiasNC');
+                $selectIntervalos.empty();
+                
+                response.intervalos.forEach(intervalo => {
+                    const selected = intervalo === '30' ? 'selected' : '';
+                    $selectIntervalos.append(`<option value="${intervalo}" ${selected}>${intervalo} días</option>`);
+                });
+                
+                // Reinicializar Select2 si ya existe
+                if ($selectCuotas.hasClass('select2-hidden-accessible')) {
+                    $selectCuotas.select2('destroy');
+                }
+                if ($selectIntervalos.hasClass('select2-hidden-accessible')) {
+                    $selectIntervalos.select2('destroy');
+                }
+                
+                $selectCuotas.select2({ theme: 'bootstrap4', width: '100%' });
+                $selectIntervalos.select2({ theme: 'bootstrap4', width: '100%' });
+                
+                console.log('✅ Opciones de pago cargadas desde BD:', response);
+            } else {
+                console.warn('⚠️ Error en respuesta, usando fallback');
+                cargarOpcionesPagoFallback();
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Error al cargar opciones de pago:', error);
+            cargarOpcionesPagoFallback();
+        }
+    });
+}
+
+function cargarOpcionesPagoFallback() {
+    console.log('📌 Cargando opciones de pago (fallback hardcodeado)');
+    
+    const $selectCuotas = $('#cantidadCuotasNC');
+    $selectCuotas.empty();
+    ['2', '3', '4', '5', '6'].forEach(cuota => {
+        $selectCuotas.append(`<option value="${cuota}">${cuota} cuotas</option>`);
+    });
+    
+    const $selectIntervalos = $('#intervaloDiasNC');
+    $selectIntervalos.empty();
+    ['15', '30', '45', '60'].forEach(intervalo => {
+        const selected = intervalo === '30' ? 'selected' : '';
+        $selectIntervalos.append(`<option value="${intervalo}" ${selected}>${intervalo} días</option>`);
+    });
+    
+    $selectCuotas.select2({ theme: 'bootstrap4', width: '100%' });
+    $selectIntervalos.select2({ theme: 'bootstrap4', width: '100%' });
+}
+
+function cargarCondicionesPagoNC() {
+    $.ajax({
+        url: URLS.getCondicionesPago,
+        type: 'GET',
+        success: function(response) {
+            const $select = $('#condicionPagoNC');
+            $select.empty();
+            $select.append('<option selected disabled>Seleccione...</option>');
+            
+            response.data.forEach(condicion => {
+                $select.append(`<option value="${condicion.id_condicion_pago}" data-tipo="${condicion.descripcion}">${condicion.descripcion}</option>`);
+            });
+            
+            $select.prop('disabled', false);
+            
+            // Reinicializar Select2
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+            $select.select2({ theme: 'bootstrap4', width: '100%' });
+            
+            console.log('✅ Condiciones de pago cargadas');
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Error al cargar condiciones de pago:', error);
+        }
+    });
+}
+
+function cargarMetodosPagoNC() {
+    $.ajax({
+        url: URLS.getMetodoPago,
+        type: 'GET',
+        success: function(response) {
+            const $select = $('#metodoPagoNC');
+            $select.empty();
+            $select.append('<option selected disabled>Seleccione...</option>');
+            
+            response.data.forEach(metodo => {
+                $select.append(`<option value="${metodo.id_metodo_pago}">${metodo.descripcion}</option>`);
+            });
+            
+            $select.prop('disabled', false);
+            
+            // Reinicializar Select2
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+            $select.select2({ theme: 'bootstrap4', width: '100%' });
+            
+            console.log('✅ Métodos de pago cargados');
+        },
+        error: function(xhr, status, error) {
+            console.error('❌ Error al cargar métodos de pago:', error);
+        }
+    });
+}
+
+
 
   function formatearMoneda(monto) {
             if (monto === null || monto === undefined) return 'Gs. 0';

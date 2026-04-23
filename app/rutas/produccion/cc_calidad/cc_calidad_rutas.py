@@ -127,6 +127,8 @@ def api_completar_cc():
         observaciones = data.get('observaciones', '')
         usuario_id    = session.get('usuario_id', 1)
 
+    
+
         if not cc_id:
             return jsonify({'success': False, 'message': 'cc_id requerido'}), 400
         if not detalle_lotes:

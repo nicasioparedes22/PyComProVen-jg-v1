@@ -111,7 +111,7 @@ def index_pedidos_proveedor():
             estados=dicc_estados,
             insumos_js=insumos_js,
             modo=modo,
-            dicc_sucursales=dicc_sucursales,
+            dicc_sucursales = dicc_sucursales,
             page_title=page_title
         )
 

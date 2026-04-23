@@ -715,7 +715,6 @@ class PresupuestoProveedorDAO:
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
-        dao_doc = TipoDocumentoDAO()
         sql_check_status = """
         SELECT estado_id FROM public.cotizacion_proveedor 
         WHERE id_cotizacion_proveedor = %s and estado_id=9 ;

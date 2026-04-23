@@ -159,7 +159,7 @@ class CostosProduccionDao:
 
                 # Historial completo de revisiones
                 cur.execute("""
-                    SELECT id, nro_revision, costo_total, costo_unitario,
+                    SELECT nro_revision, costo_total, costo_unitario,
                            fecha_revision, motivo_reproceso, activo
                     FROM prod_costos_op_detalle
                     WHERE prod_costos_op_id = %s
@@ -183,7 +183,7 @@ class CostosProduccionDao:
                           )
                       AND ilp.activo = TRUE
                 WHERE cc.activo = TRUE
-                ORDER BY cc.id
+                ORDER BY cc.id 
             """, (orden_id,))
             categorias = [{
                 'cat_cliente_id'     : r[0],
@@ -212,7 +212,6 @@ class CostosProduccionDao:
                     'usuario_anulo_nombre'   : cabecera_costo.get('usuario_anulo_nombre'),
                     'fecha_anulacion'        : str(cabecera_costo['fecha_anulacion']) if cabecera_costo.get('fecha_anulacion') else None,
                     # — Detalle vigente —
-                    'detalle_id'             : d.get('id'),
                     'nro_revision'           : d.get('nro_revision', 1),
                     'costo_mp_calculado'     : _to_float(d.get('costo_mp_calculado',    0)),
                     'costo_mo_calculado'     : _to_float(d.get('costo_mo_calculado',    0)),
@@ -291,7 +290,7 @@ class CostosProduccionDao:
 
             # ── Actualizar o insertar detalle vigente ─────────────────
             cur.execute("""
-                SELECT id FROM prod_costos_op_detalle
+                SELECT nro_revision FROM prod_costos_op_detalle
                 WHERE prod_costos_op_id = %s AND activo = TRUE
             """, (cab_id,))
             row_det = cur.fetchone()
@@ -315,8 +314,8 @@ class CostosProduccionDao:
                         cantidad_aprobada     = %s, costo_unitario        = %s,
                         observaciones         = %s, usuario_revision_id   = %s,
                         fecha_revision        = NOW()
-                    WHERE id = %s
-                """, (*campos, row_det[0]))
+                    WHERE nro_revision = %s and prod_costos_op_id = %s
+                """, (*campos, row_det[0],cab_id,))
             else:
                 cur.execute("""
                     INSERT INTO prod_costos_op_detalle (
@@ -367,7 +366,7 @@ class CostosProduccionDao:
 
             # Detalle vigente
             cur.execute("""
-                SELECT id, costo_unitario
+                SELECT nro_revision, costo_unitario
                 FROM prod_costos_op_detalle
                 WHERE prod_costos_op_id = %s AND activo = TRUE
             """, (cab_id,))

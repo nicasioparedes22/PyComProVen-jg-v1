@@ -241,13 +241,13 @@ function renderLotes(lotes) {
             : (lote.cantidad_producida || 0);
         const cantRechazada   = lote.cantidad_rechazada || 0;
         const fechaVencimiento = lote.fecha_vencimiento || '';
-
+        console.log(lote);
         let badgeLote = '';
         if (ccCompletado && lote.aprobado === true)  badgeLote = '<span class="badge badge-success ml-1">Aprobado</span>';
         if (ccCompletado && lote.aprobado === false) badgeLote = '<span class="badge badge-danger ml-1">Rechazado</span>';
 
         tbody.append(`
-            <tr data-detalle-id="${lote.id}">
+            <tr data-detalle-id="${lote.lote_id       }">
                 <td class="text-center">${idx + 1}</td>
                 <td>
                     <span class="badge badge-dark">${lote.nro_lote}</span>
@@ -404,7 +404,7 @@ $('#btn-completar-cc').on('click', function () {
     const detalleLotes = [];
     $('#tbody-lotes tr').each(function () {
         detalleLotes.push({
-            detalle_id:        parseInt($(this).data('detalle-id')),
+            cc_lote_id  :        parseInt($(this).data('detalle-id')),
             cantidad_aprobado:  parseFloat($(this).find('.inp-aprobado').val().replace(/\./g, '').replace(',', '.')) || 0,
             cantidad_rechazada: parseFloat($(this).find('.inp-rechazado').val().replace(/\./g, '').replace(',', '.')) || 0,
             motivo_rechazado:   $(this).find('.inp-motivo').val().trim(),

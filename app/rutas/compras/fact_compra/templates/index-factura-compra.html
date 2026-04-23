@@ -2,67 +2,166 @@
 {% block page_title %}
     {{ page_title }} 
 {% endblock page_title %}
-
+ 
 <style>
-
-    #resumenTotalesFC table td {
+/* Contenedor principal con scroll */
+.datatable-container {
+    height: 260px !important;
+    overflow-y: scroll !important;
+    overflow-x: auto !important;
+    border: 1px solid #dee2e6;
+    border-radius: 4px;
+    background: white;
+}
+ 
+/* DataTable dentro del contenedor */
+.datatable-container table.dataTable {
+    width: 100% !important;
+    margin-bottom: 0 !important;
+    border-collapse: collapse !important;
+}
+ 
+/* Header fijo durante scroll */
+.datatable-container thead th {
+    position: sticky !important;
+    top: 0 !important;
+    z-index: 10 !important;
+    background: #17a2b8 !important;
+    color: white !important;
+    border-color: #0c5460 !important;
+    padding: 10px 8px !important;
+    font-weight: 600 !important;
+    text-align: center !important;
+    white-space: nowrap !important;
+    box-shadow: 0 2px 2px -1px rgba(0, 0, 0, 0.3) !important;
+}
+ 
+/* Filas de datos */
+.datatable-container tbody tr {
+    border-bottom: 1px solid #dee2e6 !important;
+}
+ 
+.datatable-container tbody tr:hover {
+    background-color: #f5f5f5 !important;
+}
+ 
+.datatable-container tbody td {
+    padding: 6px !important;
+    vertical-align: middle !important;
+    font-size: 0.9rem !important;
+}
+ 
+/* Inputs en la tabla */
+.datatable-container input[type="text"],
+.datatable-container input[type="date"],
+.datatable-container select {
+    width: 100% !important;
+    padding: 4px !important;
+    border: 1px solid #ced4da !important;
+}
+ 
+.datatable-container input:focus,
+.datatable-container select:focus {
+    background-color: #fff3cd !important;
+    border-color: #ffc107 !important;
+    box-shadow: 0 0 0 0.2rem rgba(255, 193, 7, 0.25) !important;
+}
+ 
+/* Ocultar paginación de DataTables */
+.datatable-container .dataTables_paginate {
+    display: none !important;
+}
+ 
+.datatable-container .dataTables_info {
+    display: none !important;
+}
+ 
+.datatable-container .dataTables_length {
+    display: none !important;
+}
+ 
+.datatable-container .dataTables_filter {
+    display: none !important;
+}
+ 
+/* Alineaciones */
+.text-right {
+    text-align: right !important;
+}
+ 
+.text-center {
+    text-align: center !important;
+}
+ 
+/* Lotes */
+.lote-required {
+    border-left: 3px solid #007bff !important;
+}
+ 
+.lote-optional {
+    background-color: #f8f9fa !important;
+}
+ 
+.lote-error {
+    margin-top: 2px;
+    font-size: 0.75em;
+}
+ 
+/* ========== ESTILOS ORIGINALES ========== */
+#resumenTotalesFC table td {
     cursor: default;
     user-select: none;
 }
-
-.tabla-detalle-scroll {
-    height: 80px !important;
-    border: 4px solid red !important;
-    overflow-y: scroll !important;
-}
-
-#detalleFacturaCompraTable {
-    margin-bottom: 0;
-    min-width: 1400px;
-}
-
-#detalleFacturaCompraTable thead th {
-    position: sticky;
-    top: 0;
-    background: #17a2b8;
-    color: #fff;
-    z-index: 2;
-}
-
-.cantidad-recibida {
-    text-align: right !important;
-}
-
-.deposito-individual {
-    width: 130px !important;
-}
-
+ 
 .badge-oc {
     font-size: 0.9rem;
     padding: 5px 10px;
 }
-
+ 
 .info-oc-card {
     background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
     color: white;
     border-radius: 10px;
 }
-
-.lote-required {
-    border-left: 3px solid #007bff !important;
+ 
+.toggle-sinoc-wrapper {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    background: #fff3cd;
+    border: 1px solid #ffc107;
+    border-radius: 6px;
+    white-space: nowrap;
+    width: fit-content;
 }
-
-.lote-optional {
-    background-color: #f8f9fa !important;
-    cursor: not-allowed;
+ 
+.toggle-sinoc-wrapper label {
+    margin: 0;
+    font-weight: 600;
+    color: #856404;
+    cursor: pointer;
+    white-space: nowrap;
 }
-
-.lote-error {
-    margin-top: 2px;
-    font-size: 0.75em;
+ 
+.agrupador {
+    font-weight: 600;
+    color: #495057;
+    border-left: 4px solid #17a2b8;
+    padding-left: 8px;
+    margin-bottom: 12px;
+}
+ 
+#cantidadItemAdicional {
+    text-align: left !important;
+}
+ 
+.cantidad-recibida {
+    text-align: right !important;
 }
 </style>
 
+ 
 {% block dynamic_content %}
 <section class="content">
     <div class="container-fluid">
@@ -72,16 +171,16 @@
                     <div class="card-header">
                         <h3 class="card-title">Registrar Factura de Compra</h3>
                     </div>
-
+ 
                     <form id="formFacturaCompra" onsubmit="return false;">
                         <div class="card-body">
-
+ 
                             <div id="flash-messages-fc">
                                 {% include 'includes/flash_messages.html' %}
                             </div>
-
-                            <!-- Card de información de OC seleccionada -->
-                            <div id="infoOCSeleccionada" class="card info-oc-card mb-3" style="display: none;">
+ 
+                            <!-- Card info OC seleccionada -->
+                            <div id="infoOCSeleccionada" class="card info-oc-card mb-3" style="display:none;">
                                 <div class="card-body p-2">
                                     <div class="row align-items-center">
                                         <input type="hidden" id="id_proveedor" value="0">
@@ -113,28 +212,36 @@
                                 </div>
                             </div>
 
-                            <!-- Bloque superior simplificado -->
+                            <!-- CARD 1: Toggle + campos superiores + Timbrado -->
                             <div class="card border mb-3">
                                 <div class="card-body py-3">
 
+                                    <!-- FILA CAMPOS: OC o (Sucursal + Proveedor) + Depósito + Múltiples -->
                                     <div class="form-row align-items-end">
-                                        <div class="form-group col-md-6">
+                                    <div class="col-md-12 mb-2">
+                                            <div class="toggle-sinoc-wrapper">
+                                                <div class="custom-control custom-switch">
+                                                    <input type="checkbox" class="custom-control-input" id="chkSinOC">
+                                                    <label class="custom-control-label" for="chkSinOC">
+                                                        <i class="fas fa-exclamation-triangle text-warning"></i>
+                                                        Registrar sin Orden de Compra
+                                                    </label>
+                                                </div>
+                                            </div>
+                                        </div>
+                                        <!-- MODO CON OC — col-md-4, visible por defecto -->
+                                        <div class="form-group col-md-4" id="colBloqueOC">
+                                            <input type="hidden" id="id_sucursal" name="id_sucursal">
+                                            <input type="hidden" id="id_orden_compra" name="id_orden_compra">
                                             <label for="orden_compra_texto">
                                                 Orden de Compra <span class="text-danger">*</span>
                                             </label>
-
-                                            <input type="hidden" id="id_sucursal" name="id_sucursal" required>
-                                            <input type="hidden" id="id_orden_compra" name="id_orden_compra" required>
-
                                             <div class="input-group">
-                                                <input type="text"
-                                                       class="form-control"
+                                                <input type="text" class="form-control"
                                                        id="orden_compra_texto"
-                                                       placeholder="Seleccionar OC..."
-                                                       readonly>
+                                                       placeholder="Seleccionar OC..." readonly>
                                                 <div class="input-group-append">
-                                                    <button type="button"
-                                                            class="btn btn-primary"
+                                                    <button type="button" class="btn btn-primary"
                                                             id="btnBuscarOC"
                                                             data-toggle="modal"
                                                             data-target="#modalBuscarOrdenCompra">
@@ -145,6 +252,38 @@
                                             <small class="text-muted">Seleccione la orden de compra asociada.</small>
                                         </div>
 
+                                        <!-- MODO SIN OC — Sucursal col-md-3, oculto por defecto -->
+                                        <div class="form-group col-md-3" id="colSucursalManual" style="display:none;">
+                                            <input type="hidden" id="id_sucursal_manual">
+                                            <label>Sucursal <span class="text-danger">*</span></label>
+                                            <select class="form-control select2" id="sucursalManual">
+                                                <option value="">Seleccione sucursal...</option>
+                                                {% for s in sucursales %}
+                                                <option value="{{ s.id_sucursal }}">{{ s.nombre_sucursal }}</option>
+                                                {% endfor %}
+                                            </select>
+                                        </div>
+
+                                        <!-- MODO SIN OC — Proveedor col-md-4, oculto por defecto -->
+                                        <div class="form-group col-md-4" id="colProveedorManual" style="display:none;">
+                                            <input type="hidden" id="id_proveedor_manual">
+                                            <label>Proveedor <span class="text-danger">*</span></label>
+                                            <div class="input-group">
+                                                <input type="text" class="form-control"
+                                                       id="proveedorManualTexto"
+                                                       placeholder="Buscar proveedor..." readonly>
+                                                <div class="input-group-append">
+                                                    <button type="button" class="btn btn-warning"
+                                                            id="btnBuscarProveedorManual"
+                                                            data-toggle="modal"
+                                                            data-target="#modalBuscarProveedorSinOC">
+                                                        <i class="fas fa-search"></i> Buscar
+                                                    </button>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <!-- Depósito masivo — col-md-3 siempre -->
                                         <div class="form-group col-md-3">
                                             <label for="selectDepositoMasivo">Depósito masivo</label>
                                             <div class="input-group">
@@ -160,47 +299,34 @@
                                             <small class="text-muted">Aplica a todos los ítems.</small>
                                         </div>
 
-                                        <div class="form-group col-md-3">
-                                            <div class="custom-control custom-checkbox mt-md-4 pt-md-2">
+                                        <!-- Múltiples depósitos — col-md-2 siempre -->
+                                        <div class="form-group col-md-2 d-flex align-items-center pb-2">
+                                            <div class="custom-control custom-checkbox">
                                                 <input type="checkbox" class="custom-control-input" id="permitirMultiplesDepositos">
                                                 <label class="custom-control-label" for="permitirMultiplesDepositos">
                                                     Permitir múltiples depósitos
                                                 </label>
                                             </div>
                                         </div>
-                                    </div>
+
+                                    </div><!-- /fila campos -->
 
                                     <hr class="my-3">
 
+                                    <!-- FILA TIMBRADO -->
                                     <div class="form-row">
                                         <div class="form-group col-md-3">
-                                            <label for="nroTimbrado">
-                                                N° Timbrado <span class="text-danger">*</span>
-                                            </label>
-                                            <input type="text"
-                                                   class="form-control"
-                                                   id="nroTimbrado"
-                                                   placeholder="Ingrese timbrado">
+                                            <label for="nroTimbrado">N° Timbrado <span class="text-danger">*</span></label>
+                                            <input type="text" class="form-control" id="nroTimbrado" placeholder="Ingrese timbrado">
                                         </div>
-
                                         <div class="form-group col-md-3">
-                                            <label for="fechaVigenciaTimbrado">
-                                                Fecha vigencia <span class="text-danger">*</span>
-                                            </label>
-                                            <input type="date"
-                                                   class="form-control"
-                                                   id="fechaVigenciaTimbrado">
+                                            <label for="fechaVigenciaTimbrado">Fecha vigencia <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="fechaVigenciaTimbrado">
                                         </div>
-
                                         <div class="form-group col-md-3" id="wrapperFechaVencimientoTimbrado">
-                                            <label for="fechaVencimientoTimbrado">
-                                                Fecha vencimiento <span class="text-danger">*</span>
-                                            </label>
-                                            <input type="date"
-                                                   class="form-control"
-                                                   id="fechaVencimientoTimbrado">
+                                            <label for="fechaVencimientoTimbrado">Fecha vencimiento <span class="text-danger">*</span></label>
+                                            <input type="date" class="form-control" id="fechaVencimientoTimbrado">
                                         </div>
-
                                         <div class="form-group col-md-3">
                                             <label class="d-block">Tipo de comprobante</label>
                                             <div class="custom-control custom-checkbox mt-2">
@@ -216,130 +342,143 @@
                                     </div>
 
                                 </div>
-                            </div>
+                            </div><!-- /card 1 -->
 
-                            <div id="formularioPrincipalFC" style="display: none;">
-                                <h6 class="agrupador">Datos de la Factura</h6>
-                                <div class="form-row col-md-12">
-                                    <div class="form-group col-md-2">
-                                        <label for="nroFactura">N° de Factura <span class="text-danger">*</span></label>
-                                        <input type="text" class="form-control" id="nroFactura" name="nro_factura" 
-                                               placeholder="001-001-0001234" autocomplete="off" required>
-                                        <input type="hidden" id="id_factura_compra" name="id_factura_compra">
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
-                                        <input type="date" class="form-control" readonly id="fechaEmision" name="fecha_emision" required>
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="fechaRecepcion">Fecha Recepción</label>
-                                        <input type="date" class="form-control" id="fechaRecepcion" name="fecha_recepcion">
-                                    </div>
-                                    <div class="form-group col-md-2">
-                                        <label for="condicionPago">Condición Pago</label>
-                                        <select class="form-control select2" id="condicionPago">
-                                            <option selected disabled>Seleccione...</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group col-md-1" id="cuotasWrapperFC" style="display: none;">
-                                        <label for="cantidadCuotas">Cuotas</label>
-                                        <select class="form-control select2" id="cantidadCuotas">
-                                            <option value="2">2 cuotas</option>
-                                            <option value="3">3 cuotas</option>
-                                            <option value="4">4 cuotas</option>
-                                            <option value="5">5 cuotas</option>
-                                            <option value="6">6 cuotas</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group col-md-1" id="intervaloDiasWrapper" style="display: none;">
-                                        <label for="intervaloDias">Intervalos en Días</label>
-                                        <select class="form-control select2" id="intervaloDias" name="intervalo_dias">
-                                            <option value="15">15</option>
-                                            <option value="30" selected>30</option>
-                                            <option value="45">45</option>
-                                            <option value="60">60</option>
-                                        </select>
-                                    </div>
-                                    <div class="form-group col-md-1">
-                                        <label for="metodoPago">Método Pago</label>
-                                        <select class="form-control select2" id="metodoPago">
-                                            <option selected disabled>Seleccione...</option>
-                                        </select>
-                                    </div>
-                                </div>
+                            <!-- FORMULARIO PRINCIPAL -->
+                            <div id="formularioPrincipalFC" style="display:none;">
 
-                                <!-- Tabla de detalle con depósitos -->
-                                <div class="card card-info mt-3">
-                                    <div class="card-header">
-                                        <h3 class="card-title mb-0">
-                                            Detalle de Items de la Orden de Compra
-                                            <small class="ml-2">
-                                                <span class="badge badge-light">Total Items: <span id="totalItems">0</span></span>
-                                                <span class="badge badge-warning ml-1">Sin Depósito: <span id="itemsSinDeposito">0</span></span>
-                                            </small>
-                                        </h3>
-                                    </div>
-                                    <div class="card-body p-3">
-                                        <!-- ocultar por el momento
-                                        <div class="mb-2">
-                                            <button type="button" class="btn btn-success" data-toggle="modal" data-target="#modalAgregarItem">
-                                                <i class="fas fa-plus"></i> Agregar Item Adicional
-                                            </button>
-                                        </div>
-                                        -->
-                                    <div class="tabla-detalle-scroll">
-                                        <table id="detalleFacturaCompraTable" class="table table-bordered table-striped table-sm w-100 mb-0">
-                                            <thead>
-                                                <tr>
-                                                    <th style="width: 3%">N°</th>
-                                                    <th style="width: 4%">Código</th>
-                                                    <th style="width: 15%">Descripción</th>
-                                                    <th style="width: 5%">Unidad</th>
-                                                    <th style="width: 6%">% Imp.</th>
-                                                    <th style="width: 6%">Cant. OC</th>
-                                                    <th style="width: 6%" class="text-right">Cant. Reci.</th>
-                                                    <th style="width: 8%">Precio Unit.</th>
-                                                    <th style="width: 8%">Impuesto.</th>
-                                                    <th style="width: 8%">Subtotal</th>
-                                                    <th style="width: 8%">Lote</th>
-                                                    <th style="width: 8%">Venc.</th>
-                                                    <th style="width: 12%">Depósito</th>
-                                                </tr>
-                                            </thead>
-                                            <tbody></tbody>
-                                        </table>
-                                    </div>
-                                    </div>
-                                    <div class="card-footer">
-                                        <div class="row">
-                                            <div class="col-md-8">
-                                                <div class="alert alert-info mb-0 py-2">
-                                                    <i class="fas fa-info-circle"></i>
-                                                    <strong>Nota:</strong> Los items deben tener asignado un depósito antes de guardar la factura.
-                                                </div>
+                                <!-- CARD 2: Datos de la Factura -->
+                                <div class="card border mb-3">
+                                    <div class="card-body py-1">
+                                        <h6 class="agrupador">Datos de la Factura</h6>
+                                        <div class="form-row">
+                                            <div class="form-group col-md-2">
+                                                <label for="nroFactura">N° de Factura <span class="text-danger">*</span></label>
+                                                <input type="text" class="form-control" id="nroFactura"
+                                                       placeholder="001-001-0001234" autocomplete="off" required>
+                                                <input type="hidden" id="id_factura_compra">
                                             </div>
-                                            <div class="col-md-4">
-                                                <table class="table table-sm mb-0">
-                                                    <tr>
-                                                        <td class="text-right"><strong>Subtotal:</strong></td>
-                                                        <td class="text-right" id="subtotalFC">0</td>
-                                                    </tr>
-                                                    <tr>
-                                                        <td class="text-right"><strong>IVA Total:</strong></td>
-                                                        <td class="text-right" id="ivaFC">0</td>
-                                                    </tr>
-                                                    <tr class="bg-light">
-                                                        <td class="text-right"><strong>Total Factura:</strong></td>
-                                                        <td class="text-right"><strong id="totalFC">0</strong></td>
-                                                    </tr>
-                                                </table>
+                                            <div class="form-group col-md-2">
+                                                <label for="fechaEmision">Fecha Emisión <span class="text-danger">*</span></label>
+                                                <input type="date" class="form-control" id="fechaEmision" readonly required>
+                                            </div>
+                                            <div class="form-group col-md-2">
+                                                <label for="fechaRecepcion">Fecha Recepción</label>
+                                                <input type="date" class="form-control" id="fechaRecepcion">
+                                            </div>
+                                            <div class="form-group col-md-2">
+                                                <label for="condicionPago">Condición Pago</label>
+                                                <select class="form-control select2" id="condicionPago">
+                                                    <option selected disabled>Seleccione...</option>
+                                                </select>
+                                            </div>
+                                            <div class="form-group col-md-1" id="cuotasWrapperFC" style="display:none;">
+                                                <label for="cantidadCuotas">Cuotas</label>
+                                                <select class="form-control select2" id="cantidadCuotas"></select>
+                                            </div>
+                                            <div class="form-group col-md-1" id="intervaloDiasWrapper" style="display:none;">
+                                                <label for="intervaloDias">Intervalo Días</label>
+                                                <select class="form-control select2" id="intervaloDias"></select>
+                                            </div>
+                                            <div class="form-group col-md-2">
+                                                <label for="metodoPago">Método Pago</label>
+                                                <select class="form-control select2" id="metodoPago">
+                                                    <option selected disabled>Seleccione...</option>
+                                                </select>
                                             </div>
                                         </div>
                                     </div>
                                 </div>
-                            </div>
-                        </div>
 
+                               
+                                <!-- ============================================================
+                                ESTRUCTURA HTML PARA DATATABLE CON SCROLL
+                                Reemplaza la sección del card de "Detalle de Items"
+                                ============================================================ -->
+                                <!-- ============================================================
+     ESTRUCTURA HTML PARA DATATABLE CON SCROLL
+     Reemplaza la sección del card de "Detalle de Items"
+     ============================================================ -->
+
+<div class="card card-info mt-0">
+    <div class="card-header">
+        <h3 class="card-title mb-0">
+            <span id="tituloTablaDetalle">Detalle de Items de la Orden de Compra</span>
+            <small class="ml-2">
+                <span class="badge badge-light">Total Items: <span id="totalItems">0</span></span>
+                <span class="badge badge-warning ml-1">Sin Depósito: <span id="itemsSinDeposito">0</span></span>
+            </small>
+        </h3>
+        <div class="card-tools">
+            <button type="button" id="btnAgregarItemSinOC"
+                    class="btn btn-success btn-sm"
+                    data-toggle="modal"
+                    data-target="#modalAgregarItem"
+                    style="display:none;">
+                <i class="fas fa-plus"></i> Agregar Item
+            </button>
+        </div>
+    </div>
+    <div class="card-body p-3">
+        <div style="max-height: 250px; overflow-y: auto; overflow-x: auto; border: 1px solid #dee2e6; border-radius: 4px;">
+            <table id="detalleFacturaCompraTable"
+                   class="table table-bordered table-striped table-sm mb-0"
+                   style="width: 100%;">
+                <thead>
+                    <tr>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:3%">N°</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:4%">Código</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:15%">Descripción</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:5%">Unidad</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:6%">% Imp.</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:6%">Cant. OC</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:6%">Cant. Reci.</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:8%">Precio Unit.</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:8%">Impuesto</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:8%">Subtotal</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:8%">Lote</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:8%">Venc.</th>
+                        <th style="position: sticky; top: 0; z-index: 10; background: #17a2b8; color: white; width:12%">Depósito</th>
+                    </tr>
+                </thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </div>
+    <div class="card-footer">
+        <div class="row">
+            <div class="col-md-8">
+                <div class="alert alert-info mb-0 py-2">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Nota:</strong> Los items deben tener asignado un depósito antes de guardar la factura.
+                </div>
+            </div>
+            <div class="col-md-4">
+                <table class="table table-sm mb-0">
+                    <tr>
+                        <td class="text-right"><strong>Subtotal:</strong></td>
+                        <td class="text-right" id="subtotalFC">Gs. 0</td>
+                    </tr>
+                    <tr>
+                        <td class="text-right"><strong>IVA Total:</strong></td>
+                        <td class="text-right" id="ivaFC">Gs. 0</td>
+                    </tr>
+                    <tr class="bg-light">
+                        <td class="text-right"><strong>Total Factura:</strong></td>
+                        <td class="text-right"><strong id="totalFC">Gs. 0</strong></td>
+                    </tr>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+                            
+
+                            </div><!-- /formularioPrincipalFC -->
+ 
+                        </div><!-- /card-body principal -->
+ 
                         <div class="card-footer text-center text-md-right">
                             <div class="row">
                                 <div class="col-12 col-md-auto mb-2 mb-md-0">
@@ -352,7 +491,7 @@
                                         <i class="fas fa-save"></i> Guardar Factura
                                     </button>
                                 </div>
-                                <div class="col-12 col-md-auto mb-2 mb-md-0" style="display: none;">
+                                <div class="col-12 col-md-auto mb-2 mb-md-0" style="display:none;">
                                     <button type="button" class="btn btn-success btn-block btn-md-inline" id="btnGuardarContinuar" disabled>
                                         <i class="fas fa-save"></i> Guardar y Continuar
                                     </button>
@@ -364,13 +503,14 @@
                                 </div>
                             </div>
                         </div>
+ 
                     </form>
                 </div>
             </div>
         </div>
     </div>
-
-    <!-- Modal para buscar Orden de Compra -->
+ 
+    <!-- Modal buscar OC -->
     <div class="modal fade" id="modalBuscarOrdenCompra" tabindex="-1" aria-hidden="true">
         <div class="modal-dialog modal-xl">
             <div class="modal-content">
@@ -403,13 +543,13 @@
             </div>
         </div>
     </div>
-
-    <!-- Modal para agregar item adicional -->
+ 
+    <!-- Modal agregar item -->
     <div class="modal fade" id="modalAgregarItem" tabindex="-1" role="dialog">
         <div class="modal-dialog" role="document">
             <div class="modal-content">
                 <div class="modal-header">
-                    <h5 class="modal-title">Agregar Item Adicional</h5>
+                    <h5 class="modal-title">Agregar Item</h5>
                     <button type="button" class="close" data-dismiss="modal">
                         <span>&times;</span>
                     </button>
@@ -422,14 +562,15 @@
                         </select>
                     </div>
                     <div class="row">
-                        <div class="col-md-6">
+                        <div class="col-md-4">
                             <div class="form-group">
                                 <label>Cantidad:</label>
-                                <input type="number" class="form-control" id="cantidadItemAdicional"
-                                       min="1" value="1" step="1">
+                             <input type="text" inputmode="numeric" pattern="[0-9]*" 
+                                class="form-control" 
+                                id="cantidadItemAdicional"
+                                min="1" value="1" step="1">
                             </div>
                         </div>
-
                         <div class="col-md-6">
                             <div class="form-group">
                                 <label>Precio Unitario:</label>
@@ -437,8 +578,7 @@
                                     <div class="input-group-prepend">
                                         <span class="input-group-text">Gs.</span>
                                     </div>
-                                    <input type="text" class="form-control" id="precioItemAdicionalDisplay"
-                                           placeholder="0">
+                                    <input type="text" class="form-control" id="precioItemAdicionalDisplay" placeholder="0">
                                     <input type="hidden" id="precioItemAdicional">
                                 </div>
                             </div>
@@ -454,7 +594,38 @@
             </div>
         </div>
     </div>
-
+ 
+    <!-- Modal buscar proveedor sin OC -->
+    <div class="modal fade" id="modalBuscarProveedorSinOC" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content">
+                <div class="modal-header bg-warning text-dark">
+                    <h5 class="modal-title">
+                        <i class="fas fa-search"></i> Seleccionar Proveedor
+                    </h5>
+                    <button type="button" class="close" data-dismiss="modal">
+                        <span aria-hidden="true">&times;</span>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <table id="tablaProveedoresSinOC" class="table table-bordered table-striped w-100">
+                        <thead>
+                            <tr>
+                                <th>RUC</th>
+                                <th>Razón Social</th>
+                                <th>Dirección</th>
+                                <th>Email</th>
+                                <th>Teléfono</th>
+                                <th>Acción</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+ 
 </section>
 {% endblock %}
 
@@ -464,638 +635,520 @@
 <script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
 
+
 <script>
+    window.detalleItems = [];
+window.depositosDisponibles = [];
+window.itemsDisponibles = [];
+window.fechaActual = null;
+window.sinOC = false;
 $(document).ready(function() {
-    let detalleItems = [];
-    let depositosDisponibles = [];
-    let itemsDisponibles = []; // Para almacenar todos los items disponibles
-    let fechaActual = null;
-
-    //esto es un objeto
- const URLS = {
-        getOrdenesCompra: "{{ url_for('orden_compra.get_ordenes_compra_aprobadas') }}",
-        getOrdenCompraById: "{{ url_for('factura_compra.get_ordenes_compra_fact_por_by_id', id=0) }}",
-        getCondicionesPago: "{{ url_for('orden_compra.get_condicion_pago_oc') }}",
-        getMetodoPago: "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
-        getTimbrado: "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
-        getDepositos: "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
-        registrar_factura: "{{ url_for('factura_compra.registrar_factura') }}",
-        consultar_facturas: "{{ url_for('factura_compra.consultar_facturas') }}"
+  
+ 
+    const URLS = {
+        getOrdenesCompra:      "{{ url_for('orden_compra.get_ordenes_compra_aprobadas') }}",
+        getOrdenCompraById:    "{{ url_for('factura_compra.get_ordenes_compra_fact_por_by_id', id=0) }}",
+        getCondicionesPago:    "{{ url_for('orden_compra.get_condicion_pago_oc') }}",
+        getMetodoPago:         "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
+        getTimbrado:           "{{ url_for('factura_compra.get_timbrado_by_prove', id=0) }}",
+        getDepositos:          "{{ url_for('factura_compra.get_depositos_activos', id_sucu=0) }}",
+        registrar_factura:     "{{ url_for('factura_compra.registrar_factura') }}",
+        consultar_facturas:    "{{ url_for('factura_compra.consultar_facturas') }}",
+        getOpcionesPagoFactura:"{{ url_for('factura_compra.get_opciones_pago_factura') }}",
+        getProveedores:        "{{ url_for('pedidoprovemod.get_proveedor') }}",
     };
-
-    // Inicializar DataTable para órdenes de compra
+ 
+    // ================================================================
+    // DATATABLES - MODALES
+    // ================================================================
     const tablaOC = $('#tablaOrdenesCompraFC').DataTable({
-        ajax: {
-            url: URLS.getOrdenesCompra,
-            dataSrc: 'data'
-        },
+        ajax: { url: URLS.getOrdenesCompra, dataSrc: 'data' },
         columns: [
             { data: 'nro_documento' },
-            {
-                data: null,
-                render: function(data, type, row) {
-                    return row.ruc + " - " + row.razon_social;
-                }
-            },
+            { data: null, render: (d, t, r) => r.ruc + " - " + r.razon_social },
             { data: 'fecha_emision' },
             { data: 'fecha_entrega' },
-            { 
-                data: 'estado',
-                render: function(data) {
-                    const badges = {
-                        'Emitidas': 'success'
-                    };
-                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data}</span>`;
-                }
-            },
-            { 
-                data: 'total_general',
-                render: function(data) {
-                    return new Intl.NumberFormat('es-PY').format(data);
-                }
-            },
-            {
-                data: null,
-                render: function(data) {
-                    return `<button class="btn btn-sm btn-primary seleccionarOrdenCompra" 
-                    data-id_orden_compra="${data.id_orden_compra}">
-                            <i class="fas fa-check"></i> Seleccionar
-                        </button>`;
-                }
-            }
+            { data: 'estado', render: d => `<span class="badge badge-${d==='Emitidas'?'success':'secondary'}">${d}</span>` },
+            { data: 'total_general', render: d => new Intl.NumberFormat('es-PY').format(d) },
+            { data: null, render: d => `<button class="btn btn-sm btn-primary seleccionarOrdenCompra" data-id_orden_compra="${d.id_orden_compra}"><i class="fas fa-check"></i> Seleccionar</button>` }
         ],
-        language: {
-            url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json'
+        language: { url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json' }
+    });
+ 
+    const tablaProveedoresSinOC = $('#tablaProveedoresSinOC').DataTable({
+        ajax: { url: URLS.getProveedores, dataSrc: '' },
+        columns: [
+            { data: 'ruc' },
+            { data: 'razon_social' },
+            { data: 'direccion' },
+            { data: 'email' },
+            { data: 'telefono' },
+            { data: null, render: d => `<button class="btn btn-sm btn-warning seleccionarProveedorSinOC" data-id="${d.id_proveedor}" data-ruc="${d.ruc}" data-razon="${d.razon_social}"><i class="fas fa-check"></i> Seleccionar</button>` }
+        ],
+        language: { url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json' }
+    });
+ 
+    // ================================================================
+    // DATATABLE DETALLE FACTURA CON SCROLL
+    // ================================================================
+    function inicializarDataTableDetalle() {
+        if (tablaDetalleFactura) {
+            tablaDetalleFactura.destroy();
+            $('#detalleFacturaCompraTable').empty();
         }
-    });
-    
-    // Cargar depósitos disponibles al inicializar
-
-
-    // formato de factura 
-
-    $('#nroFactura').on('input', function() {
-    // 1. Limpia el valor de entrada, dejando solo los números.
-    let valor = $(this).val().replace(/[^0-9]/g, ''); 
-
-    // 2. Limita la longitud total a 13 dígitos para el formato deseado (3-3-7).
-    valor = valor.substring(0, 13);
-
-    // 3. Aplica el formato dinámicamente.
-    let formateado = '';
-
-    // Si hay al menos 3 dígitos, toma los primeros 3.
-    if (valor.length >= 3) {
-        formateado += valor.substring(0, 3);
-    } else {
-        formateado += valor;
-    }
-
-    // Si hay más de 3 dígitos, agrega el primer guion y los siguientes 3.
-    if (valor.length > 3) {
-        formateado += '-' + valor.substring(3, 6);
-    }
-
-    // Si hay más de 6 dígitos, agrega el segundo guion y el resto (los 7 dígitos).
-    if (valor.length > 6) {
-        formateado += '-' + valor.substring(6, 13);
-    }
-    
-    // 4. Actualiza el valor del input con la cadena formateada.
-    $(this).val(formateado);
-});
-
-// cantidad recibidad
-
-    $('#detalleFacturaCompraTable tbody').on('input', '.cantidad-recibida', function() {
-        const $input = $(this);
-        const index = $input.data('index');
-        let valor = $input.val().replace(/[^\d,]/g, '');
-        $input.val(valor);
-        const cantidadRaw = limpiarCantidad(valor);
-        const max = parseFloat($input.attr('data-max')) || 0;
-        const cantidadFinal = max > 0 ? Math.min(cantidadRaw, max) : cantidadRaw;
-        $input.attr('data-raw-value', cantidadFinal);
-        actualizarCantidad(index, cantidadFinal);
-    });
-
-    $('#detalleFacturaCompraTable tbody').on('blur', '.cantidad-recibida', function() {
-        const $input = $(this);
-        const rawValue = parseFloat($input.attr('data-raw-value')) || 0;
-        $input.val(formatearCantidad(rawValue));
-    })
-
-    // actualizar el lote 
-    $('#detalleFacturaCompraTable tbody').on('input', '.lote-input', function() {
-        const index = $(this).data('index');
-        const valor = $(this).val();
-        actualizarLote(index, valor)
+ 
+        tablaDetalleFactura = $('#detalleFacturaCompraTable').DataTable({
+            paging: false,
+            searching: false,
+            ordering: false,
+            info: false,
+            scrollX: false,
+            autoWidth: false,
+            columnDefs: [
+                { width: '3%', targets: 0 },
+                { width: '4%', targets: 1 },
+                { width: '15%', targets: 2 },
+                { width: '5%', targets: 3 },
+                { width: '6%', targets: 4 },
+                { width: '6%', targets: 5 },
+                { width: '6%', targets: 6 },
+                { width: '8%', targets: 7 },
+                { width: '8%', targets: 8 },
+                { width: '8%', targets: 9 },
+                { width: '8%', targets: 10 },
+                { width: '8%', targets: 11 },
+                { width: '12%', targets: 12 }
+            ],
+            language: { 
+                url: '//cdn.datatables.net/plug-ins/1.10.24/i18n/Spanish.json' 
+            },
+            drawCallback: function() {
+                configurarEventosTablaDetalle();
+            }
         });
+    }
+ 
+    // Inicializar DataTable detalle
 
-
-    // actualizar la fecha de vencimiento
-    $('#detalleFacturaCompraTable tbody').on('input', '.fecha-venc-input', function() {
-        const index = $(this).data('index');
-        const valor = $(this).val();
-        actualizarVencimiento(index, valor);
+ 
+    // ================================================================
+    // CONFIGURAR EVENTOS TABLA DETALLE
+    // ================================================================
+    function configurarEventosTablaDetalle() {
+        const $tbody = $('#detalleFacturaCompraTable tbody');
+ 
+        // Cantidad recibida
+        $tbody.off('input', '.cantidad-recibida').on('input', '.cantidad-recibida', function() {
+            const $input = $(this), index = $input.data('index');
+            let valor = $input.val().replace(/[^\d,]/g, '');
+            $input.val(valor);
+            const cantidadRaw = limpiarCantidad(valor);
+            const max = parseFloat($input.attr('data-max')) || 0;
+            const cantidadFinal = max > 0 ? Math.min(cantidadRaw, max) : cantidadRaw;
+            $input.attr('data-raw-value', cantidadFinal);
+            actualizarCantidad(index, cantidadFinal);
+        });
+ 
+        $tbody.off('blur', '.cantidad-recibida').on('blur', '.cantidad-recibida', function() {
+            $(this).val(formatearCantidad(parseFloat($(this).attr('data-raw-value')) || 0));
+        });
+ 
+        // Lote
+        $tbody.off('input', '.lote-input').on('input', '.lote-input', function() {
+            actualizarLote($(this).data('index'), $(this).val());
+        });
+ 
+        // Fecha vencimiento
+        $tbody.off('input', '.fecha-venc-input').on('input', '.fecha-venc-input', function() {
+            actualizarVencimiento($(this).data('index'), $(this).val());
+        });
+ 
+        // Depósito
+        $tbody.off('change', '.deposito-select').on('change', '.deposito-select', function() {
+            actualizarDeposito($(this).data('index'), $(this).val());
+        });
+ 
+        // Eliminar item
+        $tbody.off('click', '.eliminar-item').on('click', '.eliminar-item', function() {
+            quitarItem($(this).data('index'));
+        });
+    }
+ 
+    // Seleccionar proveedor sin OC
+    $('#tablaProveedoresSinOC tbody').on('click', '.seleccionarProveedorSinOC', function() {
+        const id = $(this).data('id'), ruc = $(this).data('ruc'), razon = $(this).data('razon');
+        $('#id_proveedor_manual').val(id);
+        $('#id_proveedor').val(id);
+        $('#proveedorManualTexto').val(`${ruc} - ${razon}`);
+        window.proveedorActual = { id, razon_social: razon, ruc };
+        cargarTimbradosProveedor(id);
+        $('#modalBuscarProveedorSinOC').modal('hide');
+        validarFormulario();
     });
-
-    // actualizar el depósito
-    $('#detalleFacturaCompraTable tbody').on('change', '.deposito-select', function() {
-        const index = $(this).data('index');
-        const valor = $(this).val();
-        actualizarDeposito(index, valor);
+ 
+    // Cambio de sucursal manual
+    $('#sucursalManual').change(function() {
+        const idSucu = $(this).val();
+        if (!idSucu) return;
+        $('#id_sucursal_manual').val(idSucu);
+        $('#id_sucursal').val(idSucu);
+        cargarDepositos();
+        $('#selectDepositoMasivo').prop('disabled', false);
+        $('#btnAsignarMasivo').prop('disabled', false);
+        validarFormulario();
     });
-
-
-
-
+ 
+    // ================================================================
+    // TOGGLE SIN OC
+    // ================================================================
+ 
+    $('#modalAgregarItem').on('shown.bs.modal', function() {
+        document.getElementById('cantidadItemAdicional').style.setProperty('text-align', 'right', 'important');
+        document.getElementById('precioItemAdicionalDisplay').style.setProperty('text-align', 'right', 'important');
+    });
+ 
+    $('#chkSinOC').change(function() {
+        sinOC = $(this).is(':checked');
+ 
+        if (sinOC) {
+            $('#colBloqueOC').hide();
+            $('#colSucursalManual').show();
+            $('#colProveedorManual').show();
+ 
+            if (!$('#sucursalManual').hasClass('select2-hidden-accessible')) {
+                $('#sucursalManual').select2({ theme: 'bootstrap4', width: '100%' });
+            }
+ 
+            $('#id_orden_compra').val('');
+            $('#id_sucursal').val('');
+            $('#id_proveedor').val('0');
+            $('#orden_compra_texto').val('');
+            $('#infoOCSeleccionada').hide();
+ 
+            detalleItems = [];
+            actualizarTablaDetalle();
+            actualizarContadores();
+            $('#formularioPrincipalFC').fadeIn();
+ 
+            cargarCondicionesPago();
+            cargarMetodosPago();
+            cargarOpcionesPagoFactura();
+            cargarItemsDisponibles();
+ 
+            $('#tituloTablaDetalle').text('Detalle de Items');
+            $('#btnAgregarItemSinOC').show();
+ 
+            const hoy = new Date().toISOString().split('T')[0];
+            $('#fechaEmision').val(hoy).prop('readonly', false);
+            fechaActual = hoy;
+ 
+        } else {
+            $('#colBloqueOC').show();
+            $('#colSucursalManual').hide();
+            $('#colProveedorManual').hide();
+            limpiarFormulario();
+        }
+ 
+        validarFormulario();
+    });
+ 
+    // ================================================================
+    // VALIDACIONES INPUT
+    // ================================================================
+    $('#nroTimbrado').on('input', function() {
+        $(this).val($(this).val().replace(/\D/g, ''));
+    });
+ 
+    $('#nroFactura').on('input', function() {
+        let valor = $(this).val().replace(/[^0-9]/g, '').substring(0, 13);
+        let f = '';
+        if (valor.length >= 3) f += valor.substring(0, 3); else f += valor;
+        if (valor.length > 3) f += '-' + valor.substring(3, 6);
+        if (valor.length > 6) f += '-' + valor.substring(6, 13);
+        $(this).val(f);
+    });
+ 
+    // ================================================================
+    // SELECCIONAR OC
+    // ================================================================
     $('#tablaOrdenesCompraFC tbody').on('click', '.seleccionarOrdenCompra', function() {
         const idOC = $(this).data('id_orden_compra');
-        const url_ruta = URLS.getOrdenCompraById.replace(/0$/, idOC);
-        
         $.ajax({
-            url: url_ruta,
-            type: 'GET',
+            url: URLS.getOrdenCompraById.replace(/0$/, idOC), type: 'GET',
             success: function(respo) {
-                if (!respo || respo.length === 0) {
-                    alert("No se encontraron datos de la Orden de Compra.");
-                    return;
-                }
-               
-
+                if (!respo || respo.length === 0) { alert("No se encontraron datos."); return; }
                 $('#modalBuscarOrdenCompra').modal('hide');
-                
                 $('#id_orden_compra').val(respo.data.id_orden_compra);
                 $('#id_sucursal').val(respo.data.sucursal_id_seleccionada);
-                
                 $('#orden_compra_texto').val(`OC-${String(respo.data.numero_documento).padStart(7, '0')}`);
-
-                window.proveedorActual = {
-                    id: respo.data.cotizacion.proveedor_id,
-                    razon_social: respo.data.cotizacion.razon_social,
-                    ruc: respo.data.cotizacion.ruc
-                };
-                            
+                window.proveedorActual = { id: respo.data.cotizacion.proveedor_id, razon_social: respo.data.cotizacion.razon_social, ruc: respo.data.cotizacion.ruc };
                 $('#numeroOC').text(String(respo.data.numero_documento).padStart(7, '0'));
                 $('#proveedorOC').text(respo.data.cotizacion.razon_social);
-                $('#id_proveedor').val(respo.data.cotizacion.proveedor_id)
+                $('#id_proveedor').val(respo.data.cotizacion.proveedor_id);
                 $('#fechaOC').text(formatearFecha(respo.data.fecha_emision));
                 $('#estadoOC').text(respo.data.estado_descripcion);
-                
-
                 $('#fechaRecepcion').val(respo.data.fecha_entrega);
                 $('#fechaEmision').val(respo.data.fecha_actual);
                 fechaActual = respo.data.fecha_actual;
-
                 const totalOC = respo.data.detalle_oc.reduce((acc, item) => acc + (item.cantidad_cotizada * item.precio_unitario), 0);
                 $('#totalOC').text(formatearMoneda(totalOC));
-
                 $('#infoOCSeleccionada').fadeIn();
-                
-                $('#paso1Card').addClass('completado');
-                $('#paso2Card').addClass('activo');
-                $('#paso3Card').addClass('activo');
-                
                 cargarTimbradosProveedor(respo.data.cotizacion.proveedor_id);
-             
                 $('#selectDepositoMasivo').prop('disabled', false);
                 $('#btnAsignarMasivo').prop('disabled', false);
-                
                 cargarDetalleOC(respo.data.detalle_oc);
-            
                 cargarCondicionesPago(respo.data.id_condicion_pago);
                 cargarMetodosPago(respo.data.id_metodo_pago);
                 cargarDepositos();
-
-
-                if (respo.data.cuotas > 1) {
-                    $('#cuotasWrapperFC').show();
-                    console.log(respo.data.cuotas);
-                    $('#cantidadCuotas').val(respo.data.cuotas).trigger('change');
-
-                }
-                  
+                cargarOpcionesPagoFactura();
+                if (respo.data.cuotas > 1) { $('#cuotasWrapperFC').show(); $('#cantidadCuotas').val(respo.data.cuotas).trigger('change'); }
                 $('#formularioPrincipalFC').fadeIn();
-                    
                 validarFormulario();
             },
-            error: function(xhr, status, error) {
-                console.error('Error al cargar OC:', error);
-                Swal.fire('Error', 'No se pudo cargar la orden de compra', 'error');
-            }
+            error: () => Swal.fire('Error', 'No se pudo cargar la orden de compra', 'error')
         });
     });
-
-    // Cargar detalle de OC en la tabla
+ 
+    // ================================================================
+    // TABLA DETALLE
+    // ================================================================
     function cargarDetalleOC(items) {
-         const fecha_actual = new Date().toISOString().split('T')[0]; // Formato YYYY-MM-DD
-        detalleItems = items.map((item, index) => ({
+        detalleItems = items.map(item => ({
             ...item,
             cantidad_recibida: item.cantidad_cotizada,
-            lote: '',
-            fecha_vencimiento: item.fecha_actual,
-            id_deposito: null,
-            deposito_nombre: '',
+            lote: '', fecha_vencimiento: item.fecha_actual,
+            id_deposito: null, deposito_nombre: '',
             fecha_actual: item.fecha_actual || "",
             requiere_lote: Boolean(item.requiere_lote || false)
         }));
-
         actualizarTablaDetalle();
         actualizarContadores();
         cargarItemsDisponibles();
-
     }
+ 
 
+    // ================================================================
+// REEMPLAZAR ESTA FUNCIÓN EN TU JAVASCRIPT
+// ================================================================
 
+// ================================================================
+// REEMPLAZAR COMPLETAMENTE la función actualizarTablaDetalle()
+// Esta versión NO destruye DataTable, solo actualiza las filas
+// ================================================================
 
- function actualizarTablaDetalle() {
+function actualizarTablaDetalle() {
     const tbody = $('#detalleFacturaCompraTable tbody');
     tbody.empty();
-    
-    if (detalleItems.length === 0) {
-        tbody.html('<tr><td colspan="14" class="text-center">No hay items agregados</td></tr>');
+
+    // Si no hay items, mostrar mensaje vacío
+    if (window.detalleItems.length === 0) {
+        if (window.sinOC) {
+            tbody.html(`<tr><td colspan="13" class="text-center py-3">
+                <button type="button" class="btn btn-success btn-sm" data-toggle="modal" data-target="#modalAgregarItem">
+                    <i class="fas fa-plus"></i> Agregar Item
+                </button>
+                <p class="text-muted mt-1 mb-0"><small>No hay items. Haga clic para agregar.</small></p>
+            </td></tr>`);
+        } else {
+            tbody.html('<tr><td colspan="13" class="text-center">No hay items agregados</td></tr>');
+        }
+        
+        // Configurar eventos incluso si está vacío
+        configurarEventosTablaDetalle();
+        calcularTotales();
         return;
     }
-    
-    detalleItems.forEach((item, index) => {
-        const { subtotalSinIva, montoIva, total } = calcularImpuestoItem(item);
-        
+
+    // Si hay items, construir filas
+    window.detalleItems.forEach((item, index) => {
+        const { montoIva, total } = calcularImpuestoItem(item);
         const abreviatura = item.abreviatura || item.uni_abre || '';
         const porcentaje = item.porcentaje || item.impuesto_porcentaje || 10;
-        
         const loteClass = item.requiere_lote ? 'lote-required' : 'lote-optional';
-        const loteRequired = item.requiere_lote ? 'required' : '';
         const loteReadonly = item.requiere_lote ? '' : 'readonly';
         const lotePlaceholder = item.requiere_lote ? 'Lote requerido' : 'No aplica';
         const loteStyle = item.requiere_lote ? '' : 'background-color: #f8f9fa;';
-        
-        // IDENTIFICAR SI ES ITEM ADICIONAL
-        const badgeAdicional = item.es_item_adicional ? 
-            '<span class="badge badge-info ml-2">Adicional</span>' : '';
-        
-        const row = `
-            <tr ${item.es_item_adicional ? 'style="background-color: #f0f8ff;"' : ''}>
-                <td>${index + 1}</td>
+        const badgeAdicional = item.es_item_adicional ? '<span class="badge badge-info ml-2">Adicional</span>' : '';
+        const btnEliminar = window.sinOC ? `<button class="btn btn-danger btn-sm eliminar-item ml-1" data-index="${index}"><i class="fas fa-trash"></i></button>` : '';
+
+        tbody.append(`
+            <tr ${item.es_item_adicional ? 'style="background-color:#f0f8ff;"' : ''}>
+                <td>${index + 1} ${btnEliminar}</td>
                 <td>${item.codigo_item || ''}</td>
                 <td>${item.descripcion || ''}${badgeAdicional}</td>
                 <td class="text-center">${abreviatura}</td>
                 <td class="text-center">${porcentaje}%</td>
-               <td class="text-right">${formatearCantidad(item.cantidad_cotizada)}</td>
-                <td>
-                    <input type="text" class="form-control form-control-sm cantidad-recibida text-right" 
-                           data-index="${index}" 
-                           value="${formatearCantidad(item.cantidad_recibida)}" 
+                <td class="text-right">${formatearCantidad(item.cantidad_cotizada)}</td>
+                <td><input type="text" class="form-control form-control-sm cantidad-recibida text-right"
+                           data-index="${index}" value="${formatearCantidad(item.cantidad_recibida)}"
                            data-raw-value="${item.cantidad_recibida || 0}"
-                           data-max="${item.cantidad_cotizada || 0}"
-                           autocomplete="off">
-                </td>
+                           data-max="${window.sinOC ? 0 : (item.cantidad_cotizada || 0)}" autocomplete="off"></td>
                 <td class="text-right">${formatearMoneda(item.precio_unitario || 0)}</td>
                 <td class="text-right">${formatearMoneda(montoIva)}</td>
                 <td class="text-right">${formatearMoneda(total)}</td>
                 <td>
                     <input type="text" class="form-control form-control-sm lote-input ${loteClass}"
-                            data-index="${index}" value="${item.lote || ''}"
-                            placeholder="${lotePlaceholder}"
-                            style="${loteStyle}"
-                            ${loteRequired}
-                            ${loteReadonly}>
-                    ${item.requiere_lote ? '<small class="text-muted">*Obligatorio</small>' : '<small class="text-muted">No aplica</small>'}
+                           data-index="${index}" value="${item.lote || ''}"
+                           placeholder="${lotePlaceholder}" style="${loteStyle}" ${loteReadonly}>
+                    <small class="text-muted">${item.requiere_lote ? '*Obligatorio' : 'No aplica'}</small>
                 </td>
-                <td>
-                    <input type="date" class="form-control form-control-sm fecha-venc-input" 
-                           data-index="${index}" value="${item.fecha_vencimiento || ''}">
-                </td>
+                <td><input type="date" class="form-control form-control-sm fecha-venc-input"
+                           data-index="${index}" value="${item.fecha_vencimiento || ''}"></td>
                 <td>
                     <select class="form-control form-control-sm deposito-select" data-index="${index}">
                         <option value="">Seleccione...</option>
-                        ${depositosDisponibles.map(d => 
-                            `<option value="${d.id}" ${item.id_deposito == d.id ? 'selected' : ''}>
-                                ${d.nombre}
-                            </option>`
-                        ).join('')}
+                        ${window.depositosDisponibles.map(d => `<option value="${d.id}" ${item.id_deposito == d.id ? 'selected' : ''}>${d.nombre}</option>`).join('')}
                     </select>
                 </td>
-            
             </tr>
-        `;
-        tbody.append(row);
+        `);
     });
-    //    <td class="text-center">
-       //             <button class="btn btn-danger btn-sm eliminar-item" data-index="${index}">
-       //                 <i class="fas fa-trash"></i>
-       //             </button>
-       //         </td>
 
-    calcularTotales();
-}
-
-
-$('#precioItemAdicionalDisplay').on('input', function() {
-    let valor = $(this).val().replace(/\D/g, ''); // Solo números
-    
-    // Guardar valor numérico real
-    $('#precioItemAdicional').val(valor);
-    
-    // Formatear con separadores de miles
-    if (valor) {
-        let formateado = new Intl.NumberFormat('es-PY').format(valor);
-        $(this).val(formateado);
-    }
-});
-
-// Cuando cambie la selección de item, actualizar precio formateado
-$('#selectItemAdicional').change(function() {
-    const selectedOption = $(this).find(':selected');
-    if (selectedOption.val()) {
-        // Limpiar campos para que el usuario ingrese el precio manualmente
-        $('#precioItemAdicional').val('');
-        $('#precioItemAdicionalDisplay').val('');
-        
-        // Hacer foco en el campo de precio
-        $('#precioItemAdicionalDisplay').focus();
-    } else {
-        $('#precioItemAdicional').val('');
-        $('#precioItemAdicionalDisplay').val('');
-    }
-});
-
-
-$(document).on('input blur', '.lote-input', function() {
-    const index = $(this).data('index');
-    const nuevoLote = $(this).val().trim();
-    const item = detalleItems[index];
-    
-    // Actualizar el array
-    detalleItems[index].lote = nuevoLote;
-    
-    // Validar
-    validarLoteItem($(this), item, nuevoLote);
-});
-
-function validarLoteItem(input, item, lote) {
-    const fila = input.closest('tr');
-    
-    // Limpiar errores previos
-    input.removeClass('is-invalid is-valid');
-    fila.find('.lote-error').remove();
-    
-    if (item.requiere_lote) {
-        if (!lote || lote === '0') {
-            // Error: requiere lote pero no tiene
-            input.addClass('is-invalid');
-            input.after('<div class="lote-error text-danger small">Lote requerido</div>');
-        } else {
-            // Válido: tiene lote
-            input.addClass('is-valid');
-        }
-    } else {
-        if (lote && lote !== '0') {
-            // Advertencia: no requiere lote pero tiene
-            input.addClass('is-invalid');
-            input.after('<div class="lote-error text-warning small">Este producto no maneja lotes</div>');
-            // Limpiar automáticamente
-            setTimeout(() => {
-                input.val('');
-                detalleItems[input.data('index')].lote = '';
-                input.removeClass('is-invalid');
-                fila.find('.lote-error').remove();
-            }, 2000);
-        }
-    }
-}
-
-// Función para calcular totales del documento
-function calcularTotales() {
-    let subtotal = 0;
-    let iva = 0;
-    
-    detalleItems.forEach(item => {
-        const { subtotalSinIva, montoIva } = calcularImpuestoItem(item);
-        subtotal += subtotalSinIva;
-        iva += montoIva;
-    });
-    
-    // Actualizar los totales en el resumen
-    $('#subtotalFC').text(formatearMoneda(subtotal));
-    $('#ivaFC').text(formatearMoneda(iva));
-    $('#totalFC').text(formatearMoneda(subtotal + iva));
-}
-
-// Función auxiliar para formatear moneda
-    function formatearMoneda(valor) {
-        return new Intl.NumberFormat('es-PY', {
-            style: 'currency',
-            currency: 'PYG',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(valor);
+    // Agregar fila de agregar item si está en modo sinOC
+    if (window.sinOC) {
+        tbody.append(`<tr class="bg-light"><td colspan="13" class="text-center py-1">
+            <button type="button" class="btn btn-outline-success btn-sm" data-toggle="modal" data-target="#modalAgregarItem">
+                <i class="fas fa-plus"></i> Agregar otro item
+            </button>
+        </td></tr>`);
     }
 
-    // Funciones de actualización - CORREGIDAS
-window.actualizarCantidad = function(index, valor) {
-  const cantidad = parseFloat(valor) || 0;
-    
-    // 1. Actualiza la cantidad en el array de datos
-    detalleItems[index].cantidad_recibida = cantidad;
-    
-    // 2. Recalcula los impuestos para el ítem actualizado
-    const { subtotalSinIva, montoIva, total } = calcularImpuestoItem(detalleItems[index]);
-    
-    // 3. Encuentra la fila de la tabla usando el data-index
-    const $fila = $(`#detalleFacturaCompraTable tbody tr:eq(${index})`);
-    
-    // 4. Actualiza las celdas de la fila con los nuevos valores
-    // Asegúrate de que los selectores de tus celdas sean correctos
-    $fila.find('td:eq(8)').text(formatearMoneda(montoIva)); // Columna de IVA
-    $fila.find('td:eq(9)').text(formatearMoneda(total)); // Columna de Total
-
-    // Nota: El subtotal sin IVA no está en tu HTML, pero si lo tuvieras,
-    // también lo actualizarías.
-    
-    // 5. Llama a la función que actualiza los totales generales
-    calcularTotales();
-    
-    console.log(`Item ${index} actualizado:`, {
-        cantidad: cantidad,
-        subtotal_sin_iva: subtotalSinIva,
-        iva: montoIva,
-        total: total
-    });
-};
-
-  //funcion eliminar item
-window.quitarItem = function(index) {
-    Swal.fire({
-        title: '¿Eliminar item?',
-        text: 'Se quitará este item de la factura',
-        icon: 'warning',
-        showCancelButton: true,
-        confirmButtonText: 'Sí, quitar',
-        cancelButtonText: 'Cancelar'
-    }).then((result) => {
-        if (result.isConfirmed) {
-            detalleItems.splice(index, 1);
-            actualizarTablaDetalle();
-            actualizarContadores();
-            cargarItemsDisponibles(); // AGREGAR ESTA LÍNEA
-
-        }
-    });
-};
-
-  $('#detalleFacturaCompraTable tbody').on('click', '.eliminar-item', function() {
-    const index = $(this).data('index');
-    quitarItem(index);
-});
-
-    
-    window.actualizarLote = function(index, valor) {
-        detalleItems[index].lote = valor;
-    };
-    
-    window.actualizarVencimiento = function(index, valor) {
-        detalleItems[index].fecha_vencimiento = valor;
-    };
-    
-    window.actualizarDeposito = function(index, valor) {
-        detalleItems[index].id_deposito = valor || null;
-        detalleItems[index].deposito_nombre = valor ? 
-            depositosDisponibles.find(d => d.id == valor)?.nombre || '' : '';
-        actualizarContadores();
-        validarFormulario();
-    };
-
-    
-    window.quitarItem = function(index) {
-        Swal.fire({
-            title: '¿Eliminar item?',
-            text: 'Se quitará este item de la factura',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Sí, quitar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                detalleItems.splice(index, 1);
-                actualizarTablaDetalle();
-                actualizarContadores();
-            }
-        });
-    };
-    
-    // Asignación masiva de depósito
-    $('#btnAsignarMasivo').click(function() {
-        const idDeposito = $('#selectDepositoMasivo').val();
-        if (!idDeposito) {
-            Swal.fire('Atención', 'Seleccione un depósito', 'warning');
-            return;
-        }
-        
-        const deposito = depositosDisponibles.find(d => d.id == idDeposito);
-        detalleItems.forEach(item => {
-            item.id_deposito = idDeposito;
-            item.deposito_nombre = deposito.nombre;
-        });
-        
-        actualizarTablaDetalle();
-        actualizarContadores();
-        validarFormulario();
-        
-        Swal.fire('Éxito', 'Depósito asignado a todos los items', 'success');
-    });
-    
-    // Actualizar contadores
-    function actualizarContadores() {
-        const totalItems = detalleItems.length;
-        const itemsSinDeposito = detalleItems.filter(i => !i.id_deposito).length;
-        
-        $('#totalItems').text(totalItems);
-        $('#itemsSinDeposito').text(itemsSinDeposito);
-        
-        if (itemsSinDeposito > 0) {
-            $('#itemsSinDeposito').parent().removeClass('badge-success').addClass('badge-warning');
-        } else {
-            $('#itemsSinDeposito').parent().removeClass('badge-warning').addClass('badge-success');
-        }
-    }
+    // Configurar eventos después de agregar las filas
+    configurarEventosTablaDetalle();
     
     // Calcular totales
-        function calcularTotales() {
-            let subtotal = 0;
-            let iva = 0;
-            
-            detalleItems.forEach(item => {
-                const { subtotalSinIva, montoIva } = calcularImpuestoItem(item);
-                subtotal += subtotalSinIva;
-                iva += montoIva;
-            });
-            
-            $('#subtotalFC').text(formatearMoneda(subtotal));
-            $('#ivaFC').text(formatearMoneda(iva));
-            $('#totalFC').text(formatearMoneda(subtotal + iva));
-        }
+    calcularTotales();
     
-    // Validar formulario
+    console.log('✅ Tabla actualizada con', window.detalleItems.length, 'items');
+}
+ 
+    // ================================================================
+    // LOTE
+    // ================================================================
+    $('#precioItemAdicionalDisplay').on('input', function() {
+        let valor = $(this).val().replace(/\D/g, '');
+        $('#precioItemAdicional').val(valor);
+        if (valor) $(this).val(new Intl.NumberFormat('es-PY').format(valor));
+    });
+ 
+    $(document).on('input blur', '.lote-input', function() {
+        const index = $(this).data('index');
+        const nuevoLote = $(this).val().trim();
+        detalleItems[index].lote = nuevoLote;
+        validarLoteItem($(this), detalleItems[index], nuevoLote);
+    });
+ 
+    function validarLoteItem(input, item, lote) {
+        const fila = input.closest('tr');
+        input.removeClass('is-invalid is-valid');
+        fila.find('.lote-error').remove();
+        if (item.requiere_lote) {
+            if (!lote || lote === '0') { input.addClass('is-invalid'); input.after('<div class="lote-error text-danger small">Lote requerido</div>'); }
+            else input.addClass('is-valid');
+        } else {
+            if (lote && lote !== '0') {
+                input.addClass('is-invalid');
+                input.after('<div class="lote-error text-warning small">Este producto no maneja lotes</div>');
+                setTimeout(() => { input.val(''); detalleItems[input.data('index')].lote = ''; input.removeClass('is-invalid'); fila.find('.lote-error').remove(); }, 2000);
+            }
+        }
+    }
+ 
+    function calcularTotales() {
+        let subtotal = 0, iva = 0;
+        detalleItems.forEach(item => { const r = calcularImpuestoItem(item); subtotal += r.subtotalSinIva; iva += r.montoIva; });
+        $('#subtotalFC').text(formatearMoneda(subtotal));
+        $('#ivaFC').text(formatearMoneda(iva));
+        $('#totalFC').text(formatearMoneda(subtotal + iva));
+    }
+ 
+    function formatearMoneda(valor) {
+        return new Intl.NumberFormat('es-PY', { style: 'currency', currency: 'PYG', minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(valor);
+    }
+ 
+    window.actualizarCantidad = function(index, valor) {
+        detalleItems[index].cantidad_recibida = parseFloat(valor) || 0;
+        const { montoIva, total } = calcularImpuestoItem(detalleItems[index]);
+        const $fila = $(`#detalleFacturaCompraTable tbody tr:eq(${index})`);
+        $fila.find('td:eq(8)').text(formatearMoneda(montoIva));
+        $fila.find('td:eq(9)').text(formatearMoneda(total));
+        calcularTotales();
+    };
+ 
+    window.quitarItem = function(index) {
+        Swal.fire({ title: '¿Eliminar item?', text: 'Se quitará este item', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, quitar', cancelButtonText: 'Cancelar' })
+            .then(r => { if (r.isConfirmed) { detalleItems.splice(index, 1); actualizarTablaDetalle(); actualizarContadores(); cargarItemsDisponibles(); } });
+    };
+ 
+    window.actualizarLote       = (index, valor) => { detalleItems[index].lote = valor; };
+    window.actualizarVencimiento = (index, valor) => { detalleItems[index].fecha_vencimiento = valor; };
+    window.actualizarDeposito   = function(index, valor) {
+        detalleItems[index].id_deposito = valor || null;
+        detalleItems[index].deposito_nombre = valor ? depositosDisponibles.find(d => d.id == valor)?.nombre || '' : '';
+        actualizarContadores();
+        validarFormulario();
+    };
+ 
+    $('#btnAsignarMasivo').click(function() {
+        const idDeposito = $('#selectDepositoMasivo').val();
+        if (!idDeposito) { Swal.fire('Atención', 'Seleccione un depósito', 'warning'); return; }
+        const deposito = depositosDisponibles.find(d => d.id == idDeposito);
+        detalleItems.forEach(item => { item.id_deposito = idDeposito; item.deposito_nombre = deposito.nombre; });
+        actualizarTablaDetalle(); actualizarContadores(); validarFormulario();
+        Swal.fire('Éxito', 'Depósito asignado a todos los items', 'success');
+    });
+ 
+    function actualizarContadores() {
+        const total = detalleItems.length, sinDep = detalleItems.filter(i => !i.id_deposito).length;
+        $('#totalItems').text(total); $('#itemsSinDeposito').text(sinDep);
+        if (sinDep > 0) $('#itemsSinDeposito').parent().removeClass('badge-success').addClass('badge-warning');
+        else $('#itemsSinDeposito').parent().removeClass('badge-warning').addClass('badge-success');
+    }
+ 
+    // ================================================================
+    // VALIDAR FORMULARIO
+    // ================================================================
     function validarFormulario() {
-        const ocSeleccionada = $('#id_orden_compra').val();
+        const ocSeleccionada = sinOC
+            ? ($('#id_proveedor').val() && $('#id_proveedor').val() !== '0' && $('#sucursalManual').val())
+            : $('#id_orden_compra').val();
+ 
         const todosConDeposito = detalleItems.every(i => i.id_deposito);
         const nroFactura = $('#nroFactura').val();
         const fechaEmision = $('#fechaEmision').val();
-        
-
-    
-
-        const formularioValido = ocSeleccionada && todosConDeposito && 
-                                 nroFactura && fechaEmision  && detalleItems.length > 0;
-        
+        const condicionPago = $('#condicionPago').val();
+        const metodoPago = $('#metodoPago').val();
+        const tipo = ($('#condicionPago').find(':selected').data('tipo') || '').toString().trim().toLowerCase();
+        const esCredito = tipo === 'credito' || tipo === 'crédito';
+        const pagoValido = condicionPago && metodoPago && (!esCredito || ($('#cantidadCuotas').val() && $('#intervaloDias').val()));
+ 
+        const formularioValido = ocSeleccionada && todosConDeposito && nroFactura && fechaEmision && detalleItems.length > 0 && pagoValido;
         $('#btnGuardarFactura').prop('disabled', !formularioValido);
-        
-        if (!todosConDeposito && detalleItems.length > 0) {
-            $('#btnGuardarFactura').attr('title', 'Todos los items deben tener depósito asignado');
-        } else {
-            $('#btnGuardarFactura').removeAttr('title');
-        }
+        if (!todosConDeposito && detalleItems.length > 0) $('#btnGuardarFactura').attr('title', 'Todos los items deben tener depósito asignado');
+        else $('#btnGuardarFactura').removeAttr('title');
     }
-    
-    // Guardar factura
+ 
+    // ================================================================
+    // GUARDAR FACTURA
+    // ================================================================
     $('#btnGuardarFactura').click(function() {
-         $('.lote-input').each(function() {
-        const index = $(this).data('index');
-        const item = detalleItems[index];
-        const valorLote = $(this).val().trim();
-        
-        // Usar tu función existente para marcar en rojo
-        validarLoteItem($(this), item, valorLote);
+        $('.lote-input').each(function() { validarLoteItem($(this), detalleItems[$(this).data('index')], $(this).val().trim()); });
+        if ($('.lote-input.is-invalid').length === 0) {
+            guardarFactura(false);
+        } else {
+            const primerError = $('.lote-input.is-invalid').first();
+            $('html, body').animate({ scrollTop: primerError.offset().top - 100 }, 300);
+            primerError.focus();
+            Swal.fire({ icon: 'warning', title: 'Campos requeridos', text: 'Complete los números de lote requeridos' });
+        }
     });
-    
-    // Verificar si hay algún campo inválido
-    if ($('.lote-input.is-invalid').length === 0) {
-        guardarFactura(false);
-    } else {
-        // Hacer scroll al primer campo con error
-        const primerError = $('.lote-input.is-invalid').first();
-        $('html, body').animate({
-            scrollTop: primerError.offset().top - 100
-        }, 300);
-        primerError.focus();
-        
-        Swal.fire({
-            icon: 'warning',
-            title: 'Campos requeridos',
-            text: 'Por favor complete los números de lote requeridos'
-        });
-    }
-    });
-    
-   
-    
-    
+ 
     function guardarFactura(continuar) {
         if (!validarDatosFactura()) return;
-
+ 
         const datosFactura = {
-            id_orden_compra: parseInt($('#id_orden_compra').val()) || null,
+            sin_oc: sinOC,
+            id_orden_compra: sinOC ? null : (parseInt($('#id_orden_compra').val()) || null),
             id_proveedor: parseInt($('#id_proveedor').val()) || null,
             nro_factura: $('#nroFactura').val(),
             fecha_emision: $('#fechaEmision').val(),
@@ -1103,9 +1156,8 @@ window.quitarItem = function(index) {
             es_factura_electronica: $('#esFacturaElectronica').is(':checked'),
             nro_timbrado: $('#nroTimbrado').val().trim(),
             fecha_vigencia_timbrado: $('#fechaVigenciaTimbrado').val() || null,
-            fecha_vencimiento_timbrado: $('#esFacturaElectronica').is(':checked')
-                ? null  : ($('#fechaVencimientoTimbrado').val() || null),
-                id_condicion_pago: parseInt($('#condicionPago').val()) || null,
+            fecha_vencimiento_timbrado: $('#esFacturaElectronica').is(':checked') ? null : ($('#fechaVencimientoTimbrado').val() || null),
+            id_condicion_pago: parseInt($('#condicionPago').val()) || null,
             cantidad_cuotas: parseInt($('#cantidadCuotas').val()) || null,
             intervalo_dias: parseInt($('#intervaloDias').val()) || null,
             id_metodo_pago: parseInt($('#metodoPago').val()) || null,
@@ -1116,7 +1168,7 @@ window.quitarItem = function(index) {
                 precio_unitario: item.precio_unitario,
                 lote: item.lote,
                 fecha_vencimiento: item.fecha_vencimiento,
-                id_deposito: parseInt( item.id_deposito) || null,
+                id_deposito: parseInt(item.id_deposito) || null,
                 id_impuesto: item.id_impuesto,
                 porcentaje: item.porcentaje,
                 divisor_incluido: item.divisor_incluido,
@@ -1125,738 +1177,302 @@ window.quitarItem = function(index) {
                 es_item_adicional: item.es_item_adicional || false
             }))
         };
-
+ 
         $.ajax({
-            url: URLS.registrar_factura,
-            type: 'POST',
-            contentType: 'application/json',
-            data: JSON.stringify(datosFactura),
-            beforeSend: function() {
-                Swal.fire({
-                    title: 'Guardando...',
-                    text: 'Procesando factura de compra',
-                    allowOutsideClick: false,
-                    didOpen: () => {
-                        Swal.showLoading();
-                    }
-                });
-            },
+            url: URLS.registrar_factura, type: 'POST', contentType: 'application/json', data: JSON.stringify(datosFactura),
+            beforeSend: () => Swal.fire({ title: 'Guardando...', text: 'Procesando factura', allowOutsideClick: false, didOpen: () => Swal.showLoading() }),
             success: function(response) {
-                console.log('Factura guardada:', response);
                 limpiarFormulario();
-
-                Swal.fire({
-                    icon: 'success',
-                    title: 'Factura Guardada',
-                    text: `Factura ${response.nro_factura} registrada correctamente`,
-                    showConfirmButton: true
-                }).then(() => {
-                    if (continuar) {
-                        $('#modalBuscarOrdenCompra').modal('show');
-                    } else {
-                        return;
-                        window.location.href = '/compras/index-factura-compra';
-                    }
-                });
-            },error: function(xhr) {
-                console.log(xhr);
-
+                Swal.fire({ icon: 'success', title: 'Factura Guardada', text: `Factura ${response.nro_factura} registrada correctamente`, showConfirmButton: true })
+                    .then(() => { if (continuar) $('#modalBuscarOrdenCompra').modal('show'); });
+            },
+            error: function(xhr) {
                 if (xhr.responseJSON) {
-                        const respuesta = xhr.responseJSON;
-
-                        // Caso 1: El backend envía un objeto de errores detallados por campo
-                        if (respuesta.error && typeof respuesta.error === 'object') {
-                            const errores = respuesta.error;
-                            
-                            // Usamos map y join para un código más limpio y funcional
-                            const listaErroresHTML = Object.entries(errores)
-                                .map(([campo, mensaje]) => {
-                                    // Formateamos el nombre del campo (snake_case a Título)
-                                    const campoFormateado = campo.split('_')
-                                        .map(p => p.charAt(0).toUpperCase() + p.slice(1))
-                                        .join(' ');
-                                    return `<li><strong>${campoFormateado}:</strong> ${mensaje}</li>`;
-                                })
-                                .join('');
-
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Errores en el formulario',
-                                html: `<ul style="text-align: left; margin: 0; padding-left: 20px;">${listaErroresHTML}</ul>`
-                            });
-
-                        // Caso 2: El backend envía un único mensaje de error (como el de 'llave duplicada')
-                        } else if (respuesta.errors) {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Ocurrió un error',
-                                text: respuesta.errors
-                            });
-                        
-                        // Caso 3: La respuesta JSON no tiene un formato esperado
-                        } else {
-                            Swal.fire({
-                                icon: 'error',
-                                title: 'Error Inesperado',
-                                text: 'El servidor envió una respuesta con un formato no reconocido.'
-                            });
-                        }
-
-                    // Si no hay respuesta JSON (ej: error de red, servidor caído)
-                    } else {
-                        Swal.fire({
-                            icon: 'error',
-                            title: 'Error de Conexión',
-                            text: 'No se pudo comunicar con el servidor. Revisa tu conexión a internet.'
-                        });
-                    }
-                
+                    const r = xhr.responseJSON;
+                    if (r.error && typeof r.error === 'object') {
+                        const html = Object.entries(r.error).map(([c, m]) => `<li><strong>${c.split('_').map(p=>p[0].toUpperCase()+p.slice(1)).join(' ')}:</strong> ${m}</li>`).join('');
+                        Swal.fire({ icon: 'error', title: 'Errores en el formulario', html: `<ul style="text-align:left;margin:0;padding-left:20px">${html}</ul>` });
+                    } else if (r.errors) Swal.fire({ icon: 'error', title: 'Error', text: r.errors });
+                    else Swal.fire({ icon: 'error', title: 'Error Inesperado', text: 'Respuesta no reconocida.' });
+                } else Swal.fire({ icon: 'error', title: 'Error de Conexión', text: 'No se pudo comunicar con el servidor.' });
             }
         });
     }
-    
+ 
     function validarDatosFactura() {
-        if (detalleItems.length === 0) {
-            Swal.fire('Atención', 'No hay items en la factura', 'warning');
-            return false;
-        }
-        
-        const itemsSinDeposito = detalleItems.filter(i => !i.id_deposito);
-        if (itemsSinDeposito.length > 0) {
-            Swal.fire('Atención', `Hay ${itemsSinDeposito.length} items sin depósito asignado`, 'warning');
-            return false;
-        }
-        
-        const nroFactura = $('#nroFactura').val();
-        const formatoFactura = /^\d{3}-\d{3}-\d{7}$/;
-        if (!formatoFactura.test(nroFactura)) {
-            Swal.fire('Atención', 'El formato del número de factura debe ser: 001-001-0001234', 'warning');
-            return false;
-        }
-        
+        if (detalleItems.length === 0) { Swal.fire('Atención', 'No hay items en la factura', 'warning'); return false; }
+        const sinDep = detalleItems.filter(i => !i.id_deposito);
+        if (sinDep.length > 0) { Swal.fire('Atención', `Hay ${sinDep.length} items sin depósito asignado`, 'warning'); return false; }
+        if (!/^\d{3}-\d{3}-\d{7}$/.test($('#nroFactura').val())) { Swal.fire('Atención', 'Formato: 001-001-0001234', 'warning'); return false; }
         const fechaEmision = new Date($('#fechaEmision').val());
-        const hoy = new Date();
-        if (fechaEmision > hoy) {
-            Swal.fire('Atención', 'La fecha de emisión no puede ser futura', 'warning');
-            return false;
-        }
-        // validar la fecha de recepción y que no sea menor a la de emisión
+        if (fechaEmision > new Date()) { Swal.fire('Atención', 'La fecha de emisión no puede ser futura', 'warning'); return false; }
         const fechaRecepcionVal = $('#fechaRecepcion').val();
-        if (fechaRecepcionVal) {
-            const fechaRecepcion = new Date(fechaRecepcionVal);
-            if (fechaRecepcion < fechaEmision) {
-                Swal.fire('Atención', 'La fecha de recepción no puede ser anterior a la de emisión', 'warning');
-                return false;
-            }
-        }
-
-        
-       const esElectronica = $('#esFacturaElectronica').is(':checked');
-                const nroTimbrado = $('#nroTimbrado').val().trim();
-                const fechaVigenciaTimbrado = $('#fechaVigenciaTimbrado').val();
-                const fechaVencimientoTimbrado = $('#fechaVencimientoTimbrado').val();
-
-                if (!nroTimbrado) {
-                    Swal.fire('Atención', 'Debe ingresar el número de timbrado', 'warning');
-                    return false;
-                }
-
-                if (!fechaVigenciaTimbrado) {
-                    Swal.fire('Atención', 'Debe ingresar la fecha de vigencia del timbrado', 'warning');
-                    return false;
-                }
-
-                if (!esElectronica && !fechaVencimientoTimbrado) {
-                    Swal.fire('Atención', 'Debe ingresar la fecha de vencimiento del timbrado', 'warning');
-                    return false;
-                }
-
-                if (!esElectronica && fechaVencimientoTimbrado < fechaVigenciaTimbrado) {
-                    Swal.fire('Atención', 'La fecha de vencimiento no puede ser menor a la fecha de vigencia', 'warning');
-                    return false;
-                }
-
-
-                                // VALIDAR QUE LA FECHA DE EMISION ESTE DENTRO DEL RANGO DEL TIMBRADO
-                const fechaEmisionStr = $('#fechaEmision').val();
-
-                if (fechaEmisionStr && fechaVigenciaTimbrado) {
-                    const fechaEmision = new Date(fechaEmisionStr);
-                    const fechaInicio = new Date(fechaVigenciaTimbrado);
-
-                    if (fechaEmision < fechaInicio) {
-                        Swal.fire('Atención', 'La fecha de emisión no puede ser anterior a la vigencia del timbrado', 'warning');
-                        return false;
-                    }
-
-                    if (!esElectronica && fechaVencimientoTimbrado) {
-                        const fechaFin = new Date(fechaVencimientoTimbrado);
-
-                        if (fechaEmision > fechaFin) {
-                            Swal.fire('Atención', 'La fecha de emisión no puede ser posterior al vencimiento del timbrado', 'warning');
-                            return false;
-                        }
-                    }
-                }
-
-        
+        if (fechaRecepcionVal && new Date(fechaRecepcionVal) < fechaEmision) { Swal.fire('Atención', 'La fecha de recepción no puede ser anterior a la de emisión', 'warning'); return false; }
+        if (sinOC && (!$('#id_proveedor').val() || $('#id_proveedor').val() === '0')) { Swal.fire('Atención', 'Debe seleccionar un proveedor', 'warning'); return false; }
+        if (sinOC && !$('#sucursalManual').val()) { Swal.fire('Atención', 'Debe seleccionar una sucursal', 'warning'); return false; }
+ 
+        const esElectronica = $('#esFacturaElectronica').is(':checked');
+        const nroTimbrado = $('#nroTimbrado').val().trim();
+        const fechaVig = $('#fechaVigenciaTimbrado').val();
+        const fechaVenc = $('#fechaVencimientoTimbrado').val();
+        const fechaEmisionStr = $('#fechaEmision').val();
+ 
+        if (!nroTimbrado) { Swal.fire('Atención', 'Ingrese el número de timbrado', 'warning'); return false; }
+        if (!fechaVig) { Swal.fire('Atención', 'Ingrese la fecha de vigencia del timbrado', 'warning'); return false; }
+        if (!esElectronica && !fechaVenc) { Swal.fire('Atención', 'Ingrese la fecha de vencimiento del timbrado', 'warning'); return false; }
+        if (!esElectronica && fechaVenc < fechaVig) { Swal.fire('Atención', 'Vencimiento no puede ser menor a vigencia', 'warning'); return false; }
+        if (fechaEmisionStr && fechaVig && new Date(fechaEmisionStr) < new Date(fechaVig)) { Swal.fire('Atención', 'Fecha de emisión anterior a vigencia del timbrado', 'warning'); return false; }
+        if (!esElectronica && fechaVenc && new Date(fechaEmisionStr) > new Date(fechaVenc)) { Swal.fire('Atención', 'Fecha de emisión posterior al vencimiento del timbrado', 'warning'); return false; }
         return true;
     }
-    
-    // Cargar depósitos
+ 
+    // ================================================================
+    // CARGAR DATOS
+    // ================================================================
     function cargarDepositos() {
         const id_sucu = $('#id_sucursal').val();
-
-        const url_get_deposito_by_id = URLS.getDepositos.replace(/0$/, id_sucu);
+        if (!id_sucu) return;
         $.ajax({
-            url: url_get_deposito_by_id,
-            type: 'GET',
+            url: URLS.getDepositos.replace(/0$/, id_sucu), type: 'GET',
             success: function(response) {
                 depositosDisponibles = response.data;
-                
-                const selectMasivo = $('#selectDepositoMasivo');
-                selectMasivo.empty();
-                selectMasivo.append('<option selected disabled>Seleccione depósito...</option>');
-                
-                response.data.forEach(deposito => {
-                    selectMasivo.append(`<option value="${deposito.id}">${deposito.nombre} - ${deposito.sucursal}</option>`);
-                });
+                const s = $('#selectDepositoMasivo');
+                s.empty().append('<option selected disabled>Seleccione depósito...</option>');
+                response.data.forEach(d => s.append(`<option value="${d.id}">${d.nombre} - ${d.sucursal}</option>`));
             },
-            error: function(xhr, status, error) {
-                console.error('Error al cargar depósitos:', error);
-            }
+            error: (xhr, status, error) => console.error('Error depósitos:', error)
         });
     }
-
-    // cargar items 
-    // Cargar items disponibles para seleccionar
-
+ 
     function cargarItemsDisponibles() {
-    // Cargar directamente desde la variable de Jinja
         itemsDisponibles = {{ items_disponibles|tojson|safe }};
-        
-        const selectItem = $('#selectItemAdicional');
-        selectItem.empty();
-        selectItem.append('<option value="">Seleccione...</option>');
-        
+        const sel = $('#selectItemAdicional');
+        sel.empty().append('<option value="">Seleccione...</option>');
         itemsDisponibles.forEach(item => {
-            // Verificar que el item no esté ya en la factura
-            const yaExiste = detalleItems.find(detalle => detalle.codigo_item === item.codigo_item);
-            
-            // Solo agregar items activos que no estén en la factura
-            if (!yaExiste && item.estado && item.estado.toLowerCase() === 'activo') {
-                selectItem.append(`
-                    <option value="${item.codigo_item}">
-                        ${item.descripcion} - ${ item.uni_abre }
-                    </option>
-                `);
+            if (!detalleItems.find(d => d.codigo_item === item.codigo_item) && item.estado?.toLowerCase() === 'activo') {
+                sel.append(`<option value="${item.codigo_item}">( ${item.codigo_item} ) ${item.descripcion} - ${item.uni_abre}</option>`);
             }
         });
-        
-        // Reinicializar Select2
-        if (selectItem.hasClass('select2-hidden-accessible')) {
-            selectItem.select2('destroy');
-        }
-        selectItem.select2({
-            theme: 'bootstrap4',
-            width: '100%',
-            placeholder: 'Seleccione un item...'
-        });
+        if (sel.hasClass('select2-hidden-accessible')) sel.select2('destroy');
+        sel.select2({ theme: 'bootstrap4', width: '100%', placeholder: 'Seleccione un item...' });
     }
-
+ 
     window.agregarItemAdicional = function() {
-    const selectItem = $('#selectItemAdicional');
-    const cantidad = parseFloat($('#cantidadItemAdicional').val()) || 0;
-    const precio = parseFloat($('#precioItemAdicional').val()) || 0; // Usar el input oculto
-
-    if (!selectItem.val()) {
-        Swal.fire('Atención', 'Seleccione un item', 'warning');
-        return;
-    }
-    
-    if (cantidad <= 0) {
-        Swal.fire('Atención', 'Ingrese una cantidad válida', 'warning');
-        return;
-    }
-    
-    if (precio <= 0) {
-        Swal.fire('Atención', 'Ingrese un precio válido', 'warning');
-        return;
-    }
-
-    
-    // CONVERTIR A NÚMERO para la comparación
-    const codigoSeleccionado = parseInt(selectItem.val());
-    
-    console.log('Código seleccionado:', codigoSeleccionado, typeof codigoSeleccionado);
-    
-    // Buscar el item comparando como números
-    const itemCompleto = itemsDisponibles.find(item => item.codigo_item === codigoSeleccionado);
-    
-    if (!itemCompleto) {
-        console.error('ERROR: No se encontró el item');
-        Swal.fire('Error', 'No se encontró el item seleccionado', 'error');
-        return;
-    }
-    
-
-
-    // Crear nuevo item con TODOS los campos
-    const nuevoItem = {
-        // Campos del diccionario Python
-        codigo_item: itemCompleto.codigo_item,
-        descripcion: itemCompleto.descripcion,
-        costo: itemCompleto.costo,
-        codigo_de_barras: itemCompleto.codigo_de_barras,
-        stock_minimo: itemCompleto.stock_minimo,
-        stock_maximo: itemCompleto.stock_maximo,
-        fecha_vecimiento: itemCompleto.fecha_vecimiento,
-        tipo_insumo: itemCompleto.tipo_insumo,
-        unidad_medida: itemCompleto.unidad_medida,
-        impuesto_descripcion: itemCompleto.impuesto_descripcion,
-        impuesto_porcentaje: itemCompleto.impuesto_porcentaje,
-        categoria: itemCompleto.categoria,
-        marca: itemCompleto.marca,
-        estado: itemCompleto.estado,
-        observaciones: itemCompleto.observaciones,
-        fecha_alta: itemCompleto.fecha_alta,
-        uni_abre: itemCompleto.uni_abre,
-        requiere_lote: itemCompleto.requiere_lote,
-        id_impuesto: itemCompleto.id_impuesto,
-        divisor_incluido: itemCompleto.divisor_incluido,
-        factor_aplicacion: itemCompleto.factor_aplicacion,
-        
-        // Campos adicionales para la factura
-        abreviatura: itemCompleto.uni_abre,
-        porcentaje: itemCompleto.impuesto_porcentaje,
-        cantidad_cotizada: cantidad,
-        cantidad_recibida: cantidad,
-        precio_unitario: precio,
-        lote: '',
-        fecha_vencimiento: fechaActual,
-        id_deposito: null,
-        deposito_nombre: '',
-        fecha_actual: fechaActual,
-        
-        es_item_adicional: true
+        const sel = $('#selectItemAdicional');
+        const cantidad = parseFloat($('#cantidadItemAdicional').val()) || 0;
+        const precio = parseFloat($('#precioItemAdicional').val()) || 0;
+        if (!sel.val()) { Swal.fire('Atención', 'Seleccione un item', 'warning'); return; }
+        if (cantidad <= 0) { Swal.fire('Atención', 'Cantidad inválida', 'warning'); return; }
+        if (precio <= 0) { Swal.fire('Atención', 'Precio inválido', 'warning'); return; }
+        const itemCompleto = itemsDisponibles.find(i => i.codigo_item === parseInt(sel.val()));
+        if (!itemCompleto) { Swal.fire('Error', 'Item no encontrado', 'error'); return; }
+ 
+        detalleItems.push({
+            codigo_item: itemCompleto.codigo_item, descripcion: itemCompleto.descripcion,
+            costo: itemCompleto.costo, codigo_de_barras: itemCompleto.codigo_de_barras,
+            stock_minimo: itemCompleto.stock_minimo, stock_maximo: itemCompleto.stock_maximo,
+            fecha_vecimiento: itemCompleto.fecha_vecimiento, tipo_insumo: itemCompleto.tipo_insumo,
+            unidad_medida: itemCompleto.unidad_medida, impuesto_descripcion: itemCompleto.impuesto_descripcion,
+            impuesto_porcentaje: itemCompleto.impuesto_porcentaje, categoria: itemCompleto.categoria,
+            marca: itemCompleto.marca, estado: itemCompleto.estado, observaciones: itemCompleto.observaciones,
+            fecha_alta: itemCompleto.fecha_alta, uni_abre: itemCompleto.uni_abre,
+            requiere_lote: itemCompleto.requiere_lote, id_impuesto: itemCompleto.id_impuesto,
+            divisor_incluido: itemCompleto.divisor_incluido, factor_aplicacion: itemCompleto.factor_aplicacion,
+            abreviatura: itemCompleto.uni_abre, porcentaje: itemCompleto.impuesto_porcentaje,
+            cantidad_cotizada: cantidad, cantidad_recibida: cantidad, precio_unitario: precio,
+            lote: '', fecha_vencimiento: fechaActual, id_deposito: null, deposito_nombre: '',
+            fecha_actual: fechaActual, es_item_adicional: true
+        });
+ 
+        actualizarTablaDetalle(); actualizarContadores();
+        sel.val(''); $('#cantidadItemAdicional').val('1'); $('#precioItemAdicional').val(''); $('#precioItemAdicionalDisplay').val('');
+        $('#modalAgregarItem').modal('hide');
+        cargarItemsDisponibles();
+        Swal.fire('Éxito', 'Item agregado', 'success');
+        validarFormulario();
     };
-    
-
-    
-    detalleItems.push(nuevoItem);
-    actualizarTablaDetalle();
-    actualizarContadores();
-    
-    selectItem.val('');
-    $('#cantidadItemAdicional').val('1');
-    $('#precioItemAdicional').val('');
-    $('#precioItemAdicionalDisplay').val(''); // Input visible
-    $('#modalAgregarItem').modal('hide');
-    cargarItemsDisponibles();
-    
-    Swal.fire('Éxito', 'Item agregado correctamente', 'success');
-    validarFormulario();
-};
-// Actualizar precio cuando cambie la selección de item
-$('#selectItemAdicional').change(function() {
-    const selectedOption = $(this).find(':selected');
-    if (selectedOption.val()) {
-        // Solo limpiar y poner en 0 cuando seleccione un item
-        $('#precioItemAdicional').val('0');
-        $('#precioItemAdicionalDisplay').val('0');
-        
-        // Opcional: Hacer foco en el campo para que pueda escribir directamente
-        $('#precioItemAdicionalDisplay').focus().select();
-    } else {
-        $('#precioItemAdicional').val('');
-        $('#precioItemAdicionalDisplay').val('');
-    }
-});
-    
-    // Cargar timbrados del proveedor
+ 
+    $('#selectItemAdicional').change(function() {
+        if ($(this).find(':selected').val()) { $('#precioItemAdicional').val('0'); $('#precioItemAdicionalDisplay').val('0').focus().select(); }
+        else { $('#precioItemAdicional').val(''); $('#precioItemAdicionalDisplay').val(''); }
+    });
+ 
     function cargarTimbradosProveedor(idProveedor) {
-        const url_timbrado = URLS.getTimbrado.replace(/0$/, idProveedor);
-
         $.ajax({
-            url: url_timbrado,
-            type: 'GET',
+            url: URLS.getTimbrado.replace(/0$/, idProveedor), type: 'GET',
             success: function(response) {
-                const select = $('#selectTimbrado');
-                select.empty();
-                select.prop('disabled', false);
-                
-                if (response.data.length === 0) {
-                    select.append('<option selected disabled>Sin timbrados activos</option>');
+                const sel = $('#selectTimbrado');
+                sel.empty().prop('disabled', false);
+                if (!response.data || response.data.length === 0) {
+                    sel.append('<option selected disabled>Sin timbrados activos</option>');
                     $('#estadoTimbrado').text('Sin timbrados').removeClass('badge-success').addClass('badge-danger');
                 } else {
-                    select.append('<option selected disabled>Seleccione timbrado...</option>');
-                    response.data.forEach(timbrado => {
-                        const fechaVenc = new Date(timbrado.fecha_vencimiento);
-                        const diasRestantes = Math.ceil((fechaVenc - new Date()) / (1000 * 60 * 60 * 24));
-                        select.append(`
-                            <option value="${timbrado.id_timbrado}">
-                                ${timbrado.nro_timbrado} (Vence en ${diasRestantes} días)
-                            </option>
-                        `);
+                    sel.append('<option selected disabled>Seleccione timbrado...</option>');
+                    response.data.forEach(t => {
+                        const dias = Math.ceil((new Date(t.fecha_vencimiento) - new Date()) / 86400000);
+                        sel.append(`<option value="${t.id_timbrado}">${t.nro_timbrado} (Vence en ${dias} días)</option>`);
                     });
                     $('#estadoTimbrado').text('Timbrados disponibles').removeClass('badge-danger').addClass('badge-success');
                 }
             }
         });
     }
-    
-    // Cargar condiciones de pago
-    function cargarCondicionesPago(condicion_a_seleccionar = null) {
-        const url_codig = URLS.getCondicionesPago;
-        $.ajax({
-            url: url_codig,
-            type: 'GET',
-            success: function(response) {
-                const $select = $('#condicionPago');
-                $select.empty();
-                $select.append('<option selected disabled>Seleccione...</option>');
-                
-                response.data.forEach(condicion => {
-                    $select.append(
-                        `<option value="${condicion.id_condicion_pago}" data-tipo="${condicion.descripcion}">
-                            ${condicion.descripcion}
-                        </option>`
-                    );
-                });
-
-                if (condicion_a_seleccionar) {
-                    $select.val(condicion_a_seleccionar);
-                }
-
-                $select.prop('disabled', false).trigger('change');
-            }
-        });
+ 
+    function cargarCondicionesPago(sel = null) {
+        $.ajax({ url: URLS.getCondicionesPago, type: 'GET', success: function(r) {
+            const $s = $('#condicionPago');
+            $s.empty().append('<option selected disabled>Seleccione...</option>');
+            r.data.forEach(c => $s.append(`<option value="${c.id_condicion_pago}" data-tipo="${c.descripcion}">${c.descripcion}</option>`));
+            if (sel) $s.val(sel);
+            $s.prop('disabled', false).trigger('change');
+        }});
     }
-    
-    // Cargar métodos de pago
-    function cargarMetodosPago(metodo_a_seleccionar = null) {
-        const url_metodos = URLS.getMetodoPago;
-        $.ajax({
-            url: url_metodos,
-            type: 'GET',
-            success: function(response) {
-                const $select = $('#metodoPago');
-                $select.empty();
-                $select.append('<option selected disabled>Seleccione...</option>');
-                
-                response.data.forEach(metodo => {
-                    $select.append(
-                        `<option value="${metodo.id_metodo_pago}">${metodo.descripcion}</option>`
-                    );
-                });
-
-                if (metodo_a_seleccionar) {
-                    $select.val(metodo_a_seleccionar);
-                }
-
-                $select.prop('disabled', false).trigger('change');
-            }
-        });
+ 
+    function cargarMetodosPago(sel = null) {
+        $.ajax({ url: URLS.getMetodoPago, type: 'GET', success: function(r) {
+            const $s = $('#metodoPago');
+            $s.empty().append('<option selected disabled>Seleccione...</option>');
+            r.data.forEach(m => $s.append(`<option value="${m.id_metodo_pago}">${m.descripcion}</option>`));
+            if (sel) $s.val(sel);
+            $s.prop('disabled', false).trigger('change');
+        }});
     }
-    
-    // Cambiar de orden de compra
+ 
     window.cambiarOrdenCompra = function() {
-        Swal.fire({
-            title: '¿Cambiar orden de compra?',
-            text: 'Se perderán los datos ingresados de la factura actual',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Sí, cambiar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                limpiarFormulario();
-                $('#modalBuscarOrdenCompra').modal('show');
-            }
-        });
+        Swal.fire({ title: '¿Cambiar OC?', text: 'Se perderán los datos ingresados', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, cambiar', cancelButtonText: 'Cancelar' })
+            .then(r => { if (r.isConfirmed) { limpiarFormulario(); $('#modalBuscarOrdenCompra').modal('show'); } });
     };
-    
-
+ 
     function limpiarFormulario() {
-            // 1. Resetear el formulario de HTML (esto limpia inputs de texto y fechas)
-            $('#formFacturaCompra')[0].reset();
-            
-            // 2. Limpiar IDs y campos ocultos
-            $('#id_orden_compra').val('');
-            $('#id_proveedor').val('0');
-            $('#id_sucursal').val('');
-            $('#orden_compra_texto').val('');
-            
-            // 3. Limpiar el array de items y refrescar la tabla
-            detalleItems = [];
-            actualizarTablaDetalle(); // Esto vaciará el tbody
-            actualizarContadores();
-            
-            // 4. RESETEAR TOTALES VISUALES (Muy importante)
-            $('#subtotalFC').text('Gs. 0');
-            $('#ivaFC').text('Gs. 0');
-            $('#totalFC').text('Gs. 0');
-            
-            // 5. Interfaz y Cards
-            $('#infoOCSeleccionada').hide();
-            $('#formularioPrincipalFC').hide();
-            $('.paso-card').removeClass('activo completado');
-            
-            // 6. Resetear Selects y Select2
-            $('#selectTimbrado').prop('disabled', true).empty()
-                .append('<option selected disabled>Esperando OC...</option>');
-            
-            // Si usas Select2 en los depósitos o condiciones, hay que refrescarlos:
-            $('#condicionPago').val(null).trigger('change');
-            $('#metodoPago').val(null).trigger('change');
-            $('#selectDepositoMasivo').val(null).trigger('change').prop('disabled', true);
-            
-            // 7. Bloquear botones de acción
-            $('#btnAsignarMasivo').prop('disabled', true);
-            $('#btnGuardarFactura').prop('disabled', true);
-            
-            console.log("Formulario de Factura de Compra reseteado correctamente.");
+        $('#formFacturaCompra')[0].reset();
+        $('#id_orden_compra').val('');
+        $('#id_proveedor').val('0');
+        $('#id_sucursal').val('');
+        $('#orden_compra_texto').val('');
+        detalleItems = [];
+        actualizarTablaDetalle();
+        actualizarContadores();
+        $('#subtotalFC').text('Gs. 0');
+        $('#ivaFC').text('Gs. 0');
+        $('#totalFC').text('Gs. 0');
+        $('#infoOCSeleccionada').hide();
+        $('#formularioPrincipalFC').hide();
+        $('#condicionPago').val(null).trigger('change');
+        $('#metodoPago').val(null).trigger('change');
+        $('#selectDepositoMasivo').val(null).trigger('change').prop('disabled', true);
+        $('#btnAsignarMasivo').prop('disabled', true);
+        $('#btnGuardarFactura').prop('disabled', true);
+ 
+        sinOC = false;
+        $('#chkSinOC').prop('checked', false);
+        $('#colBloqueOC').show();
+        $('#colSucursalManual').hide();
+        $('#colProveedorManual').hide();
+        $('#id_proveedor_manual').val('');
+        $('#proveedorManualTexto').val('');
+        if ($('#sucursalManual').hasClass('select2-hidden-accessible')) {
+            $('#sucursalManual').val('').trigger('change');
         }
-
-    
-    // Limpiar todo
+        $('#tituloTablaDetalle').text('Detalle de Items de la Orden de Compra');
+        $('#btnAgregarItemSinOC').hide();
+        $('#fechaEmision').prop('readonly', true);
+    }
+ 
     $('#btnLimpiarFC').click(function() {
-        Swal.fire({
-            title: '¿Limpiar formulario?',
-            text: 'Se perderán todos los datos ingresados',
-            icon: 'warning',
-            showCancelButton: true,
-            confirmButtonText: 'Sí, limpiar',
-            cancelButtonText: 'Cancelar'
-        }).then((result) => {
-            if (result.isConfirmed) {
-                limpiarFormulario();
-            }
-        });
+        Swal.fire({ title: '¿Limpiar formulario?', text: 'Se perderán todos los datos', icon: 'warning', showCancelButton: true, confirmButtonText: 'Sí, limpiar', cancelButtonText: 'Cancelar' })
+            .then(r => { if (r.isConfirmed) limpiarFormulario(); });
     });
-
-
-
+ 
+    // ================================================================
+    // CALCULOS IVA
+    // ================================================================
     function calcularImpuestoItem(item) {
-    // Retornar valores por defecto si no hay item
-    if (!item) {
-        return {
-            subtotalSinIva: 0,
-            montoIva: 0,
-            total: 0,
-            precioUnitarioSinIva: 0
-        };
+        if (!item) return { subtotalSinIva: 0, montoIva: 0, total: 0, precioUnitarioSinIva: 0 };
+        const cantidad = parseFloat(item.cantidad_recibida) || 0;
+        const precio = parseFloat(item.precio_unitario) || 0;
+        if (cantidad === 0 || precio === 0) return { subtotalSinIva: 0, montoIva: 0, total: 0, precioUnitarioSinIva: 0 };
+        const pct = parseFloat(item.porcentaje) || 10;
+        const subtotalConIva = cantidad * precio;
+        let subtotalSinIva = 0, precioSinIva = 0;
+        if (pct === 0) { subtotalSinIva = subtotalConIva; precioSinIva = precio; }
+        else if (item.divisor_incluido) { const d = parseFloat(item.divisor_incluido); subtotalSinIva = (subtotalConIva / d) * (d - 1); precioSinIva = (precio / d) * (d - 1); }
+        else if (item.factor_aplicacion) { const f = parseFloat(item.factor_aplicacion); subtotalSinIva = subtotalConIva / f; precioSinIva = precio / f; }
+        else { const d = 1 + pct / 100; subtotalSinIva = subtotalConIva / d; precioSinIva = precio / d; }
+        const montoIva = subtotalConIva - subtotalSinIva;
+        return { subtotalSinIva: Math.round(subtotalSinIva), montoIva: Math.round(montoIva), total: Math.round(subtotalSinIva) + Math.round(montoIva), precioUnitarioSinIva: Math.round(precioSinIva) };
     }
-    
-    // Validar y convertir valores numéricos
-    const cantidad = parseFloat(item.cantidad_recibida) || 0;
-    const precioUnitarioConIva = parseFloat(item.precio_unitario) || 0;
-    
-    // Si no hay cantidad o precio, retornar valores en cero
-    if (cantidad === 0 || precioUnitarioConIva === 0) {
-        return {
-            subtotalSinIva: 0,
-            montoIva: 0,
-            total: 0,
-            precioUnitarioSinIva: 0
-        };
-    }
-    
-    // Obtener el porcentaje de IVA
-    const porcentajeIva = parseFloat(item.porcentaje) || 10;
-    
-    // Calcular precio unitario sin IVA y subtotales
-    let precioUnitarioSinIva = 0;
-    let subtotalConIva = cantidad * precioUnitarioConIva;
-    let subtotalSinIva = 0;
-    let montoIva = 0;
-    
-    if (porcentajeIva === 0) {
-        // Exento de IVA
-        precioUnitarioSinIva = precioUnitarioConIva;
-        subtotalSinIva = subtotalConIva;
-        montoIva = 0;
-    } else {
-        // Usar el divisor_incluido o factor_aplicacion si están disponibles
-        if (item.divisor_incluido) {
-            // divisor_incluido se usa para extraer el IVA del precio con IVA incluido
-            const divisor = parseFloat(item.divisor_incluido);
-            const multiplicador = divisor - 1; // Para IVA 5% (21-1=20), para IVA 10% (11-1=10)
-            
-            precioUnitarioSinIva = (precioUnitarioConIva / divisor) * multiplicador;
-            subtotalSinIva = (subtotalConIva / divisor) * multiplicador;
-        } else if (item.factor_aplicacion) {
-            // factor_aplicacion es el inverso: 1.05 para 5%, 1.10 para 10%
-            // Se usa para dividir y obtener el precio sin IVA
-            const factor = parseFloat(item.factor_aplicacion);
-            precioUnitarioSinIva = precioUnitarioConIva / factor;
-            subtotalSinIva = subtotalConIva / factor;
-        } else {
-            // Cálculo estándar si no hay divisor_incluido ni factor_aplicacion
-            const divisor = 1 + (porcentajeIva / 100);
-            precioUnitarioSinIva = precioUnitarioConIva / divisor;
-            subtotalSinIva = subtotalConIva / divisor;
-        }
-        
-        montoIva = subtotalConIva - subtotalSinIva;
-    }
-    
-    // Redondear a enteros (moneda paraguaya no usa decimales)
-    precioUnitarioSinIva = Math.round(precioUnitarioSinIva);
-    subtotalSinIva = Math.round(subtotalSinIva);
-    montoIva = Math.round(montoIva);
-    
-    // El total siempre es la suma del subtotal sin IVA más el IVA
-    const totalConIva = subtotalSinIva + montoIva;
-    
-    // Retornar objeto con todos los valores calculados
-    return {
-        subtotalSinIva: subtotalSinIva,
-        montoIva: montoIva,
-        total: totalConIva,
-        precioUnitarioSinIva: precioUnitarioSinIva
-    };
-}
-
-
-
-    // Manejar cambio de condición de pago
+ 
+    // ================================================================
+    // EVENTOS VARIOS
+    // ================================================================
     $('#condicionPago').change(function() {
         const tipo = $(this).find(':selected').data('tipo');
-        
         if (tipo === 'Credito') {
-            // Mostrar campos de crédito
-            $('#cuotasWrapperFC').show();
-            $('#intervaloDiasWrapper').show();
-            
-            // Opcional: establecer valores por defecto
-            if (!$('#cantidadCuotas').val()) {
-                $('#cantidadCuotas').val('2');
-            }
-            if (!$('#intervaloDias').val()) {
-                $('#intervaloDias').val('30');
-            }
+            $('#cuotasWrapperFC').show(); $('#intervaloDiasWrapper').show();
+            if (!$('#cantidadCuotas').val()) $('#cantidadCuotas').val('2');
+            if (!$('#intervaloDias').val()) $('#intervaloDias').val('30');
         } else {
-            // Ocultar campos de crédito
-            $('#cuotasWrapperFC').hide();
-            $('#intervaloDiasWrapper').hide();
-            
-            // Opcional: limpiar valores
-            $('#cantidadCuotas').val('');
-            $('#intervaloDias').val('');
+            $('#cuotasWrapperFC').hide(); $('#intervaloDiasWrapper').hide();
+            $('#cantidadCuotas').val(''); $('#intervaloDias').val('');
         }
-    });
-    
-    // Validar campos en tiempo real
-    $('#nroFactura, #fechaEmision').on('change keyup', function() {
         validarFormulario();
     });
-    
-    // Funciones auxiliares
-    function formatearMoneda(valor) {
-        return new Intl.NumberFormat('es-PY', {
-            style: 'currency',
-            currency: 'PYG',
-            minimumFractionDigits: 0,
-            maximumFractionDigits: 0
-        }).format(valor);
-    }
-    
-    function formatearFecha(fecha) {
-        return new Date(fecha).toLocaleDateString('es-PY');
-    }
-    
-    // Permitir múltiples depósitos
+ 
+    $('#nroFactura, #fechaEmision').on('change keyup', validarFormulario);
+    $('#condicionPago, #metodoPago, #cantidadCuotas, #intervaloDias').on('change', validarFormulario);
+ 
+    function formatearFecha(fecha) { return new Date(fecha).toLocaleDateString('es-PY'); }
+ 
     $('#permitirMultiplesDepositos').change(function() {
-        if ($(this).is(':checked')) {
-            Swal.fire({
-                title: 'Múltiples Depósitos',
-                text: 'Esto permitirá dividir la cantidad de un item entre varios depósitos',
-                icon: 'info',
-                confirmButtonText: 'Entendido'
-            });
-        }
+        if ($(this).is(':checked')) Swal.fire({ title: 'Múltiples Depósitos', text: 'Dividir items entre varios depósitos', icon: 'info', confirmButtonText: 'Entendido' });
     });
-    
-    // Atajos de teclado
+ 
     $(document).keydown(function(e) {
-        if (e.key === 'F2') {
-            e.preventDefault();
-            $('#btnBuscarOC').click();
-        }
-        if (e.key === 'F10') {
-            e.preventDefault();
-            if (!$('#btnGuardarFactura').prop('disabled')) {
-                $('#btnGuardarFactura').click();
-            }
-        }
+        if (e.key === 'F2') { e.preventDefault(); if (sinOC) $('#btnBuscarProveedorManual').click(); else $('#btnBuscarOC').click(); }
+        if (e.key === 'F10') { e.preventDefault(); if (!$('#btnGuardarFactura').prop('disabled')) $('#btnGuardarFactura').click(); }
     });
-    
-
-    
-    // Tooltips
+ 
     $('[data-toggle="tooltip"]').tooltip();
-    
-    // Inicializar Select2
-    $('.select2').select2({
-        theme: 'bootstrap4',
-        width: '100%'
-    });
-    $('#btnConsultarFacturas').click(function() {
-    window.location.href = URLS.consultar_facturas;
-});
-
-
- function formatearFecha(fecha) {
-        return new Date(fecha).toLocaleDateString('es-PY');
-    }
-
-
-    // === FUNCIONES DE FORMATO PARAGUAYO PARA CANTIDADES ===
+    $('.select2').select2({ theme: 'bootstrap4', width: '100%' });
+    $('#btnConsultarFacturas').click(() => window.location.href = URLS.consultar_facturas);
+ 
     function formatearCantidad(numero) {
         if (numero === null || numero === undefined || numero === '') return '0';
         numero = parseFloat(numero);
         if (isNaN(numero)) return '0';
         const partes = numero.toString().split('.');
-        const parteEntera = parseInt(partes[0]);
-        const parteDecimal = partes[1] || '';
-        const enteraFormateada = parteEntera.toLocaleString('es-PY');
-        if (parteDecimal) {
-            return enteraFormateada + ',' + parteDecimal;
-        }
-        return enteraFormateada;
+        const entera = parseInt(partes[0]).toLocaleString('es-PY');
+        return partes[1] ? entera + ',' + partes[1] : entera;
     }
-
+ 
     function limpiarCantidad(valorTexto) {
         if (!valorTexto) return 0;
-        const limpio = valorTexto.toString()
-            .replace(/\./g, '')
-            .replace(',', '.');
-        return parseFloat(limpio) || 0;
+        return parseFloat(valorTexto.toString().replace(/\./g, '').replace(',', '.')) || 0;
     }
-
-    $('#esFacturaElectronica').change(function () {
-    const esElectronica = $(this).is(':checked');
-
-    if (esElectronica) {
-        $('#wrapperFechaVencimientoTimbrado').hide();
-        $('#fechaVencimientoTimbrado').val('').prop('disabled', true);
-        $('#estadoTimbrado')
-            .text('Factura electrónica')
-            .removeClass('badge-danger badge-success')
-            .addClass('badge-primary');
-    } else {
-        $('#wrapperFechaVencimientoTimbrado').show();
-        $('#fechaVencimientoTimbrado').prop('disabled', false);
-        $('#estadoTimbrado')
-            .text('Factura física')
-            .removeClass('badge-danger badge-primary')
-            .addClass('badge-success');
+ 
+    $('#esFacturaElectronica').change(function() {
+        const esElec = $(this).is(':checked');
+        if (esElec) { $('#wrapperFechaVencimientoTimbrado').hide(); $('#fechaVencimientoTimbrado').val('').prop('disabled', true); $('#estadoTimbrado').text('Factura electrónica').removeClass('badge-danger badge-success').addClass('badge-primary'); }
+        else { $('#wrapperFechaVencimientoTimbrado').show(); $('#fechaVencimientoTimbrado').prop('disabled', false); $('#estadoTimbrado').text('Factura física').removeClass('badge-danger badge-primary').addClass('badge-success'); }
+        validarFormulario();
+    });
+ 
+    function cargarOpcionesPagoFactura() {
+        $.ajax({ url: URLS.getOpcionesPagoFactura, type: 'GET', success: function(r) {
+            if (r.success) {
+                const $c = $('#cantidadCuotas'), $i = $('#intervaloDias');
+                $c.empty(); $i.empty();
+                r.cuotas.forEach(c => $c.append(`<option value="${c}">${c} cuotas</option>`));
+                r.intervalos.forEach(i => $i.append(`<option value="${i}" ${i===30?'selected':''}>${i}</option>`));
+                if ($c.hasClass('select2-hidden-accessible')) $c.select2('destroy');
+                if ($i.hasClass('select2-hidden-accessible')) $i.select2('destroy');
+                $c.select2({ theme: 'bootstrap4', width: '100%' });
+                $i.select2({ theme: 'bootstrap4', width: '100%' });
+            }
+        }});
     }
-
-    validarFormulario();
-});
-
+ 
 });
 </script>
+
 {% endblock %}

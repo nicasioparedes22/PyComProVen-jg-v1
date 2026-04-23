@@ -7,6 +7,7 @@ from app.dao.compras.factura_compra_dao import FacturaCompraDAO
 from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
 from app.dao.ref_compras.ItemDao import ItemDao
 from decimal import Decimal
+from app.dao.ref_sistema.SucursalDao import SucursalDao
 
 factura_compra_blueprint = Blueprint('factura_compra', __name__, template_folder='templates')
 
@@ -19,11 +20,17 @@ def index_factura_compra():
     page_title = "Gestionar Facturas de Compra"
     itemDao = ItemDao()
     diccionario_item = []
+    dicc_sucursales = []
+    sucursal_dao = SucursalDao()
+
+
 
     try:
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in ['Aprobado','Anulado'] ]
         lista_items = itemDao.getItems()
+        lista_sucursales = sucursal_dao.get_all_sucursales()
+
         if lista_items:
             for item in lista_items:
                 diccionario_item.append({
@@ -51,6 +58,24 @@ def index_factura_compra():
                 })
 
 
+        if lista_sucursales:
+            for item in lista_sucursales:
+                dicc_sucursales.append({
+                    'id_sucursal': item[0],
+                    'id_establecimiento': item[1],
+                    'nombre_sucursal': item[2],
+                    'direccion': item[3],
+                    'ciudad': item[4],
+                    'telefono': item[5],
+                    'correo': item[6],
+                    'activo': item[7],
+                    'nombre_establecimiento': item[8],
+                    'ciudad_id': item[9],
+                    'punto_expedicion': item[10]
+                })
+
+
+
         if lista_estados:
                for item in lista_estados:
                    dicc_estados.append({
@@ -64,6 +89,8 @@ def index_factura_compra():
                                 modo = modo,
                                 items_disponibles=diccionario_item,  # Pasar directamente
                                 page_title = page_title,
+                                sucursales = dicc_sucursales,
+
                                 )
     except Exception as e:
         flash(f"Error al cargar la página: {str(e)}", "danger")
@@ -72,7 +99,8 @@ def index_factura_compra():
                             estados = dicc_estados,
                             modo = modo,
                             items_disponibles=diccionario_item,  # Pasar directamente
-                            page_title = page_title
+                            page_title = page_title,
+                            sucursales = dicc_sucursales,
                         )
 @factura_compra_blueprint.route('get-timbrado-by-prove/<int:id>', methods=['GET'])
 def get_timbrado_by_prove(id):
@@ -134,18 +162,23 @@ def registrar_factura():
         return jsonify({'error': 'Datos no proporcionados'}), 400
 
     errores = {}
+    sin_oc = bool(data.get('sin_oc', False))
 
     campos_requeridos = [
-        'id_orden_compra',
-        'nro_factura',
-        'fecha_emision',
-        'fecha_recepcion',
-        'id_condicion_pago',
-        'id_metodo_pago',
-        'items',
-        'nro_timbrado',
-        'fecha_vigencia_timbrado'
-    ]
+            'nro_factura',
+            'fecha_emision',
+            'fecha_recepcion',
+            'id_condicion_pago',
+            'id_metodo_pago',
+            'items',
+            'nro_timbrado',
+            'fecha_vigencia_timbrado'
+        ]
+    
+    if not sin_oc:
+        campos_requeridos.append('id_orden_compra')
+    else:
+        campos_requeridos.extend(['id_proveedor', 'id_sucursal'])
 
     for campo in campos_requeridos:
         if campo not in data or data[campo] in [None, '', []]:
@@ -191,6 +224,14 @@ def registrar_factura():
     if errores:
         return jsonify({'error': errores}), 400
 
+
+    if sin_oc:
+        if not data.get('id_proveedor') or int(data.get('id_proveedor', 0)) == 0:
+            errores['id_proveedor'] = 'Debe seleccionar un proveedor'
+
+        if not data.get('id_sucursal') or int(data.get('id_sucursal', 0)) == 0:
+            errores['id_sucursal'] = 'Debe seleccionar una sucursal'
+
     # validar items
     if 'items' in data and isinstance(data['items'], list):
         for index, item in enumerate(data['items']):
@@ -230,7 +271,7 @@ def registrar_factura():
                 'errors': 'Ya existe una factura con ese número para el proveedor seleccionado.',
                 'nro_factura': data.get('nro_factura')
             }), 400
-
+      
         resultado = factura_compra.registrar_factura(data, id_usuario, username_logeado)
 
         if resultado['success'] is True:
@@ -269,6 +310,8 @@ def get_facturas_registradas():
     factura_compra_dao = FacturaCompraDAO()
     try:
         facturas = factura_compra_dao.get_facturas_con_estado_pago()
+        print(facturas)
+
         return jsonify({'data': facturas}), 200
     except Exception as e:
         return jsonify({'error': f'Error al obtener facturas: {str(e)}'}), 500
@@ -280,7 +323,6 @@ def get_proveedores_con_facturas():
     factura_compra_dao = FacturaCompraDAO()
     try:
         proveedores = factura_compra_dao.get_proveedores_con_facturas()
-        print(proveedores)
         return jsonify({'data': proveedores}), 200
     except Exception as e:
         return jsonify({'error': f'Error al obtener proveedores: {str(e)}'}), 500
@@ -356,7 +398,6 @@ def ver_detalle_factura(factura_id):
     """Obtener detalle completo de una factura específica"""
     if not factura_id:
         return jsonify({'error': 'ID de factura no proporcionado'}), 400
-    
     factura_compra_dao = FacturaCompraDAO()
     try:
         detalle = factura_compra_dao.get_detalle_factura_por_id(factura_id)
@@ -366,3 +407,17 @@ def ver_detalle_factura(factura_id):
             return jsonify({'success': False, 'message': 'Factura no encontrada'}), 404
     except Exception as e:
         return jsonify({'success': False, 'message': f'Error al obtener detalle: {str(e)}'}), 500
+    
+
+
+@factura_compra_blueprint.route('get-opciones-pago-factura', methods=['GET'])
+def get_opciones_pago_factura():
+    factura_compra_dao = FacturaCompraDAO()
+    try:
+        resultado = factura_compra_dao.get_opciones_cuotas_intervalos()
+        return jsonify(resultado), 200
+    except Exception as e:
+        return jsonify({
+            'success': False,
+            'message': f'Error al obtener opciones de pago: {str(e)}'
+        }), 500

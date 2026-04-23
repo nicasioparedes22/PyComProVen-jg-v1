@@ -244,7 +244,7 @@ class ControlCalidadDao:
             # prod_cc_detalle → cantidad_aprobado (con 'o'), motivo_rechazado
             cur.execute("""
                 SELECT
-                    d.id, d.lote_id, d.nro_lote,
+                    d.cc_cabecera_id, d.lote_id, d.nro_lote,
                     d.cantidad_producida,
                     d.cantidad_aprobado,
                     d.cantidad_rechazada,
@@ -257,7 +257,7 @@ class ControlCalidadDao:
                     d.stock_descarte_id
                 FROM prod_cc_detalle d
                 WHERE d.cc_cabecera_id = %s
-                ORDER BY d.id
+                ORDER BY d.cc_cabecera_id
             """, (cabecera['id'],))
 
             cols_det = [d[0] for d in cur.description]
@@ -330,7 +330,7 @@ class ControlCalidadDao:
             total_rechazado = 0
 
             for item in detalle_lotes:
-                detalle_id       = item['detalle_id']
+                cc_lote_id       = item['cc_lote_id']
                 cant_aprobada     = float(item.get('cantidad_aprobado', 0))
                 cant_rechazada    = float(item.get('cantidad_rechazada', 0))
                 motivo_rechazado  = item.get('motivo_rechazado', '')
@@ -338,13 +338,13 @@ class ControlCalidadDao:
                 fecha_vencimiento = item.get('fecha_vencimiento') or None
 
                 if cant_rechazada > 0 and not motivo_rechazado:
-                    return {'success': False, 'message': f'Debe ingresar motivo de rechazo (detalle_id: {detalle_id})'}
+                    return {'success': False, 'message': f'Debe ingresar motivo de rechazo (lote_id: {cc_lote_id})'}
 
                 cur.execute("""
                     SELECT nro_lote, cantidad_producida, stock_cuarentena_id
                     FROM prod_cc_detalle
-                    WHERE id = %s AND cc_cabecera_id = %s
-                """, (detalle_id, cc_id))
+                    WHERE lote_id = %s AND cc_cabecera_id = %s
+                """, (cc_lote_id, cc_id))
                 det = cur.fetchone()
                 if not det:
                     continue
@@ -398,10 +398,10 @@ class ControlCalidadDao:
                         fecha_vencimiento  = %s,
                         stock_pt_id        = %s,
                         stock_descarte_id  = %s
-                    WHERE id = %s
+                    WHERE lote_id = %s and cc_cabecera_id = %s
                 """, (cant_aprobada, cant_rechazada, aprobado_flag,
                       motivo_rechazado, obs_lote, fecha_vencimiento,
-                      stock_pt_id, stock_descarte_id, detalle_id))
+                      stock_pt_id, stock_descarte_id, cc_lote_id,cc_id,))
 
                 total_aprobado  += cant_aprobada
                 total_rechazado += cant_rechazada

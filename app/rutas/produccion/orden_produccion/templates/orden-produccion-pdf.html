@@ -491,123 +491,105 @@ tr {
     <!-- ========================== -->
     <!-- 💰 RESUMEN DE COSTOS DE PRODUCCIÓN ✅ NUEVO -->
     <!-- ========================== -->
-    <table>
+  <!-- BLOQUE FINAL UNIFICADO: costos + nota + resumen -->
+    <table style="width:100%; border-collapse:collapse; margin-top:20px; page-break-inside:avoid;">
         <thead>
             <tr>
-                <th colspan="2" class="section-header">💰 Resumen de Costos de Producción</th>
+                <th colspan="4" class="section-header">💰 Costos y Resumen de Producción</th>
+            </tr>
+            <tr style="background:#f0f0f0;">
+                <th colspan="2" style="text-align:center; border:0.5px solid #ccc; padding:5px;">Costos</th>
+                <th colspan="2" style="text-align:center; border:0.5px solid #ccc; padding:5px;">Producción</th>
             </tr>
         </thead>
         <tbody>
+            {% set ultima_etapa = orden.etapas | sort(attribute='numero') | last %}
+            {% set total_producido = ultima_etapa.total_producido if ultima_etapa else 0 %}
+            {% set total_merma = orden.etapas | map(attribute='total_merma') | sum %}
+            {% set total_rechazado = orden.etapas | map(attribute='total_rechazado') | sum %}
+            {% set total_perdida = orden.etapas | map(attribute='total_perdida') | sum %}
+            {% set total_procesado = total_producido + total_merma + total_rechazado + total_perdida %}
+            {% set eficiencia = (total_producido / orden.cabecera.cantidad_planificada * 100) if orden.cabecera.cantidad_planificada > 0 else 0 %}
             <tr>
-                <td style="width: 70%;">Costo Mano de Obra ({{ orden.estadisticas.total_operarios }} operarios)</td>
-                <td class="text-right">
+                <td style="width:35%; border:0.5px solid #ccc; padding:5px;">Costo Mano de Obra ({{ orden.estadisticas.total_operarios }} operarios)</td>
+                <td class="text-right" style="width:15%; border:0.5px solid #ccc; padding:5px;">
                     <b>₲ {{ "{:,.0f}".format(orden.estadisticas.total_costo_mo).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
                 </td>
-            </tr>
-            <tr>
-                <td>Costo Materia Prima e Insumos</td>
-                <td class="text-right">
-                    <b>₲ {{ "{:,.0f}".format(orden.estadisticas.total_costo_mp).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
+                <td style="width:35%; border:0.5px solid #ccc; padding:5px;"><b>Cantidad Planificada:</b></td>
+                <td class="text-right" style="width:15%; border:0.5px solid #ccc; padding:5px;">
+                    {{ "{:,.0f}".format(orden.cabecera.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }} {{ orden.cabecera.unidad_medida }}
                 </td>
             </tr>
-            <tr class="costo-total-row">
-                <td><b>COSTO TOTAL DE PRODUCCIÓN</b></td>
-                <td class="text-right">
+            <tr>
+                <td style="border:0.5px solid #ccc; padding:5px;">Costo Materia Prima e Insumos</td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px;">
+                    <b>₲ {{ "{:,.0f}".format(orden.estadisticas.total_costo_mp).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
+                </td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Unidades Buenas:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; color:#28a745; font-weight:bold;">
+                    {{ "{:,.0f}".format(total_producido).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr style="background:#d4edda; font-weight:bold;">
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>COSTO TOTAL DE PRODUCCIÓN</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px;">
                     <b>₲ {{ "{:,.0f}".format(orden.estadisticas.costo_total_produccion).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
+                </td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Merma Total:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; color:#ffc107;">
+                    {{ "{:,.0f}".format(total_merma).replace(",", "@").replace(".", ",").replace("@", ".") }}
                 </td>
             </tr>
             {% if orden.cabecera.cantidad_producida and orden.cabecera.cantidad_producida > 0 %}
-            <tr class="costo-unitario-row">
-                <td>Costo Unitario (por {{ orden.cabecera.unidad_medida }})</td>
-                <td class="text-right">
+            <tr style="background:#fff3cd;">
+                <td style="border:0.5px solid #ccc; padding:5px;">Costo Unitario (por {{ orden.cabecera.unidad_medida }})</td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px;">
                     <b>₲ {{ "{:,.0f}".format(orden.estadisticas.costo_total_produccion / orden.cabecera.cantidad_producida).replace(",", "@").replace(".", ",").replace("@", ".") }}</b>
+                </td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Rechazado Total:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; color:#ff9800;">
+                    {{ "{:,.0f}".format(total_rechazado).replace(",", "@").replace(".", ",").replace("@", ".") }}
                 </td>
             </tr>
             {% endif %}
+            <tr>
+                <td colspan="2" style="border:0.5px solid #ccc; padding:5px; font-size:9px; color:#666;">
+                    <i>MO calculada sobre salario mínimo ₲ {{ "{:,.0f}".format(orden.estadisticas.salario_minimo_vigente).replace(",", "@").replace(".", ",").replace("@", ".") }} (Dec. 4.122/2025)</i>
+                </td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Pérdida Total:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; color:#dc3545;">
+                    {{ "{:,.0f}".format(total_perdida).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="border:none;"></td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Total Procesado:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; font-weight:bold;">
+                    {{ "{:,.0f}".format(total_procesado).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                </td>
+            </tr>
+            <tr>
+                <td colspan="2" style="border:none;"></td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Tiempo Total Producción:</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; font-weight:bold;">
+                    {{ "{:,.2f}".format(orden.estadisticas.total_minutos_trabajados or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} min
+                </td>
+            </tr>
+            <tr style="background:#e9f2ff; font-weight:bold;">
+                <td colspan="2" style="border:none;"></td>
+                <td style="border:0.5px solid #ccc; padding:5px;"><b>Eficiencia (Buenas/Planificado):</b></td>
+                <td class="text-right" style="border:0.5px solid #ccc; padding:5px;">
+                    <b>{{ "{:.2f}".format(eficiencia) }}%</b>
+                </td>
+            </tr>
         </tbody>
     </table>
 
-    <!-- NOTA INFORMATIVA -->
-    <div class="info-box">
-        <p style="margin: 0;"><b>Nota:</b> El costo de mano de obra se calcula en base al salario mínimo vigente 
-        (₲ {{ "{:,.0f}".format(orden.estadisticas.salario_minimo_vigente).replace(",", "@").replace(".", ",").replace("@", ".") }} - Decreto N° 4.122/2025) 
-        y el tiempo real trabajado en cada etapa de producción.</p>
-    </div>
-
-    <!-- ========================== -->
-    <!-- RESUMEN ESTADISTICO -->
-    <!-- ========================== -->
-    <div class="section-title">📊 Resumen de Producción</div>
-
-    <table class="info">
-        {# ✅ ÚLTIMA ETAPA: Para unidades buenas finales #}
-        {% set ultima_etapa = orden.etapas | sort(attribute='numero') | last %}
-        {% set total_producido = ultima_etapa.total_producido if ultima_etapa else 0 %}
-        
-        {# ✅ SUMA DE TODAS LAS ETAPAS: Para desperdicios acumulados #}
-        {% set total_merma = orden.etapas | map(attribute='total_merma') | sum %}
-        {% set total_rechazado = orden.etapas | map(attribute='total_rechazado') | sum %}
-        {% set total_perdida = orden.etapas | map(attribute='total_perdida') | sum %}
-        
-        {# ✅ Total procesado = Unidades buenas + Todos los desperdicios #}
-        {% set total_procesado = total_producido + total_merma + total_rechazado + total_perdida %}
-        
-        {# ✅ Eficiencia: Unidades buenas vs Planificado #}
-        {% set eficiencia = (total_producido / orden.cabecera.cantidad_planificada * 100) if orden.cabecera.cantidad_planificada > 0 else 0 %}
-        
-        <tr>
-            <td><b>Cantidad Planificada:</b></td>
-            <td>{{ "{:,.0f}".format(orden.cabecera.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }} {{ orden.cabecera.unidad_medida }}</td>
-            <td><b>Unidades Buenas:</b></td>
-            <td class="text-right" style="color: #28a745; font-weight: bold;">
-                {{ "{:,.0f}".format(total_producido).replace(",", "@").replace(".", ",").replace("@", ".") }}
-            </td>
-        </tr>
-        <tr>
-            <td><b>Merma Total:</b></td>
-            <td class="text-right" style="color: #ffc107;">
-                {{ "{:,.0f}".format(total_merma).replace(",", "@").replace(".", ",").replace("@", ".") }}
-            </td>
-            <td><b>Rechazado Total:</b></td>
-            <td class="text-right" style="color: #ff9800;">
-                {{ "{:,.0f}".format(total_rechazado).replace(",", "@").replace(".", ",").replace("@", ".") }}
-            </td>
-        </tr>
-        <tr>
-            <td><b>Pérdida Total:</b></td>
-            <td class="text-right" style="color: #dc3545;">
-                {{ "{:,.0f}".format(total_perdida).replace(",", "@").replace(".", ",").replace("@", ".") }}
-            </td>
-            <td><b>Total Procesado:</b></td>
-            <td class="text-right" style="font-weight: bold;">
-                {{ "{:,.0f}".format(total_procesado).replace(",", "@").replace(".", ",").replace("@", ".") }}
-            </td>
-        </tr>
-        <tr>
-            <td><b>Tiempo Total Producción:</b></td>
-            <td class="text-right" style="font-weight: bold;">
-                {{ "{:,.2f}".format(orden.estadisticas.total_minutos_trabajados or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} min
-            </td>
-            <td><b>Total Operarios:</b></td>
-            <td class="text-right" style="font-weight: bold;">
-                {{ orden.estadisticas.total_operarios or 0 }}
-            </td>
-        </tr>
-        <tr style="background: #e9f2ff; font-weight: bold;">
-            <td colspan="3"><b>Eficiencia (Buenas/Planificado):</b></td>
-            <td class="text-right">
-                <b>{{ "{:.2f}".format(eficiencia) }}%</b>
-            </td>
-        </tr>
-    </table>
-
-    <!-- ========================== -->
     <div class="footer">
         Generado por: <b>{{ orden.cabecera.usuario_creador or 'Sistema' }}</b>
         — {{ fecha_generacion }}
     </div>
 
 </div>
-
 </body>
 </html>

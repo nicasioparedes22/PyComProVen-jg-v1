@@ -828,3 +828,5 @@ class NotaCreditoDebitoDao:
                 cur.close()
             if con:
                 con.close()
+
+    

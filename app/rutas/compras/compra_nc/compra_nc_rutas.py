@@ -186,6 +186,7 @@ def guardar_nota_credito():
         data['id_usuario'] = id_usuario
         data['username_logeado'] = username_logeado
 
+  
         resultado = nota_credito_dao.guardar_nota_credito(data)
 
         if not resultado['success']:
@@ -281,3 +282,32 @@ def anular_nc():
         import traceback
         traceback.print_exc()
         return jsonify({'success': False, 'message': 'Error interno del servidor'}), 500
+
+@compra_nc_rutas.route('/get_opciones_pago', methods=['GET'])
+def get_opciones_pago():
+    """
+    Endpoint para obtener opciones de cuotas e intervalos desde los ENUMs de la BD.
+    Retorna: {success: bool, cuotas: [], intervalos: []}
+    """
+    try:
+        dao = NotaCreditoDao()
+        resultado = dao.get_opciones_cuotas_intervalos()
+        
+        return jsonify({
+            'success': resultado['success'],
+            'cuotas': resultado['cuotas'],
+            'intervalos': resultado['intervalos']
+        }), 200
+        
+    except Exception as e:
+        print(f"[ERROR] get_opciones_pago: {e}")
+        import traceback
+        traceback.print_exc()
+        
+        # Retornar fallback en caso de error
+        return jsonify({
+            'success': False,
+            'message': 'Error al obtener opciones',
+            'cuotas': ['2', '3', '4', '5', '6'],
+            'intervalos': ['15', '30', '45', '60']
+        }), 500

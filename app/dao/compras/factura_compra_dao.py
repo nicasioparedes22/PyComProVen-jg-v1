@@ -291,9 +291,16 @@ class FacturaCompraDAO:
             total_compra = 0.0
             total_iva_compra = 0.0
             total_descuento = 0.0
-
-            ESTADO_INICIAL_ID = 15  # ID para 'Vigente', según tu tabla de estados
+            sin_oc = bool(data.get('sin_oc', False)) 
+            ESTADO_INICIAL_ID = 15
             detalles_para_insercion = []
+            condicion_pago_id = int(data['id_condicion_pago']) if data.get('id_condicion_pago') else 1
+            cantidad_cuotas_str = str(data.get('cantidad_cuotas')) if data.get('cantidad_cuotas') else None
+            intervalo_dias_str = str(data.get('intervalo_dias')) if data.get('intervalo_dias') else None
+            metodo_pago_id = int(data['id_metodo_pago']) if data.get('id_metodo_pago') else 6
+
+            cantidad_cuotas_int = int(data.get('cantidad_cuotas')) if data.get('cantidad_cuotas') else None
+            intervalo_dias_int = int(data.get('intervalo_dias')) if data.get('intervalo_dias') else 0
 
             for item in data['items']:
                 resultados = calcular_impuesto_item(item)
@@ -362,16 +369,16 @@ class FacturaCompraDAO:
                 total_compra_final,
                 total_iva_compra_final,
                 total_descuento_final,
-                data['id_orden_compra'],
+                None if sin_oc else data.get('id_orden_compra'),                
                 data['id_sucursal'],
                 id_usuario,
                 current_date,
                 current_time,
                 ESTADO_INICIAL_ID,
-                data['id_condicion_pago'],
-                data.get('cantidad_cuotas'),
-                data['id_metodo_pago'],
-                data.get('intervalo_dias')
+                condicion_pago_id,
+                cantidad_cuotas_str,
+                metodo_pago_id,
+                intervalo_dias_str
             )
 
             cur.execute(sql_compra_fac, datos_fac)
@@ -388,74 +395,81 @@ class FacturaCompraDAO:
             execute_batch(cur, sql_detalle, detalles_final)
 
             # 4) Cambiar estado de la orden de compra a FACTURADO
-            id_estado_oc = 16
-            sql_compra_factura = """
-            UPDATE public.orden_compra
-            SET estado_id = %s
-            WHERE id_orden_compra = %s
-            """
-            cur.execute(sql_compra_factura, (id_estado_oc, data['id_orden_compra']))
+            if not sin_oc:
+                id_estado_oc = 16
+                sql_compra_factura = """
+                UPDATE public.orden_compra
+                SET estado_id = %s
+                WHERE id_orden_compra = %s
+                """
+                cur.execute(sql_compra_factura, (id_estado_oc, data['id_orden_compra']))
 
             # 5) Insertar en cuentas_a_pagar
-            sql_cuentas_pagar = """
-            INSERT INTO public.cuentas_a_pagar (
-                factura_id, proveedor_id, numero_documento, fecha_emision, fecha_vencimiento,
-                condicion_pago_id, metodo_pago_id, cantidad_cuotas, intervalo_dias,
-                monto_total, saldo_pendiente, estado, usuario_creacion_id
-            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-            RETURNING id;
+            # 5) Insertar directamente en cuentas_a_pagar_detalle
+            fecha_emision_dt = datetime.strptime(data['fecha_emision'], '%Y-%m-%d')
+
+            sql_cuotas = """
+            INSERT INTO public.cuentas_a_pagar_detalle (
+                factura_id,
+                fecha_emision,
+                fecha_vencimiento,
+                cantidad_cuotas,
+                intervalo_dias,
+                monto_total,
+                numero_cuota,
+                monto_cuota,
+                monto_pagado,
+                saldo_pendiente,
+                estado,
+                usuario_creacion_id,
+                observacion_saldo
+            ) VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
             """
 
-            fecha_emision = datetime.strptime(data['fecha_emision'], '%Y-%m-%d')
-            intervalo_dias = data.get('intervalo_dias')
-            cantidad_cuotas = data.get('cantidad_cuotas')
+            cuotas_data = []
+            print(f">>> [CUOTAS DEBUG] condicion_pago_id={condicion_pago_id!r} tipo={type(condicion_pago_id).__name__}")
+            print(f">>> [CUOTAS DEBUG] cantidad_cuotas_int={cantidad_cuotas_int!r}")
+            print(f">>> [CUOTAS DEBUG] intervalo_dias_int={intervalo_dias_int!r}")
+            print(f">>> [CUOTAS DEBUG] evaluacion: {condicion_pago_id == 2}, {bool(cantidad_cuotas_int)}, {bool(intervalo_dias_int)}, {cantidad_cuotas_int > 1 if cantidad_cuotas_int else False}")
+            if condicion_pago_id == 2 and cantidad_cuotas_int and intervalo_dias_int and cantidad_cuotas_int > 1:
+                monto_por_cuota = round(total_compra_final / cantidad_cuotas_int, 2)
 
-            if not cantidad_cuotas or cantidad_cuotas == 1 or intervalo_dias is None:
-                fecha_vencimiento = fecha_emision
-            else:
-                fecha_vencimiento = fecha_emision + timedelta(days=intervalo_dias)
-
-            datos_cuenta_pagar = (
-                id_compra_fac,
-                data['id_proveedor'],
-                data['nro_factura'],
-                data['fecha_emision'],
-                fecha_vencimiento.strftime('%Y-%m-%d'),
-                data['id_condicion_pago'],
-                data['id_metodo_pago'],
-                data.get('cantidad_cuotas'),
-                data.get('intervalo_dias'),
-                total_compra_final,
-                total_compra_final,
-                'PENDIENTE',
-                id_usuario
-            )
-            cur.execute(sql_cuentas_pagar, datos_cuenta_pagar)
-            id_cuenta_pagar = cur.fetchone()[0]
-
-            # 6) Insertar detalle de cuotas si es crédito
-            if data['id_condicion_pago'] == 2 and data.get('cantidad_cuotas', 1) > 1:
-                sql_cuotas = """
-                INSERT INTO public.cuentas_a_pagar_detalle (
-                    cuenta_a_pagar_id, numero_cuota, fecha_vencimiento,
-                    monto_cuota, saldo_pendiente
-                ) VALUES (%s, %s, %s, %s, %s);
-                """
-
-                monto_por_cuota = total_compra_final / data['cantidad_cuotas']
-                cuotas_data = []
-
-                for i in range(data['cantidad_cuotas']):
-                    fecha_cuota = fecha_emision + timedelta(days=data['intervalo_dias'] * i)
+                for i in range(cantidad_cuotas_int):
+                    fecha_cuota = fecha_emision_dt + timedelta(days=intervalo_dias_int * (i + 1))
                     cuotas_data.append((
-                        id_cuenta_pagar,
-                        i + 1,
-                        fecha_cuota.strftime('%Y-%m-%d'),
-                        monto_por_cuota,
-                        monto_por_cuota
+                        id_compra_fac,                          # factura_id
+                        data['fecha_emision'],                 # fecha_emision
+                        fecha_cuota.strftime('%Y-%m-%d'),      # fecha_vencimiento
+                        cantidad_cuotas_int,                   # cantidad_cuotas
+                        intervalo_dias_int,                    # intervalo_dias
+                        total_compra_final,                    # monto_total
+                        i + 1,                                 # numero_cuota
+                        monto_por_cuota,                       # monto_cuota
+                        0,                                     # monto_pagado
+                        monto_por_cuota,                       # saldo_pendiente
+                        'PENDIENTE',                           # estado
+                        id_usuario,                            # usuario_creacion_id
+                        None                                   # observacion_saldo
                     ))
+            else:
+                cuotas_data.append((
+                    id_compra_fac,              # factura_id
+                    data['fecha_emision'],      # fecha_emision
+                    data['fecha_emision'],      # fecha_vencimiento
+                    1,                          # cantidad_cuotas
+                    0,                          # intervalo_dias
+                    total_compra_final,         # monto_total
+                    1,                          # numero_cuota
+                    total_compra_final,         # monto_cuota
+                    0,                          # monto_pagado
+                    total_compra_final,         # saldo_pendiente
+                    'PENDIENTE',                # estado
+                    id_usuario,                 # usuario_creacion_id
+                    None                        # observacion_saldo
+                ))
 
-                execute_batch(cur, sql_cuotas, cuotas_data)
+            execute_batch(cur, sql_cuotas, cuotas_data)
+        
 
             # 7) Insertar en libro_compras
             resultados_items = [calcular_impuesto_item(item) for item in data['items']]
@@ -559,8 +573,7 @@ class FacturaCompraDAO:
                 "success": True,
                 "message": "Factura registrada con éxito.",
                 "nro_factura": data['nro_factura'],
-                "id_compra_fac": id_compra_fac,
-                "id_cuenta_pagar": id_cuenta_pagar
+                "id_compra_fac": id_compra_fac
             }
 
         except psycopg2.errors.UniqueViolation:
@@ -912,6 +925,7 @@ class FacturaCompraDAO:
 
 # Agregar estos métodos a tu clase FacturaCompraDAO
 
+    
     def get_facturas_con_estado_pago(self):
         """Obtener todas las facturas registradas con información de pagos"""
         query = '''
@@ -921,38 +935,43 @@ class FacturaCompraDAO:
                 cf.fecha_emision,
                 cf.fecha_recepcion,
                 cf.total,
-                -- Información del proveedor
-                p.ruc as ruc_proveedor,
-                p.razon_social as razon_social_proveedor,
-                -- Estado de la factura
+                p.ruc AS ruc_proveedor,
+                p.razon_social AS razon_social_proveedor,
                 CASE 
                     WHEN e.descripcion = 'Anulado' THEN 'ANULADA'
                     ELSE 'VIGENTE'
-                END as estado_factura,
-                -- Información de pagos desde cuentas_a_pagar
-                COALESCE(cp.monto_pagado, 0) as monto_pagado,
-                COALESCE(cp.saldo_pendiente, cf.total) as saldo_pendiente,
-                -- Datos adicionales útiles
+                END AS estado_factura,
+                COALESCE(cp.monto_pagado, 0) AS monto_pagado,
+                COALESCE(cp.saldo_pendiente, cf.total) AS saldo_pendiente,
                 cf.orden_compra_id,
                 cf.sucursal_id,
-                cf.creacion_fecha,
-                cp.id as cuenta_pagar_id
+                cf.creacion_fecha
             FROM compra_fac cf
-            INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
-            INNER JOIN estados e ON cf.estado_id = e.id
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
+            INNER JOIN proveedores p 
+                ON cf.proveedor_id = p.id_proveedor
+            INNER JOIN estados e 
+                ON cf.estado_id = e.id
+            LEFT JOIN (
+                SELECT 
+                    factura_id,
+                    SUM(COALESCE(monto_pagado, 0)) AS monto_pagado,
+                    SUM(COALESCE(saldo_pendiente, 0)) AS saldo_pendiente
+                FROM cuentas_a_pagar_detalle
+                GROUP BY factura_id
+            ) cp 
+                ON cf.id = cp.factura_id
             ORDER BY cf.fecha_emision DESC, cf.creacion_fecha DESC
         '''
-        
+
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
         facturas = []
-        
+
         try:
             cur.execute(query)
             rows = cur.fetchall()
-            
+
             for row in rows:
                 facturas.append({
                     'id': row[0],
@@ -968,17 +987,17 @@ class FacturaCompraDAO:
                     'orden_compra_id': row[10],
                     'sucursal_id': row[11],
                     'creacion_fecha': to_iso_date(row[12]) if row[12] else '',
-                    'cuenta_pagar_id': row[13]
                 })
-        
+
         except psycopg2.Error as e:
             print(f"Error al obtener facturas: {e}")
             facturas = []
         finally:
             cur.close()
             con.close()
-        
+
         return facturas
+
 
     def validar_puede_anular(self, factura_id):
         """Validar si una factura puede ser anulada según normativa SET Paraguay"""
@@ -994,7 +1013,7 @@ class FacturaCompraDAO:
             FROM compra_fac cf
             INNER JOIN estados e ON cf.estado_id = e.id
             INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
+            LEFT JOIN cuentas_a_pagar_detalle cp ON cf.id = cp.factura_id
             WHERE cf.id = %s
         '''
         
@@ -1084,36 +1103,35 @@ class FacturaCompraDAO:
     def get_detalle_factura_por_id(self, factura_id):
         """Obtener detalle completo de una factura específica"""
         query = '''
-            SELECT 
-                cf.id, cf.nro_factura, cf.fecha_emision, cf.fecha_recepcion,
-                cf.total, cf.total_iva, cf.total_descuento,
-                p.razon_social, p.ruc,
-                e.descripcion as estado,
-                cp.monto_pagado, cp.saldo_pendiente,
-                -- Detalle de items
-                cdf.item_id, cdf.cantidad, cdf.precio_unitario,
-                cdf.valor_total, cdf.iva, cdf.lote, cdf.fecha_vencimiento,
-                i.descripcion as item_descripcion,
-                 oc.nro_documento as nro_oc,
-                -- Datos de la condición de pago
-                cp2.descripcion as  condicion_pago_descripcion,
-                cdf.iva as iva_item,
-                i2.descripcion as descripcion_iva,
-                cdf.id as factura_detalle_id,
-                i2.porcentaje,
-                i2.factor_aplicacion,
-                i2.divisor_incluido 
-            FROM compra_fac cf
-            INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
-            INNER JOIN estados e ON cf.estado_id = e.id
-            inner join orden_compra oc on oc.id_orden_compra = cf.orden_compra_id
-            LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
-            LEFT JOIN compra_detalle_fac cdf ON cf.id = cdf.compra_fac_id
-            LEFT JOIN items i ON cdf.item_id = i.codigo_item
-            LEFT join impuestos i2 on i2.id = i.id_impuesto 
-            LEFT JOIN  condiciones_pago cp2 on cp2.id_condicion_pago = cf.condicion_pago_id 
-            WHERE cf.id = %s
-            ORDER BY cdf.item_id
+            SELECT  distinct
+            cf.id, cf.nro_factura, cf.fecha_emision, cf.fecha_recepcion,
+            cf.total, cf.total_iva, cf.total_descuento,
+            p.razon_social, p.ruc,
+            e.descripcion as estado,
+            0 as monto_pagado, 
+            0 as saldo_pendiente,
+            cdf.item_id, cdf.cantidad, cdf.precio_unitario,
+            cdf.valor_total, cdf.iva, cdf.lote, cdf.fecha_vencimiento,
+            i.descripcion as item_descripcion,
+            oc.nro_documento as nro_oc,
+            cp2.descripcion as condicion_pago_descripcion,
+            cdf.iva as iva_item,
+            i2.descripcion as descripcion_iva,
+            i2.porcentaje,
+            i2.factor_aplicacion,
+            i2.divisor_incluido,
+            cf.id as id_detalle_fc_original
+        FROM compra_fac cf
+        INNER JOIN proveedores p ON cf.proveedor_id = p.id_proveedor
+        INNER JOIN estados e ON cf.estado_id = e.id
+        LEFT JOIN orden_compra oc ON oc.id_orden_compra = cf.orden_compra_id
+        LEFT JOIN cuentas_a_pagar_detalle cp ON cf.id = cp.factura_id
+        LEFT JOIN compra_detalle_fac cdf ON cf.id = cdf.compra_fac_id
+        INNER JOIN items i ON cdf.item_id = i.codigo_item
+        INNER JOIN impuestos i2 ON i2.id = i.id_impuesto 
+        LEFT JOIN condiciones_pago cp2 ON cp2.id_condicion_pago = cf.condicion_pago_id 
+        WHERE cf.id = %s
+        ORDER BY cdf.item_id;
         '''
         
         conexion = Conexion()
@@ -1153,20 +1171,20 @@ class FacturaCompraDAO:
             for row in rows:
                 if row[12]:  # Si tiene item_id
                     factura_detalle['items'].append({
-                        'item_id': row[12],
-                        'cantidad': float(row[13]),
-                        'precio_unitario': float(row[14]),
-                        'valor_total': float(row[15]),
-                        'iva': float(row[16]),
-                        'lote': row[17],
-                        'fecha_vencimiento': to_iso_date(row[18]) if row[18] else None,
-                        'descripcion': row[19],
-                        'iva_item': float(row[22]) if row[22] else 0.0,
-                        'descripcion_iva': row[23] if row[23] else None,
-                        'factura_detalle_id': row[24] if row[24] else 0,
-                        'porcentaje': float(row[25]) if row[25] else 0.0,
-                        'factor_aplicacion': float(row[26]) if row[26] else 0.0,
-                        'divisor_incluido': float(row[27]) if row[27] else 0.0
+                            'item_id': row[12],
+                            'cantidad': float(row[13]),
+                            'precio_unitario': float(row[14]),
+                            'valor_total': float(row[15]),
+                            'iva': float(row[16]),
+                            'lote': row[17],
+                            'fecha_vencimiento': to_iso_date(row[18]) if row[18] else None,
+                            'descripcion': row[19],
+                            'iva_item': float(row[22]) if row[22] else 0.0,
+                            'descripcion_iva': row[23] if row[23] else None,
+                            'porcentaje': float(row[24]) if row[24] else 0.0,
+                            'factor_aplicacion': float(row[25]) if row[25] else 0.0,
+                            'divisor_incluido': float(row[26]) if row[26] else 0.0,
+                            'id_detalle_fc_original':  row[27],
                     })
             
             return factura_detalle
@@ -1234,11 +1252,10 @@ class FacturaCompraDAO:
         conexion = Conexion()
         con = conexion.getConexion()
         cur = con.cursor()
-        
+
         try:
-            # Iniciar transacción
             con.autocommit = False
-            
+
             # 1. Validar nuevamente que se puede anular
             validacion = self.validar_puede_anular(factura_id)
             if not validacion['puede_anular']:
@@ -1246,30 +1263,26 @@ class FacturaCompraDAO:
                     'success': False,
                     'message': validacion['mensaje']
                 }
-            
+
             # 2. Obtener datos de la factura para reversiones
             query_factura = '''
-                SELECT cf.nro_factura, cf.proveedor_id, cf.total,
-                    cp.id as cuenta_pagar_id,cf.orden_compra_id 
+                SELECT cf.nro_factura, cf.proveedor_id, cf.total, cf.orden_compra_id
                 FROM compra_fac cf
-                LEFT JOIN cuentas_a_pagar cp ON cf.id = cp.factura_id
                 WHERE cf.id = %s
             '''
             cur.execute(query_factura, (factura_id,))
             factura_data = cur.fetchone()
-            
+
             if not factura_data:
                 return {'success': False, 'message': 'Factura no encontrada'}
-            
+
             nro_factura = factura_data[0]
-            cuenta_pagar_id = factura_data[3]
-            id_orden_compra = factura_data[4]
-            
+            id_orden_compra = factura_data[3]
+
             # 3. Actualizar estado de la factura a ANULADA
-            # IMPORTANTE: Verifica el ID correcto de estado "Anulado" en tu base de datos
-            ESTADO_ANULADO_ID = 14  # Ajustar según tu tabla de estados
+            ESTADO_ANULADO_ID = 14
             fecha_modificacion = datetime.now().strftime('%Y-%m-%d')
-            
+
             sql_anular_factura = '''
                 UPDATE compra_fac 
                 SET estado_id = %s,
@@ -1279,75 +1292,64 @@ class FacturaCompraDAO:
                 WHERE id = %s
             '''
             observacion_anulacion = f"ANULADA: {motivo_anulacion} - Usuario: {username_logeado} - Fecha: {fecha_modificacion}"
-            
+
             cur.execute(sql_anular_factura, (
-                ESTADO_ANULADO_ID, 
-                id_usuario, 
+                ESTADO_ANULADO_ID,
+                id_usuario,
                 fecha_modificacion,
                 observacion_anulacion,
                 factura_id
             ))
-            
-            # 4. Anular cuentas a pagar
-            if cuenta_pagar_id:
-                sql_anular_cuenta = '''
-                    UPDATE cuentas_a_pagar 
-                    SET estado = 'ANULADA',
-                        saldo_pendiente = 0,
-                        usuario_modificacion_id = %s,
-                        fecha_modificacion = %s
-                    WHERE id = %s
-                '''
-                cur.execute(sql_anular_cuenta, (id_usuario, fecha_modificacion, cuenta_pagar_id))
-                
-                # Anular cuotas pendientes
-                sql_anular_cuotas = '''
-                    UPDATE cuentas_a_pagar_detalle 
-                    SET estado = 'ANULADA',
-                        saldo_pendiente = 0
-                    WHERE cuenta_a_pagar_id = %s AND estado != 'PAGADA'
-                '''
-                cur.execute(sql_anular_cuotas, (cuenta_pagar_id,))
-            
-            # 5. Actualizar libro de compras (marcar como anulada)
+
+            # 4. Anular cuentas a pagar directamente en detalle
+            sql_anular_cuotas = '''
+                UPDATE cuentas_a_pagar_detalle
+                SET estado = 'ANULADA',
+                    saldo_pendiente = 0,
+                    usuario_modificacion_id = %s,
+                    fecha_modificacion = %s
+                WHERE factura_id = %s
+                AND estado != 'PAGADA'
+            '''
+            cur.execute(sql_anular_cuotas, (id_usuario, fecha_modificacion, factura_id))
+
+            # 5. Actualizar libro de compras
             sql_anular_libro = '''
-                UPDATE libro_compras 
+                UPDATE libro_compras
                 SET estado = 'ANULADA'
                 WHERE compra_fac_id = %s
             '''
             cur.execute(sql_anular_libro, (factura_id,))
-            
+
             # 6. Revertir movimientos de stock
             sql_revertir_stock = '''
-                DELETE FROM stock_lote_deposito 
+                DELETE FROM stock_lote_deposito
                 WHERE compra_fac_id = %s
             '''
             cur.execute(sql_revertir_stock, (factura_id,))
-            
-            # 7. Registrar en log de auditoría (opcional - si tienes tabla de logs)
 
+            # 7. Auditoría
             sql_log = '''
-                    INSERT INTO auditoria_facturas_compra (
-                        factura_id, accion, motivo, usuario_id, username, fecha_accion
-                    ) VALUES (%s, %s, %s, %s, %s, %s)
-                '''
+                INSERT INTO auditoria_facturas_compra (
+                    factura_id, accion, motivo, usuario_id, username, fecha_accion
+                ) VALUES (%s, %s, %s, %s, %s, %s)
+            '''
             cur.execute(sql_log, (
-                    factura_id, 'ANULACION', motivo_anulacion, 
-                    id_usuario, username_logeado, fecha_modificacion
-                ))
+                factura_id, 'ANULACION', motivo_anulacion,
+                id_usuario, username_logeado, fecha_modificacion
+            ))
 
-            # actualizar orden de compra a 
-               # modificar el estado de la orden de compra a "FACTURADO"
-            id_estado_oc = 13  # Ajusta este ID según tu tabla de estados
-            sql_compra_facura = """ 
-            UPDATE public.orden_compra set estado_id = %s where id_orden_compra = %s
+            # 8. Actualizar orden de compra
+            id_estado_oc = 13
+            sql_compra_facura = """
+            UPDATE public.orden_compra
+            SET estado_id = %s
+            WHERE id_orden_compra = %s
             """
             cur.execute(sql_compra_facura, (id_estado_oc, id_orden_compra))
-            # fin modificacion estado orden de compra
 
-            
             con.commit()
-            
+
             return {
                 'success': True,
                 'message': f'Factura {nro_factura} anulada correctamente según normativa SET Paraguay',
@@ -1355,7 +1357,7 @@ class FacturaCompraDAO:
                 'fecha_anulacion': fecha_modificacion,
                 'usuario_anulacion': username_logeado
             }
-        
+
         except psycopg2.Error as e:
             con.rollback()
             print(f"Error al anular factura: {e}")
@@ -1422,4 +1424,54 @@ class FacturaCompraDAO:
 
         
 
-            
+    def get_opciones_cuotas_intervalos(self):
+        """Obtener valores permitidos de los ENUMs cantidad_cuotas e intervalo_dias"""
+        conexion = Conexion()
+        con = None
+        cur = None
+
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+
+            # Obtener valores del ENUM cantidad_cuotas
+            cur.execute("""
+                SELECT enumlabel
+                FROM pg_enum
+                WHERE enumtypid = 'enum_cantidad_cuotas'::regtype
+                ORDER BY enumsortorder;
+            """)
+            cuotas = [int(row[0]) for row in cur.fetchall()]
+
+            # Obtener valores del ENUM intervalo_dias
+            cur.execute("""
+                SELECT enumlabel
+                FROM pg_enum
+                WHERE enumtypid = 'enum_intervalo_dias'::regtype
+                ORDER BY enumsortorder;
+            """)
+            intervalos = [int(row[0]) for row in cur.fetchall()]
+
+            return {
+                'success': True,
+                'cuotas': cuotas,
+                'intervalos': intervalos
+            }
+
+        except Exception as e:
+            print(f"[ERROR] get_opciones_cuotas_intervalos: {e}")
+            import traceback
+            traceback.print_exc()
+
+            return {
+                'success': False,
+                'message': str(e),
+                'cuotas': [2],
+                'intervalos': [15]
+            }
+
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()

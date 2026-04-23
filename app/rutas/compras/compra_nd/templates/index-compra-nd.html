@@ -64,7 +64,7 @@
 
                             <!-- Pasos -->
                             <div class="form-row">
-                                <div class="col-md-4">
+                                <div class="col-md-3">
                                     <div class="p-3 bg-light border rounded paso-card activo" id="paso1CardND">
                                         <h6 style="font-size: 0.9rem;">
                                             <span class="badge badge-warning">1</span> Factura de Compra <span class="text-danger">*</span>
@@ -288,6 +288,9 @@ const URLS = {
     consultar_facturas: "{{ url_for('factura_compra.get_proveedores_con_facturas') }}",
     verFactura: "{{ url_for('factura_compra.ver_detalle_factura', factura_id=0) }}",
     guardar_nota_debito: "{{ url_for('compra_nd_rutas.guardar_nota_debito') }}",
+    getCondicionesPago: "{{ url_for('orden_compra.get_condicion_pago_oc') }}",
+    getMetodoPago: "{{ url_for('orden_compra.get_metodo_pago_oc') }}",
+    getOpcionesPago: "{{ url_for('compra_nc_rutas.get_opciones_pago') }}"
 };
 
 // ===================== UTILIDADES =====================
@@ -517,6 +520,8 @@ function validarFormulario() {
 
     const esElectronica = $('#esNotaDebitoElectronica').is(':checked');
 
+    
+
     const esValido = $('#id_factura_compra_original').val() != 0
                     && $('#nroNotaDebito').val().trim()
                     && $('#motivoND').val().trim()
@@ -587,34 +592,37 @@ function guardarNotaDebito() {
             const factorAplicacion = parseFloat($checkbox.attr('data-factor-aplicacion')) || 1;
             const divisorIncluido = parseFloat($checkbox.attr('data-divisor-incluido')) || 1;
             
+            
             const subtotalLinea = Math.round(montoDebitado / factorAplicacion);
             const ivaLinea = Math.round(montoDebitado / divisorIncluido);
             
             detalleDebitar.push({
-                id_detalle_fc_original: $checkbox.data('detalle-fc-id'),
+                id_detalle_fc_original: $('#id_factura_compra_original').val(),
                 monto_debitado: montoDebitado,
                 subtotal: subtotalLinea,
                 iva: ivaLinea,
                 porcentaje_iva: parseFloat($checkbox.data('tax-percentage')) || 0,
-                concepto: $conceptoInput.val() || ''
+                concepto: $conceptoInput.val() || '',
+                item_id: $checkbox.data('item-id')
+
             });
         }
     });
 
-        const dataND = {
-            id_factura_compra_original: $('#id_factura_compra_original').val(),
-            nro_nota_debito: $('#nroNotaDebito').val(),
-            fecha_emision_nd: $('#fechaEmisionND').val(),
-            motivo_nd: $('#motivoND').val(),
-            es_nota_debito_electronica: $('#esNotaDebitoElectronica').is(':checked'),
-            nro_timbrado_nd: $('#nroTimbradoND').val().trim(),
-            fecha_vigencia_timbrado_nd: $('#fechaVigenciaTimbradoND').val(),
-            fecha_vencimiento_timbrado_nd: $('#esNotaDebitoElectronica').is(':checked')
-                ? null
-                : $('#fechaVencimientoTimbradoND').val(),
-            monto_total_debito: total,
-            detalle: detalleDebitar
-        };
+    const dataND = {
+    id_factura_compra_original: $('#id_factura_compra_original').val(),
+    nro_nota_debito: $('#nroNotaDebito').val(),
+    fecha_emision_nd: $('#fechaEmisionND').val(),
+    motivo_nd: $('#motivoND').val(),
+    es_nota_debito_electronica: $('#esNotaDebitoElectronica').is(':checked'),
+    nro_timbrado_nd: $('#nroTimbradoND').val().trim(),
+    fecha_vigencia_timbrado_nd: $('#fechaVigenciaTimbradoND').val(),
+    fecha_vencimiento_timbrado_nd: $('#esNotaDebitoElectronica').is(':checked')
+        ? null
+        : $('#fechaVencimientoTimbradoND').val(),
+    monto_total_debito: total,
+    detalle: detalleDebitar
+};
 
     // Mostrar confirmación
     let resumenHtml = '<div class="table-responsive"><table class="table table-sm">';
@@ -623,6 +631,9 @@ function guardarNotaDebito() {
     detalleDebitar.forEach(item => {
         const $row = $(`.item-select[data-detalle-fc-id="${item.id_detalle_fc_original}"]`).closest('tr');
         const descripcion = $row.find('td:nth-child(3)').text();
+        
+console.log(detalleDebitar);
+
         resumenHtml += `<tr>
             <td>${descripcion}</td>
             <td>${item.concepto || '-'}</td>
@@ -655,6 +666,8 @@ function guardarNotaDebito() {
 }
 
 function enviarNotaDebito(dataND) {
+    console.log(dataND);
+   
     $.ajax({
         url: URLS.guardar_nota_debito,
         type: 'POST',
@@ -706,8 +719,8 @@ function seleccionarFactura(facturaData) {
     $('#paso1CardND').removeClass('activo').addClass('completado');
     $('#paso2CardND').addClass('activo');
 
-    $('#nroNotaDebito, #fechaEmisionND, #motivoND, #nroTimbradoND, #fechaVigenciaTimbradoND, #fechaVencimientoTimbradoND')
-        .prop('disabled', false);
+  $('#nroNotaDebito, #fechaEmisionND, #motivoND, #nroTimbradoND, #fechaVigenciaTimbradoND, #fechaVencimientoTimbradoND, #metodoPagoND')
+    .prop('disabled', false);
 
     if ($('#esNotaDebitoElectronica').is(':checked')) {
         $('#wrapperFechaVencimientoTimbradoND').hide();
@@ -717,6 +730,8 @@ function seleccionarFactura(facturaData) {
     }
 
     validarFormulario();
+
+
 }
 
 // ===================== FORMULARIO =====================
@@ -728,6 +743,17 @@ function limpiarFormularioND() {
     $('#factura_compra_texto').val('');
     $('#infoFCSeleccionada, #detalleNDWrapper').slideUp();
     $('#detalleNotaDebitoTable tbody').empty();
+
+
+    $('#condicionPagoND').val(null).trigger('change').prop('disabled', true);
+    $('#metodoPagoND').val(null).trigger('change').prop('disabled', true);
+    $('#cuotasWrapperND').hide();
+    $('#intervaloDiasWrapperND').hide();
+    $('#cantidadCuotasND').val('');
+    $('#intervaloDiasND').val('');
+    $('#cantidadCuotasND').prop('disabled', true);
+    $('#intervaloDiasND').prop('disabled', true);
+
 
     $('#nroTimbradoND').val('');
     $('#fechaVigenciaTimbradoND').val('');
@@ -882,7 +908,142 @@ $('#nroTimbradoND').on('input', function() {
     validarFormulario();
 });
 
+
+cargarOpcionesPagoND();
+
+
+
 });
+
+
+function manejarCondicionPagoND() {
+    const tipo = $('#condicionPagoND').find(':selected').data('tipo');
+
+    if (tipo === 'Credito' || tipo === 'CRÉDITO' || tipo === 'Crédito') {
+        $('#cuotasWrapperND').show();
+        $('#intervaloDiasWrapperND').show();
+        $('#cantidadCuotasND').prop('disabled', false);
+        $('#intervaloDiasND').prop('disabled', false);
+    } else {
+        $('#cuotasWrapperND').hide();
+        $('#intervaloDiasWrapperND').hide();
+
+        $('#cantidadCuotasND').val(null).trigger('change');
+        $('#intervaloDiasND').val(null).trigger('change');
+
+        $('#cantidadCuotasND').prop('disabled', true);
+        $('#intervaloDiasND').prop('disabled', true);
+    }
+
+    validarFormulario();
+}
+
+function cargarOpcionesPagoND() {
+    $.ajax({
+        url: URLS.getOpcionesPago,
+        type: 'GET',
+        success: function(response) {
+            if (response.success) {
+                const $selectCuotas = $('#cantidadCuotasND');
+                const $selectIntervalos = $('#intervaloDiasND');
+
+                $selectCuotas.empty();
+                $selectIntervalos.empty();
+
+                response.cuotas.forEach(cuota => {
+                    $selectCuotas.append(`<option value="${cuota}">${cuota} cuotas</option>`);
+                });
+
+                response.intervalos.forEach(intervalo => {
+                    const selected = intervalo === '30' ? 'selected' : '';
+                    $selectIntervalos.append(`<option value="${intervalo}" ${selected}>${intervalo} días</option>`);
+                });
+
+                if ($selectCuotas.hasClass('select2-hidden-accessible')) {
+                    $selectCuotas.select2('destroy');
+                }
+                if ($selectIntervalos.hasClass('select2-hidden-accessible')) {
+                    $selectIntervalos.select2('destroy');
+                }
+
+                $selectCuotas.select2({ theme: 'bootstrap4', width: '100%' });
+                $selectIntervalos.select2({ theme: 'bootstrap4', width: '100%' });
+            }
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al cargar cuotas e intervalos ND:', error);
+        }
+    });
+}
+
+function cargarCondicionesPagoND() {
+    $.ajax({
+        url: URLS.getCondicionesPago,
+        type: 'GET',
+        success: function(response) {
+            const $select = $('#condicionPagoND');
+            $select.empty();
+            $select.append('<option selected disabled>Seleccione...</option>');
+
+            response.data.forEach(condicion => {
+                $select.append(
+                    `<option value="${condicion.id_condicion_pago}" data-tipo="${condicion.descripcion}">${condicion.descripcion}</option>`
+                );
+            });
+
+            $select.prop('disabled', false);
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+            $select.select2({ theme: 'bootstrap4', width: '100%' });
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al cargar condiciones de pago ND:', error);
+        }
+    });
+}
+
+function cargarMetodosPagoND() {
+    $.ajax({
+        url: URLS.getMetodoPago,
+        type: 'GET',
+        success: function(response) {
+            const $select = $('#metodoPagoND');
+            $select.empty();
+            $select.append('<option selected disabled>Seleccione...</option>');
+
+            response.data.forEach(metodo => {
+                $select.append(`<option value="${metodo.id_metodo_pago}">${metodo.descripcion}</option>`);
+            });
+
+            $select.prop('disabled', false);
+
+            if ($select.hasClass('select2-hidden-accessible')) {
+                $select.select2('destroy');
+            }
+            $select.select2({ theme: 'bootstrap4', width: '100%' });
+        },
+        error: function(xhr, status, error) {
+            console.error('Error al cargar métodos de pago ND:', error);
+        }
+    });
+}
+
+function toggleCamposCreditoND() {
+    const condicionPago = parseInt($('#condicionPagoND').val()) || null;
+    const esCredito = condicionPago === 2;
+
+    $('#cuotasWrapperND').toggle(esCredito);
+    $('#intervaloDiasWrapperND').toggle(esCredito);
+
+    if (!esCredito) {
+        $('#cantidadCuotasND').val(null).trigger('change');
+        $('#intervaloDiasND').val(null).trigger('change');
+    }
+
+    validarFormulario();
+}
 
 </script>
 {% endblock %}
