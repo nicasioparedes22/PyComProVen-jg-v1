@@ -363,10 +363,6 @@
                                                 <input type="date" class="form-control" id="fechaEmision" readonly required>
                                             </div>
                                             <div class="form-group col-md-2">
-                                                <label for="fechaRecepcion">Fecha Recepción</label>
-                                                <input type="date" class="form-control" id="fechaRecepcion">
-                                            </div>
-                                            <div class="form-group col-md-2">
                                                 <label for="condicionPago">Condición Pago</label>
                                                 <select class="form-control select2" id="condicionPago">
                                                     <option selected disabled>Seleccione...</option>
@@ -887,7 +883,6 @@ $(document).ready(function() {
                 $('#id_proveedor').val(respo.data.cotizacion.proveedor_id);
                 $('#fechaOC').text(formatearFecha(respo.data.fecha_emision));
                 $('#estadoOC').text(respo.data.estado_descripcion);
-                $('#fechaRecepcion').val(respo.data.fecha_entrega);
                 $('#fechaEmision').val(respo.data.fecha_actual);
                 fechaActual = respo.data.fecha_actual;
                 const totalOC = respo.data.detalle_oc.reduce((acc, item) => acc + (item.cantidad_cotizada * item.precio_unitario), 0);
@@ -1152,7 +1147,6 @@ function actualizarTablaDetalle() {
             id_proveedor: parseInt($('#id_proveedor').val()) || null,
             nro_factura: $('#nroFactura').val(),
             fecha_emision: $('#fechaEmision').val(),
-            fecha_recepcion: $('#fechaRecepcion').val() || null,
             es_factura_electronica: $('#esFacturaElectronica').is(':checked'),
             nro_timbrado: $('#nroTimbrado').val().trim(),
             fecha_vigencia_timbrado: $('#fechaVigenciaTimbrado').val() || null,
@@ -1206,8 +1200,6 @@ function actualizarTablaDetalle() {
         if (!/^\d{3}-\d{3}-\d{7}$/.test($('#nroFactura').val())) { Swal.fire('Atención', 'Formato: 001-001-0001234', 'warning'); return false; }
         const fechaEmision = new Date($('#fechaEmision').val());
         if (fechaEmision > new Date()) { Swal.fire('Atención', 'La fecha de emisión no puede ser futura', 'warning'); return false; }
-        const fechaRecepcionVal = $('#fechaRecepcion').val();
-        if (fechaRecepcionVal && new Date(fechaRecepcionVal) < fechaEmision) { Swal.fire('Atención', 'La fecha de recepción no puede ser anterior a la de emisión', 'warning'); return false; }
         if (sinOC && (!$('#id_proveedor').val() || $('#id_proveedor').val() === '0')) { Swal.fire('Atención', 'Debe seleccionar un proveedor', 'warning'); return false; }
         if (sinOC && !$('#sucursalManual').val()) { Swal.fire('Atención', 'Debe seleccionar una sucursal', 'warning'); return false; }
  

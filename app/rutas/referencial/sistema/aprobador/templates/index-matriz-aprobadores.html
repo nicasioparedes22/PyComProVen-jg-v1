@@ -1,0 +1,443 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Matriz de Aprobadores</h3>
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#matrizModal">
+                                <i class="fas fa-plus"></i> Agregar Regla
+                            </button>
+                        </div>
+                    </div>
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+                        <table class="table table-bordered table-striped" id="tbl_matriz">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Tipo Proceso</th>
+                                    <th>Gerencia</th>
+                                    <th>Departamento</th>
+                                    <th>Solicitante</th>
+                                    <th>Aprobador</th>
+                                    <th>Estado</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% if diccionario_matriz|length > 0 %}
+                                {% for item in diccionario_matriz %}
+                                <tr>
+                                    <td>{{ item.id }}</td>
+                                    <td><span class="badge badge-secondary">{{ item.tipo_proceso }}</span></td>
+                                    <td>{{ item.nombre_gerencia }}</td>
+                                    <td>{{ item.nombre_departamento }}</td>
+                                    <td>
+                                        {% if item.id_funcionario_solicitante %}
+                                            {{ item.nombre_solicitante }}
+                                        {% else %}
+                                            <em class="text-muted">Todos</em>
+                                        {% endif %}
+                                    </td>
+                                    <td><strong>{{ item.nombre_aprobador }}</strong></td>
+                                    <td>
+                                        {% if item.activo %}
+                                            <span class="badge bg-success">Activo</span>
+                                        {% else %}
+                                            <span class="badge bg-secondary">Inactivo</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <button class="btn btn-sm btn-primary btn-editar-matriz m-1"
+                                                data-item='{{ item | tojson }}'>
+                                            <i class="fas fa-edit"></i> Editar
+                                        </button>
+                                        <button class="btn btn-sm btn-danger btn-eliminar-matriz"
+                                                data-id="{{ item.id }}">
+                                            <i class="fas fa-trash"></i> Eliminar
+                                        </button>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                                {% endif %}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- ============================================================ -->
+<!-- MODAL ALTA                                                    -->
+<!-- ============================================================ -->
+<div class="modal fade" id="matrizModal" tabindex="-1" aria-labelledby="matrizModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="matrizModalLabel">Nueva Regla de Aprobación</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="altaMatrizForm"
+                      action="{{ url_for('matriz_aprobadores_mod.agregar_matriz_aprobador') }}"
+                      method="POST">
+                    <div class="row">
+                        <!-- COLUMNA IZQUIERDA -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="tipo_proceso" class="form-label">Tipo de Proceso <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="tipo_proceso" name="tipo_proceso"
+                                       placeholder="Ej: PEDIDO_INTERNO, COMPRA..." maxlength="30" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="id_gerencia_ma" class="form-label">Gerencia</label>
+                                <select class="form-control select2" id="id_gerencia_ma" name="id_gerencia">
+                                    <option value="">— Todas —</option>
+                                    {% for g in diccionario_gerencia %}
+                                    <option value="{{ g.id_gerencia }}">{{ g.nombre_gerencia }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="id_departamento_ma" class="form-label">Departamento</label>
+                                <select class="form-control select2" id="id_departamento_ma" name="id_departamento">
+                                    <option value="">— Todos —</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- COLUMNA DERECHA -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="id_solicitante_ma" class="form-label">Solicitante</label>
+                                <select class="form-control select2" id="id_solicitante_ma" name="id_funcionario_solicitante">
+                                    <option value="">— Cualquiera —</option>
+                                    {% for f in diccionario_funcionarios %}
+                                    <option value="{{ f.id_funcionario }}">{{ f.nombre_completo }}</option>
+                                    {% endfor %}
+                                </select>
+                                <small class="text-muted">Vacío = aplica a toda la gerencia/depto.</small>
+                            </div>
+                            <div class="mb-3">
+                                <label for="id_aprobador_ma" class="form-label">Aprobador <span class="text-danger">*</span></label>
+                                <select class="form-control select2" id="id_aprobador_ma" name="id_funcionario_aprobador" required>
+                                    <option value="">Seleccione...</option>
+                                    {% for f in diccionario_funcionarios %}
+                                    <option value="{{ f.id_funcionario }}">{{ f.nombre_completo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                <button type="submit" class="btn btn-primary" form="altaMatrizForm">Guardar</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================ -->
+<!-- MODAL EDITAR                                                  -->
+<!-- ============================================================ -->
+<div class="modal fade" id="editarMatrizModal" tabindex="-1" aria-labelledby="editarMatrizModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="editarMatrizModalLabel">Editar Regla de Aprobación</h5>
+                <button type="button" class="close" data-dismiss="modal" aria-label="Cerrar">
+                    <span aria-hidden="true">&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                <form id="formEditarMatriz"
+                      action="{{ url_for('matriz_aprobadores_mod.editar_matriz_aprobador') }}"
+                      method="POST">
+                    <input type="hidden" id="edi_id_matriz" name="id_matriz_edi">
+
+                    <div class="row">
+                        <!-- COLUMNA IZQUIERDA -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edi_tipo_proceso" class="form-label">Tipo de Proceso <span class="text-danger">*</span></label>
+                                <input type="text" class="form-control" id="edi_tipo_proceso"
+                                       name="tipo_proceso_edi" maxlength="30" required>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edi_id_gerencia_ma" class="form-label">Gerencia</label>
+                                <select class="form-control select2" id="edi_id_gerencia_ma" name="id_gerencia_edi">
+                                    <option value="">— Todas —</option>
+                                    {% for g in diccionario_gerencia %}
+                                    <option value="{{ g.id_gerencia }}">{{ g.nombre_gerencia }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edi_id_departamento_ma" class="form-label">Departamento</label>
+                                <select class="form-control select2" id="edi_id_departamento_ma" name="id_departamento_edi">
+                                    <option value="">— Todos —</option>
+                                </select>
+                            </div>
+                        </div>
+                        <!-- COLUMNA DERECHA -->
+                        <div class="col-md-6">
+                            <div class="mb-3">
+                                <label for="edi_id_solicitante_ma" class="form-label">Solicitante</label>
+                                <select class="form-control select2" id="edi_id_solicitante_ma" name="id_funcionario_solicitante_edi">
+                                    <option value="">— Cualquiera —</option>
+                                    {% for f in diccionario_funcionarios %}
+                                    <option value="{{ f.id_funcionario }}">{{ f.nombre_completo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edi_id_aprobador_ma" class="form-label">Aprobador <span class="text-danger">*</span></label>
+                                <select class="form-control select2" id="edi_id_aprobador_ma" name="id_funcionario_aprobador_edi" required>
+                                    <option value="">Seleccione...</option>
+                                    {% for f in diccionario_funcionarios %}
+                                    <option value="{{ f.id_funcionario }}">{{ f.nombre_completo }}</option>
+                                    {% endfor %}
+                                </select>
+                            </div>
+                            <div class="mb-3">
+                                <label for="edi_activo_ma" class="form-label">Estado</label>
+                                <select class="form-control select2" id="edi_activo_ma" name="activo_edi">
+                                    <option value="1">Activo</option>
+                                    <option value="0">Inactivo</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </form>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-dismiss="modal">Cerrar</button>
+                <button type="submit" class="btn btn-primary" form="formEditarMatriz">Guardar Cambios</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ============================================================ -->
+<!-- MODAL ELIMINAR                                                -->
+<!-- ============================================================ -->
+<div class="modal fade" id="eliminarMatrizModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header bg-danger text-white">
+                <h5 class="modal-title">Confirmar Eliminación</h5>
+                <button type="button" class="close text-white" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+            <div class="modal-body">
+                ¿Estás seguro de que deseas eliminar esta regla de aprobación?
+            </div>
+            <div class="modal-footer">
+                <form id="eliminarMatrizForm"
+                      action="{{ url_for('matriz_aprobadores_mod.eliminar_matriz_aprobador') }}"
+                      method="POST">
+                    <input type="hidden" id="del_id_matriz" name="id_matriz_del">
+                    <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-danger">Eliminar</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+{% endblock dynamic_content %}
+
+
+{% block javascripts %}
+{{ super() }}
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+
+<script>
+    const extra_settings_select2 = {
+        theme: 'bootstrap4',
+        placeholder: 'Seleccione una opción',
+        allowClear: true,
+        width: '100%'
+    };
+
+    const getDeptoByGerenciaMA = (id) => `/referencial/sistema/get_departamento_by_gerencia_ma/${id}`;
+
+$(function () {
+
+    // ── DataTable ─────────────────────────────────────────────────────────────
+    $('#tbl_matriz').DataTable({
+        responsive: true,
+        autoWidth: false,
+        language: {
+            lengthMenu:   "Mostrar _MENU_ registros por página",
+            zeroRecords:  "No se encontraron resultados",
+            info:         "Mostrando página _PAGE_ de _PAGES_",
+            infoEmpty:    "No hay registros disponibles",
+            infoFiltered: "(filtrado de _MAX_ registros totales)",
+            search:       "Buscar:",
+            paginate: { first: "Primero", last: "Último", next: "Siguiente", previous: "Anterior" }
+        }
+    });
+
+    // ── Select2 al abrir modal ALTA ───────────────────────────────────────────
+    $('#matrizModal').on('shown.bs.modal', function () {
+        $(this).find('select.select2').each(function () {
+            if (!$(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2({
+                    ...extra_settings_select2,
+                    dropdownParent: $('#matrizModal')
+                });
+            }
+        });
+    });
+
+    // ── Select2 al abrir modal EDITAR ─────────────────────────────────────────
+    $('#editarMatrizModal').on('shown.bs.modal', function () {
+        $(this).find('select.select2').each(function () {
+            if (!$(this).hasClass('select2-hidden-accessible')) {
+                $(this).select2({
+                    ...extra_settings_select2,
+                    dropdownParent: $('#editarMatrizModal')
+                });
+            }
+        });
+    });
+
+    // ── Gerencia → Departamentos (ALTA) ──────────────────────────────────────
+    $('#id_gerencia_ma').on('change', function () {
+        const gerenciaId = $(this).val();
+        const $departamento = $('#id_departamento_ma');
+
+        $departamento.empty().append('<option value="">— Todos —</option>').trigger('change');
+
+        if (gerenciaId) {
+            fetch(getDeptoByGerenciaMA(gerenciaId))
+                .then(res => res.json())
+                .then(data => {
+                    data.forEach(dep => {
+                        $departamento.append(`<option value="${dep.departamento_id}">${dep.nombre}</option>`);
+                    });
+                    $departamento.trigger('change');
+                })
+                .catch(error => console.error('Error al obtener departamentos (alta):', error));
+        }
+    });
+
+    // ── Gerencia → Departamentos (EDITAR) ─────────────────────────────────────
+    $('#edi_id_gerencia_ma').on('change', function () {
+        const gerenciaId = $(this).val();
+        const $departamento = $('#edi_id_departamento_ma');
+
+        $departamento.empty().append('<option value="">— Todos —</option>').trigger('change');
+
+        if (gerenciaId) {
+            fetch(getDeptoByGerenciaMA(gerenciaId))
+                .then(res => res.json())
+                .then(data => {
+                    data.forEach(dep => {
+                        $departamento.append(`<option value="${dep.departamento_id}">${dep.nombre}</option>`);
+                    });
+                    $departamento.trigger('change');
+                })
+                .catch(err => console.error('Error al obtener departamentos (editar):', err));
+        }
+    });
+
+    // ── Abrir modal EDITAR con datos ──────────────────────────────────────────
+    function abrirModalEditarMatriz(item) {
+        console.log("Abriendo modal editar matriz:", item);
+
+        $('#edi_id_matriz').val(item.id);
+        $('#edi_tipo_proceso').val(item.tipo_proceso);
+
+        $('#editarMatrizModal').modal('show');
+
+        $('#editarMatrizModal').one('shown.bs.modal', function () {
+            $('#edi_id_aprobador_ma').val(item.id_funcionario_aprobador).trigger('change');
+            $('#edi_id_solicitante_ma').val(item.id_funcionario_solicitante || '').trigger('change');
+            $('#edi_activo_ma').val(item.activo ? '1' : '0').trigger('change');
+            $('#edi_id_gerencia_ma').val(item.id_gerencia || '').trigger('change');
+
+            if (item.id_gerencia) {
+                fetch(getDeptoByGerenciaMA(item.id_gerencia))
+                    .then(res => res.json())
+                    .then(deptos => {
+                        const $depto = $('#edi_id_departamento_ma');
+                        $depto.empty().append('<option value="">— Todos —</option>');
+                        deptos.forEach(d => {
+                            $depto.append(`<option value="${d.departamento_id}">${d.nombre}</option>`);
+                        });
+                        $depto.val(item.id_departamento || '').trigger('change');
+                    })
+                    .catch(err => console.error('Error al cargar departamentos (editar):', err));
+            }
+        });
+    }
+
+    // ── Evento botón Editar ───────────────────────────────────────────────────
+    $(document).on('click', '.btn-editar-matriz', function () {
+        const item = $(this).data('item');
+        abrirModalEditarMatriz(item);
+    });
+
+    // ── Evento botón Eliminar ─────────────────────────────────────────────────
+    $(document).on('click', '.btn-eliminar-matriz', function () {
+        const id = $(this).data('id');
+        $('#del_id_matriz').val(id);
+        $('#eliminarMatrizModal').modal('show');
+    });
+
+    // ── Validaciones ──────────────────────────────────────────────────────────
+    const validarFormulario = (formId) => {
+        const errores = [];
+
+        if (formId === 'altaMatrizForm') {
+            if (!$('#tipo_proceso').val().trim()) errores.push('Debe ingresar el tipo de proceso.');
+            if (!$('#id_aprobador_ma').val())     errores.push('Debe seleccionar un aprobador.');
+        }
+
+        if (formId === 'formEditarMatriz') {
+            if (!$('#edi_tipo_proceso').val().trim()) errores.push('Debe ingresar el tipo de proceso.');
+            if (!$('#edi_id_aprobador_ma').val())     errores.push('Debe seleccionar un aprobador.');
+        }
+
+        if (errores.length > 0) {
+            alert(errores.join('\n'));
+            return false;
+        }
+        return true;
+    };
+
+    $('#altaMatrizForm').on('submit', function (event) {
+        if (!validarFormulario('altaMatrizForm')) {
+            event.preventDefault();
+        }
+    });
+
+    $('#formEditarMatriz').on('submit', function (event) {
+        if (!validarFormulario('formEditarMatriz')) {
+            event.preventDefault();
+        }
+    });
+
+});
+</script>
+{% endblock %}

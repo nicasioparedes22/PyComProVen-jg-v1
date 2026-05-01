@@ -37,6 +37,7 @@ from app.rutas.referencial.ref_compras.impuestos.impuestos_rutas import impuesto
 from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_pt
 from app.rutas.referencial.sistema.depositos.deposito_ruta import deposito_mod
 from app.rutas.referencial.sistema.cargos.cargo_ruta import cargomod
+from app.rutas.referencial.sistema.aprobador.matriz_aprobadores_ruta import matriz_aprobadores_mod
 #movimeinto compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
@@ -96,6 +97,7 @@ app.register_blueprint(permisos_roles_bp, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(sucursalmod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(deposito_mod, url_prefix=f'{ref_modulo_sistema}')
 app.register_blueprint(cargomod, url_prefix=f'{ref_modulo_sistema}')
+app.register_blueprint(matriz_aprobadores_mod, url_prefix=f'{ref_modulo_sistema}')
 
 app.register_blueprint(auth)  # NO le pongas url_prefix aquí de nuevo
 

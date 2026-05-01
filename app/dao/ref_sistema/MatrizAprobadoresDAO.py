@@ -62,3 +62,184 @@ class MatrizAprobadoresDAO:
                     cur.close()
                 if con:
                     con.close()
+
+
+
+    # ================================================================ #
+    #  ABM                                                               #
+    # ================================================================ #
+
+    def getMatrizAprobadores(self):
+        sql = """
+            SELECT
+                ma.id,
+                ma.tipo_proceso,
+                g.id_gerencia,
+                g.gerencia              AS nombre_gerencia,
+                d.id_departamento,
+                d.nombre                AS nombre_departamento,
+                fs.id                   AS id_solicitante,
+                ps.nombres              AS nombres_solicitante,
+                ps.apellidos            AS apellidos_solicitante,
+                fa.id                   AS id_aprobador,
+                pa.nombres              AS nombres_aprobador,
+                pa.apellidos            AS apellidos_aprobador,
+                ma.activo
+            FROM matriz_aprobadores ma
+            LEFT JOIN gerencias     g   ON g.id_gerencia     = ma.id_gerencia
+            LEFT JOIN departamentos d   ON d.id_departamento = ma.id_departamento
+            LEFT JOIN funcionarios  fs  ON fs.id             = ma.id_funcionario_solicitante
+            LEFT JOIN personas      ps  ON ps.id_persona     = fs.persona_id
+            LEFT JOIN funcionarios  fa  ON fa.id             = ma.id_funcionario_aprobador
+            LEFT JOIN personas      pa  ON pa.id_persona     = fa.persona_id
+            ORDER BY ma.tipo_proceso, g.gerencia, ps.apellidos
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql)
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error en getMatrizAprobadores: {e}")
+            return []
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    def insertMatrizAprobador(self, tipo_proceso, id_gerencia, id_departamento,
+                            id_funcionario_solicitante, id_funcionario_aprobador):
+        sql = """
+            INSERT INTO matriz_aprobadores
+                (tipo_proceso, id_gerencia, id_departamento,
+                id_funcionario_solicitante, id_funcionario_aprobador, activo)
+            VALUES (%s, %s, %s, %s, %s, TRUE)
+            RETURNING id
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (
+                tipo_proceso.lower(),
+                id_gerencia or None,
+                id_departamento or None,
+                id_funcionario_solicitante or None,
+                id_funcionario_aprobador,
+            ))
+            new_id = cur.fetchone()[0]
+            con.commit()
+            return {'success': True, 'id': new_id}
+        except Exception as e:
+            con.rollback()
+            return {'error': str(e)}
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    def updateMatrizAprobador(self, id, tipo_proceso, id_gerencia, id_departamento,
+                            id_funcionario_solicitante, id_funcionario_aprobador, activo):
+        sql = """
+            UPDATE matriz_aprobadores SET
+                tipo_proceso               = %s,
+                id_gerencia                = %s,
+                id_departamento            = %s,
+                id_funcionario_solicitante = %s,
+                id_funcionario_aprobador   = %s,
+                activo                     = %s
+            WHERE id = %s
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql, (
+                tipo_proceso.lower(),
+                id_gerencia or None,
+                id_departamento or None,
+                id_funcionario_solicitante or None,
+                id_funcionario_aprobador,
+                activo,
+                id,
+            ))
+            con.commit()
+            return {'success': True}
+        except Exception as e:
+            con.rollback()
+            return {'error': str(e)}
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    def deleteMatrizAprobador(self, id):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute("DELETE FROM matriz_aprobadores WHERE id = %s", (id,))
+            con.commit()
+            return {'success': True}
+        except Exception as e:
+            con.rollback()
+            return {'error': str(e)}
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    # ── Combos para el formulario ─────────────────────────────────── #
+
+    def getFuncionariosActivos(self):
+        sql = """
+              SELECT
+                f.id,
+                 nro_legajo || ' - ' ||  p.nombres || ' ' || p.apellidos AS nombre_completo
+            FROM funcionarios f
+            JOIN personas p ON p.id_persona = f.persona_id
+            WHERE f.estado = 'activo'
+    		 ORDER BY nro_legajo;
+        """
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sql)
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error en getFuncionariosActivos: {e}")
+            return []
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    def getGerencias(self):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute("SELECT id_gerencia, gerencia FROM gerencias ORDER BY gerencia")
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error en getGerencias: {e}")
+            return []
+        finally:
+            if cur: cur.close()
+            if con: con.close()
+
+    def getDepartamentosPorGerencia(self, id_gerencia):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute("""
+                SELECT id_departamento, nombre
+                FROM departamentos
+                WHERE gerencia_id = %s
+                ORDER BY nombre
+            """, (id_gerencia,))
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error en getDepartamentosPorGerencia: {e}")
+            return []
+        finally:
+            if cur: cur.close()
+            if con: con.close()

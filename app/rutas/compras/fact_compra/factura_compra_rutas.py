@@ -167,7 +167,6 @@ def registrar_factura():
     campos_requeridos = [
             'nro_factura',
             'fecha_emision',
-            'fecha_recepcion',
             'id_condicion_pago',
             'id_metodo_pago',
             'items',
@@ -201,11 +200,7 @@ def registrar_factura():
 
     # Validar fechas principales
     fecha_emision = data.get('fecha_emision')
-    fecha_recepcion = data.get('fecha_recepcion')
-
-    if fecha_emision and fecha_recepcion:
-        if to_iso_date_comparar(fecha_recepcion) < to_iso_date_comparar(fecha_emision):
-            errores['fecha_recepcion'] = 'La fecha de recepción no puede ser anterior a la fecha de emisión.'
+ 
 
     # Validar fechas de timbrado
 # Validar fechas de timbrado solo para factura no electrónica

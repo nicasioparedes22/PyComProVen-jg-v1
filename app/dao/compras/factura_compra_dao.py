@@ -365,7 +365,7 @@ class FacturaCompraDAO:
                 data.get('es_factura_electronica', False),
                 data['nro_factura'],
                 data['fecha_emision'],
-                data['fecha_recepcion'],
+                data['fecha_emision'],
                 total_compra_final,
                 total_iva_compra_final,
                 total_descuento_final,

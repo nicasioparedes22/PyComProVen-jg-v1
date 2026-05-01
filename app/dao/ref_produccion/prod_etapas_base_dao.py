@@ -24,7 +24,7 @@ class ProEtapasBaseDao:
                     maquina_sugerida_id, 
                     activo
                 FROM prod_etapas_base 
-                WHERE id = %s AND activo = true
+                WHERE id = %s
             """, (etapa_id,))
             
             result = cur.fetchone()
@@ -273,7 +273,7 @@ class ProEtapasBaseDao:
         cur = con.cursor()
         try:
             cur.execute("""
-                UPDATE prod_etapas_base
+                UPDATE public.prod_etapas_base
                 SET activo = %s
                 WHERE id = %s
             """, (nuevo_estado, id_etapa))
