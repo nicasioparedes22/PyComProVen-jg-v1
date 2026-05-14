@@ -16,7 +16,6 @@ class MatrizAprobadoresDAO:
              WHERE activo = TRUE
                AND id_funcionario_solicitante = %s
                AND tipo_proceso               = %s
-             ORDER BY monto_min ASC;
         """
         conexion = Conexion()
         con = conexion.getConexion()

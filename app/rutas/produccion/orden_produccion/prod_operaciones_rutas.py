@@ -48,18 +48,18 @@ def index_prod_operaciones(orden_id=None):
         username_creado = session.get('username', 'Usuario')
         id_usuario = session.get('id_usuario', 1)
         
-        logger.info(f"👤 Usuario {username_creado} (ID: {id_usuario}) accediendo a inicio de operaciones")
+        logger.info(f"Usuario {username_creado} (ID: {id_usuario}) accediendo a inicio de operaciones")
         
         # Obtener órdenes pendientes (estado 5)
         ordenes_pendientes = operaciones_dao.obtener_ordenes_pendientes()
-        logger.info(f"📋 Se encontraron {len(ordenes_pendientes)} órdenes pendientes")
+        logger.info(f"Se encontraron {len(ordenes_pendientes)} órdenes pendientes")
         
         # Obtener causas de parada activas
         causas_parada = causas_dao.getCausasParada()
         if causas_parada:
             causas_parada = convert_decimal_to_float(causas_parada)
         
-        logger.info(f"⚠️ Se encontraron {len(causas_parada) if causas_parada else 0} causas de parada")
+        logger.info(f"Se encontraron {len(causas_parada) if causas_parada else 0} causas de parada")
         
         return render_template(
             'index-prod-operaciones.html',

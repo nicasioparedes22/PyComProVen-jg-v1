@@ -38,7 +38,8 @@ from app.rutas.referencial.ref_compras.items.items_rutas import items_insu_pro_p
 from app.rutas.referencial.sistema.depositos.deposito_ruta import deposito_mod
 from app.rutas.referencial.sistema.cargos.cargo_ruta import cargomod
 from app.rutas.referencial.sistema.aprobador.matriz_aprobadores_ruta import matriz_aprobadores_mod
-#movimeinto compras
+from app.rutas.referencial.ref_compras.proveedor.proveedor_ruta import proveedor_mod
+#movimiento compras
 from app.rutas.compras.pedido_interno.pedidos_interno_rutas import pedidointmod
 from app.rutas.compras.pedido_proveedor.pedidos_proveedor_ruta import pedidoprovemod
 from app.rutas.compras.presupuesto_proveedor.presupuesto_proveedor_rutas import presupuesto_proveedor_blueprint
@@ -108,6 +109,7 @@ app.register_blueprint(categoria_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(marca_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(impuesto_mod, url_prefix=f'{ref_compras}')
 app.register_blueprint(items_insu_pro_pt, url_prefix=f'{ref_compras}')
+app.register_blueprint(proveedor_mod, url_prefix=f'{ref_compras}')
 
 #refrerenciales de produccion 
 app.register_blueprint(versiones_mod, url_prefix=f'{ref_produccion}')

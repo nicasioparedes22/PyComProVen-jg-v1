@@ -1,0 +1,182 @@
+CÁLCULO COMPLETO DE TIEMPOS DE PRODUCCIÓN
+
+========================================================
+1. OBTENER LITROS A MEZCLAR
+========================================================
+
+El sistema primero obtiene:
+
+SUM(total_equivalente)
+
+de materias primas con unidades:
+
+- kg
+- lt
+
+Resultado:
+
+Litros/Kg a mezclar = 2.916,67
+
+
+========================================================
+ETAPA 1 — PREPARACIÓN DE MATERIA PRIMA
+========================================================
+
+Máquina:
+Mezcladora Alfa 12.500L
+
+Configuración:
+- Capacidad lote: 12.500 L
+- Tiempo por lote: 60 min
+- Setup: 10 min
+
+Fórmula:
+Tiempo etapa =
+60 × (2.916,67 / 12.500)
+
+Resultado:
+14 min
+0,23 hs
+
+
+========================================================
+ETAPA 2 — MEZCLADO Y AGITACIÓN
+========================================================
+
+Máquina:
+Tanque Agitador Delta
+
+Configuración:
+- Capacidad lote: 12.500 L
+- Tiempo por lote: 50 min
+- Setup: 8 min
+
+Fórmula:
+Tiempo etapa =
+50 × (2.916,67 / 12.500)
+
+Resultado:
+11,67 min
+0,19 hs
+
+
+========================================================
+ETAPA 3 — ENVASADO
+========================================================
+
+Máquina:
+Envasadora X-Pro
+
+Configuración:
+- Capacidad lote: 12.500 unid
+- Tiempo por lote: 40 min
+
+Fórmula:
+Tiempo etapa =
+40 × (12.500 / 12.500)
+
+Resultado:
+40 min
+0,67 hs
+
+
+========================================================
+ETAPA 4 — TAPADO Y SELLADO
+========================================================
+
+Máquina:
+Selladora TwinCap
+
+Configuración:
+- Capacidad lote: 12.500 unid
+- Tiempo por lote: 35 min
+
+Fórmula:
+Tiempo etapa =
+35 × (12.500 / 12.500)
+
+Resultado:
+35 min
+0,58 hs
+
+
+========================================================
+ETAPA 5 — ETIQUETADO
+========================================================
+
+Máquina:
+Etiquetadora AutoLine
+
+Configuración:
+- Capacidad lote: 12.500 unid
+- Tiempo por lote: 30 min
+
+Fórmula:
+Tiempo etapa =
+30 × (12.500 / 12.500)
+
+Resultado:
+30 min
+0,50 hs
+
+
+========================================================
+ETAPA 6 — EMPAQUETADO
+========================================================
+
+Proceso:
+Manual
+
+Tiempo configurado:
+60 min
+
+Resultado:
+60 min
+1,00 hs
+
+
+========================================================
+TOTAL ESTIMADO DE LA OP
+========================================================
+
+14
++ 11,67
++ 40
++ 35
++ 30
++ 60
+-------------------
+= 190,67 min
+= 3,18 hs
+
+
+========================================================
+TIEMPO REAL DE PRODUCCIÓN
+========================================================
+
+Inicio real:
+13:38
+
+Fin real:
+14:46
+
+Resultado:
+
+68,27 min
+1,14 hs
+
+
+========================================================
+DIFERENCIA ENTRE TIEMPOS
+========================================================
+
+Tiempo estimado:
+Es el tiempo teórico calculado antes de producir.
+
+Tiempo real:
+Es el tiempo realmente ejecutado en planta
+usando fecha_inicio y fecha_fin.
+
+Tiempo operativo acumulado:
+Es la suma de horas trabajadas de todas las
+etapas y operarios.

@@ -185,8 +185,10 @@ def guardar_pedido_mp():
 
         print("Datos recibidos para guardar pedido MP:", data)
         mp_dao = GestionarMateriaPrimaDao()
+    
         resultado = mp_dao.guardar_pedido_mp(data, id_usuario)
 
+      
         if resultado.get('success'):
             return jsonify({
                 'success': True,

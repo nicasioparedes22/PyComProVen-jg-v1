@@ -140,13 +140,20 @@
                 </td>
                   <td class="text-center">
                     <button class="btn btn-xs btn-outline-primary"
-                            onclick="abrirModal({{ op.orden_id }}, '{{ op.nro_orden }}', '{{ op.producto_descripcion | replace("'","") }}')">
-                      <i class="fas fa-calculator mr-1"></i>
-                      {% if badge_class == 'confirmado' %}Ver / Gestionar
-                      {% elif badge_class == 'borrador'  %}Editar
-                      {% elif badge_class == 'anulado'   %}Ver
-                      {% else %}Calcular{% endif %}
-                    </button>
+                          {% if (op.cantidad_aprobada or 0) <= 0 %}
+                            disabled
+                            title="No se puede calcular: la OP aún no tiene cantidad aprobada por Control de Calidad"
+                          {% else %}
+                            onclick="abrirModal({{ op.orden_id }}, '{{ op.nro_orden }}', '{{ op.producto_descripcion | replace("'","") }}')"
+                          {% endif %}>
+                    <i class="fas fa-calculator mr-1"></i>
+                    {% if (op.cantidad_aprobada or 0) <= 0 %}
+                      Pendiente CC
+                    {% elif badge_class == 'confirmado' %}Ver / Gestionar
+                    {% elif badge_class == 'borrador'  %}Editar
+                    {% elif badge_class == 'anulado'   %}Ver
+                    {% else %}Calcular{% endif %}
+                  </button>
                   </td>
                 </tr>
               {% else %}
@@ -618,6 +625,21 @@ function cargarDatos(ordenId) {
         $('#dMoCalc').text(gs(moCalc));
         $('#dCantAprobada').text(cantAprobada.toLocaleString('es-PY'));
 
+
+        if (cantAprobada <= 0) {
+            $('#mSpinner').hide();
+            $('#mBody').html(`
+                <div class="alert alert-warning mb-0">
+                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                    No se puede calcular el costo de esta OP porque la cantidad aprobada es 0.
+                    Primero debe pasar por Control de Calidad.
+                </div>
+            `).show();
+
+            $('#btnBorrador, #btnConfirmar, #btnAnular, #btnReprocesar, #btnNuevoCalculo').hide();
+            return;
+        }
+
         const reg = d.registro_existente;
         if (reg) {
             // MP: si tiene ajuste usa ese, sino usa el calculado
@@ -894,6 +916,12 @@ function armarPayload() {
 
 // ---- Guardar borrador ----
 function guardarBorrador() {
+
+  if ((parseFloat($('#hCantAprobada').val()) || 0) <= 0) {
+    toastWarn('No se puede calcular: la OP aún no tiene cantidad aprobada por Control de Calidad.');
+    return;
+}
+
     $.ajax({
         url        : URLS.guardarBorrador,
         method     : 'POST',
@@ -913,6 +941,10 @@ function guardarBorrador() {
 
 // ---- Confirmar costos (Swal) ----
 function confirmarCostos() {
+  if ((parseFloat($('#hCantAprobada').val()) || 0) <= 0) {
+    toastWarn('No se puede confirmar: la OP aún no tiene cantidad aprobada por Control de Calidad.');
+    return;
+}
     const p     = armarPayload();
     const lista = categorias.map(cat => {
         const m  = $('#margen_' + cat.cat_cliente_id).val() || 0;

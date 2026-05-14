@@ -1,0 +1,822 @@
+{% extends "home/index.html" %}
+
+{% block dynamic_content %}
+<section class="content">
+    <div class="container-fluid">
+        <div class="row">
+            <div class="col-md-12">
+
+                <div class="card card-primary">
+                    <div class="card-header">
+                        <h3 class="card-title">Lista de Proveedores</h3>
+
+                        <div class="card-tools">
+                            <button type="button" class="btn btn-primary btn-sm" data-toggle="modal" data-target="#modal-agregar">
+                                <i class="fas fa-plus"></i> Agregar Proveedor
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="card-body">
+                        {% include 'includes/flash_messages.html' %}
+
+                        <table class="table table-bordered table-striped" id="tbl">
+                            <thead>
+                                <tr>
+                                    <th>ID</th>
+                                    <th>RUC</th>
+                                    <th>Razón Social</th>
+                                    <th>Teléfono</th>
+                                    <th>Email</th>
+                                    <th>País</th>
+                                    <th>Departamento</th>
+                                    <th>Ciudad</th>
+                                    <th>Barrio</th>
+                                    <th>Acciones</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</section>
+
+
+<!-- Modal Agregar -->
+<div class="modal fade" id="modal-agregar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Agregar Proveedor</h4>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <form id="form-agregar" autocomplete="off">
+                <div class="modal-body">
+                    <div class="row">
+
+                        <div class="col-md-6 form-group">
+                            <label>RUC <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="ruc" name="ruc" required maxlength="60">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Identificador RUC <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="ruc_nro_identificador" name="ruc_nro_identificador" readonly>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Razón Social <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="razon_social" name="razon_social" required maxlength="255">
+                        </div>
+
+
+                        <div class="col-md-6 form-group">
+                            <label>Tipo Persona</label>
+                            <select class="form-control" id="tipo_persona" name="tipo_persona">
+                                <option value="">Seleccione</option>
+                                <option value="F">Física</option>
+                                <option value="J">Jurídica</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Teléfono <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="telefono" name="telefono" required maxlength="300">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="email" name="email" required maxlength="255">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>País</label>
+                            <select class="form-control" id="id_pais" name="id_pais">
+                                <option value="">Seleccione país</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Departamento</label>
+                            <select class="form-control" id="id_departamento" name="id_departamento">
+                                <option value="">Seleccione departamento</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Ciudad <span class="text-danger">*</span></label>
+                            <select class="form-control" id="id_ciudad" name="id_ciudad" required>
+                                <option value="">Seleccione ciudad</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Barrio</label>
+                            <select class="form-control" id="id_barrio" name="id_barrio">
+                                <option value="">Seleccione barrio</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12 form-group">
+                            <label>Dirección <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="direccion" name="direccion" required maxlength="300">
+                        </div>
+
+                        <div class="col-md-12 form-group">
+                            <label>Observación Saldo</label>
+                            <textarea class="form-control" id="observacion_saldo" name="observacion_saldo" maxlength="300"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Guardar
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Editar -->
+<div class="modal fade" id="modal-editar">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+
+            <div class="modal-header bg-primary">
+                <h4 class="modal-title">Editar Proveedor</h4>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <form id="form-editar">
+                <div class="modal-body">
+
+                    <input type="hidden" id="edit_id_proveedor">
+
+                    <div class="row">
+
+                        <div class="col-md-6 form-group">
+                            <label>RUC <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_ruc" required maxlength="60">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Identificador RUC <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_ruc_nro_identificador" readonly>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Razón Social <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_razon_social" required maxlength="255">
+                        </div>
+
+                       
+
+                        <div class="col-md-6 form-group">
+                            <label>Tipo Persona</label>
+                            <select class="form-control" id="edit_tipo_persona">
+                                <option value="">Seleccione</option>
+                                <option value="F">Física</option>
+                                <option value="J">Jurídica</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Teléfono <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_telefono" required maxlength="300">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Email <span class="text-danger">*</span></label>
+                            <input type="email" class="form-control" id="edit_email" required maxlength="255">
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>País</label>
+                            <select class="form-control" id="edit_id_pais">
+                                <option value="">Seleccione país</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Departamento</label>
+                            <select class="form-control" id="edit_id_departamento">
+                                <option value="">Seleccione departamento</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Ciudad <span class="text-danger">*</span></label>
+                            <select class="form-control" id="edit_id_ciudad" required>
+                                <option value="">Seleccione ciudad</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-6 form-group">
+                            <label>Barrio</label>
+                            <select class="form-control" id="edit_id_barrio">
+                                <option value="">Seleccione barrio</option>
+                            </select>
+                        </div>
+
+                        <div class="col-md-12 form-group">
+                            <label>Dirección <span class="text-danger">*</span></label>
+                            <input type="text" class="form-control" id="edit_direccion" required maxlength="300">
+                        </div>
+
+                        <div class="col-md-12 form-group">
+                            <label>Observación Saldo</label>
+                            <textarea class="form-control" id="edit_observacion_saldo" maxlength="300"></textarea>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="modal-footer justify-content-between">
+                    <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i> Actualizar
+                    </button>
+                </div>
+            </form>
+
+        </div>
+    </div>
+</div>
+
+
+<!-- Modal Eliminar -->
+<div class="modal fade" id="modal-eliminar">
+    <div class="modal-dialog">
+        <div class="modal-content">
+
+            <div class="modal-header bg-danger">
+                <h4 class="modal-title">Eliminar Proveedor</h4>
+                <button type="button" class="close" data-dismiss="modal">
+                    <span>&times;</span>
+                </button>
+            </div>
+
+            <div class="modal-body">
+                <p id="mensaje-eliminar"></p>
+                <input type="hidden" id="delete_id_proveedor">
+            </div>
+
+            <div class="modal-footer justify-content-between">
+                <button type="button" class="btn btn-default" data-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" onclick="confirmarEliminar()">
+                    <i class="fas fa-trash"></i> Eliminar
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+{% endblock dynamic_content %}
+
+
+{% block javascripts %}
+{{ super() }}
+
+<link rel="stylesheet" href="/static/assets/plugins/toastr/toastr.min.css">
+
+<script src="/static/assets/plugins/datatables/jquery.dataTables.min.js"></script>
+<script src="/static/assets/plugins/datatables-bs4/js/dataTables.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/dataTables.responsive.min.js"></script>
+<script src="/static/assets/plugins/datatables-responsive/js/responsive.bootstrap4.min.js"></script>
+<script src="/static/assets/plugins/toastr/toastr.min.js"></script>
+
+<script>
+    const data_from_server = {
+        url_list_proveedores: "{{ url_for('proveedord.list_proveedores') }}",
+        url_get_proveedor: "{{ url_for('proveedord.get_proveedor', id=0) }}",
+        url_save_proveedor: "{{ url_for('proveedord.save_proveedor') }}",
+        url_delete_proveedor: "{{ url_for('proveedord.delete_proveedor', id=0) }}",
+
+        url_datos_alta: "{{ url_for('proveedord.datos_alta_proveedor') }}",
+        url_departamentos_by_pais: "{{ url_for('proveedord.departamentos_by_pais', id_pais=0) }}",
+        url_ciudades_by_departamento: "{{ url_for('proveedord.ciudades_by_departamento', id_departamento=0) }}",
+        url_barrios_by_ciudad: "{{ url_for('proveedord.barrios_by_ciudad', id_ciudad=0) }}"
+    };
+
+    let tablaProveedores;
+
+ 
+    function validarProveedor(datos) {
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+    if (!datos.ruc || datos.ruc.trim() === '')
+        return toastr.error('El RUC es obligatorio'), false;
+
+    if (!datos.ruc_nro_identificador || datos.ruc_nro_identificador.trim() === '')
+        return toastr.error('El identificador RUC es obligatorio'), false;
+
+    if (!datos.razon_social || datos.razon_social.trim() === '')
+        return toastr.error('La razón social es obligatoria'), false;
+
+    if (!datos.tipo_persona)
+        return toastr.error('El tipo de persona es obligatorio'), false;
+
+    if (!['J', 'F'].includes(datos.tipo_persona))
+        return toastr.error('Tipo de persona inválido'), false;
+
+    if (!datos.telefono || datos.telefono.trim() === '')
+        return toastr.error('El teléfono es obligatorio'), false;
+
+    if (!datos.email || datos.email.trim() === '')
+        return toastr.error('El email es obligatorio'), false;
+
+    if (!emailRegex.test(datos.email))
+        return toastr.error('El email no es válido'), false;
+
+    if (!datos.id_pais)
+        return toastr.error('El país es obligatorio'), false;
+
+    if (!datos.id_departamento)
+        return toastr.error('El departamento es obligatorio'), false;
+
+    if (!datos.id_ciudad)
+        return toastr.error('La ciudad es obligatoria'), false;
+
+    if (!datos.id_barrio)
+        return toastr.error('El barrio es obligatorio'), false;
+
+    if (!datos.direccion || datos.direccion.trim() === '')
+        return toastr.error('La dirección es obligatoria'), false;
+
+    return true;
+}
+
+    $(function () {
+        tablaProveedores = $('#tbl').DataTable({
+            responsive: true,
+            autoWidth: false,
+            language: {
+                lengthMenu: "Mostrar _MENU_ registros por página",
+                zeroRecords: "No se encontraron resultados",
+                info: "Mostrando página _PAGE_ de _PAGES_",
+                infoEmpty: "No hay registros disponibles",
+                infoFiltered: "(filtrado de _MAX_ registros totales)",
+                search: "Buscar:",
+                paginate: {
+                    first: "Primero",
+                    last: "Último",
+                    next: "Siguiente",
+                    previous: "Anterior"
+                }
+            }
+        });
+
+        cargarProveedores();
+        cargarPaises();
+
+       $('#id_pais').on('change', function () {
+            limpiarSelect('#id_departamento', 'Seleccione departamento');
+            limpiarSelect('#id_ciudad', 'Seleccione ciudad');
+            limpiarSelect('#id_barrio', 'Seleccione barrio');
+            cargarDepartamentos($(this).val(), '#id_departamento', '#id_ciudad', '#id_barrio');
+        });
+
+        $('#id_departamento').on('change', function () {
+            limpiarSelect('#id_ciudad', 'Seleccione ciudad');
+            limpiarSelect('#id_barrio', 'Seleccione barrio');
+            cargarCiudades($(this).val(), '#id_ciudad', '#id_barrio');
+        });
+
+        $('#id_ciudad').on('change', function () {
+            limpiarSelect('#id_barrio', 'Seleccione barrio');
+            cargarBarrios($(this).val(), '#id_barrio');
+        });
+
+        $('#edit_id_pais').on('change', function () {
+            limpiarSelect('#edit_id_departamento', 'Seleccione departamento');
+            limpiarSelect('#edit_id_ciudad', 'Seleccione ciudad');
+            limpiarSelect('#edit_id_barrio', 'Seleccione barrio');
+            cargarDepartamentos($(this).val(), '#edit_id_departamento', '#edit_id_ciudad', '#edit_id_barrio');
+        });
+
+        $('#edit_id_departamento').on('change', function () {
+            limpiarSelect('#edit_id_ciudad', 'Seleccione ciudad');
+            limpiarSelect('#edit_id_barrio', 'Seleccione barrio');
+            cargarCiudades($(this).val(), '#edit_id_ciudad', '#edit_id_barrio');
+        });
+
+        $('#edit_id_ciudad').on('change', function () {
+            limpiarSelect('#edit_id_barrio', 'Seleccione barrio');
+            cargarBarrios($(this).val(), '#edit_id_barrio');
+        });
+
+        $('#form-agregar').on('submit', function (e) {
+            e.preventDefault();
+            guardarProveedor(false);
+        });
+
+        $('#form-editar').on('submit', function (e) {
+            e.preventDefault();
+            guardarProveedor(true);
+        });
+
+        $('#modal-agregar').on('hidden.bs.modal', function () {
+            $('#form-agregar')[0].reset();
+            limpiarSelect('#id_departamento', 'Seleccione departamento');
+            limpiarSelect('#id_ciudad', 'Seleccione ciudad');
+            limpiarSelect('#id_barrio', 'Seleccione barrio');
+        });
+
+
+        $('#ruc').on('input', function () {
+                let ruc = $(this).val();
+
+                // validar solo números
+                if (!/^\d+$/.test(ruc)) {
+                    $('#ruc_nro_identificador').val('');
+                    return;
+                }
+
+                let dv = calcularDV(ruc);
+
+                $('#ruc_nro_identificador').val(dv);
+            });
+
+
+
+            $('#edit_ruc').on('input', function () {
+                    let ruc = $(this).val();
+
+                    if (!/^\d+$/.test(ruc)) {
+                        $('#edit_ruc_nro_identificador').val('');
+                        return;
+                    }
+
+                    let dv = calcularDV(ruc);
+
+                    $('#edit_ruc_nro_identificador').val(dv);
+                });
+
+    });
+
+
+    function cargarProveedores() {
+        fetch(data_from_server.url_list_proveedores)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    tablaProveedores.clear();
+
+                    data.data.forEach(item => {
+                        tablaProveedores.row.add([
+                            item.id_proveedor,
+                            item.ruc,
+                            item.razon_social,
+                            item.telefono,
+                            item.email,
+                            item.pais || '',
+                            item.departamento || '',
+                            item.ciudad || '',
+                            item.barrio || '',
+                            `
+                            <button type="button" class="btn btn-sm btn-primary" onclick="editarProveedor(${item.id_proveedor})">
+                                <i class="fas fa-edit"></i> Editar
+                            </button>
+
+                            <button type="button" class="btn btn-sm btn-danger" onclick="eliminarProveedor(${item.id_proveedor}, '${escapeHtml(item.razon_social || '')}')">
+                                <i class="fas fa-trash"></i> Eliminar
+                            </button>
+                            `
+                        ]);
+                    });
+
+                    tablaProveedores.draw();
+                } else {
+                    toastr.error(data.message || 'Error al cargar proveedores');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al cargar proveedores');
+            });
+    }
+
+
+    function cargarPaises() {
+        fetch(data_from_server.url_datos_alta)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    llenarSelect('#id_pais', data.data.paises, 'id', 'descripcion', 'Seleccione país');
+                    llenarSelect('#edit_id_pais', data.data.paises, 'id', 'descripcion', 'Seleccione país');
+                } else {
+                    toastr.error(data.message || 'Error al cargar países');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al cargar países');
+            });
+    }
+
+
+    function cargarDepartamentos(idPais, selectorDepartamento, selectorCiudad, selectorBarrio, selectedId = null) {
+        limpiarSelect(selectorDepartamento, 'Seleccione departamento');
+        limpiarSelect(selectorCiudad, 'Seleccione ciudad');
+        limpiarSelect(selectorBarrio, 'Seleccione barrio');
+
+        if (!idPais) return Promise.resolve();
+
+        const url = data_from_server.url_departamentos_by_pais.replace('/0', '/' + idPais);
+
+        return fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    llenarSelect(selectorDepartamento, data.data, 'id', 'nombre_depar', 'Seleccione departamento');
+
+                    if (selectedId) {
+                        $(selectorDepartamento).val(selectedId);
+                    }
+                } else {
+                    toastr.error(data.message || 'Error al cargar departamentos');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al cargar departamentos');
+            });
+    }
+
+
+    function cargarCiudades(idDepartamento, selectorCiudad, selectorBarrio, selectedId = null) {
+        limpiarSelect(selectorCiudad, 'Seleccione ciudad');
+        limpiarSelect(selectorBarrio, 'Seleccione barrio');
+
+        if (!idDepartamento) return Promise.resolve();
+
+        const url = data_from_server.url_ciudades_by_departamento.replace('/0', '/' + idDepartamento);
+
+        return fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    llenarSelect(
+                        selectorCiudad,
+                        data.data,
+                        'id_ciudad',
+                        'nombre_ciudad',
+                        'Seleccione ciudad'
+                    );
+
+                    if (selectedId !== null && selectedId !== undefined) {
+                        $(selectorCiudad).val(String(selectedId));
+                    }
+                } else {
+                    toastr.error(data.message || 'Error al cargar ciudades');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al cargar ciudades');
+            });
+    }
+
+
+
+    function cargarBarrios(idCiudad, selectorBarrio, selectedId = null) {
+        limpiarSelect(selectorBarrio, 'Seleccione barrio');
+
+        if (!idCiudad) return Promise.resolve();
+
+        const url = data_from_server.url_barrios_by_ciudad.replace('/0', '/' + idCiudad);
+
+        return fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    llenarSelect(selectorBarrio, data.data, 'id_barrio', 'nombre_barrio', 'Seleccione barrio');
+
+                    if (selectedId !== null && selectedId !== undefined) {
+                        $(selectorBarrio).val(String(selectedId));
+                    }
+                } else {
+                    toastr.error(data.message || 'Error al cargar barrios');
+                }
+            });
+    }
+
+
+    function llenarSelect(selector, datos, valueKey, textKey, placeholder) {
+        const select = $(selector);
+        select.empty();
+        select.append(`<option value="">${placeholder}</option>`);
+
+        datos.forEach(item => {
+            select.append(`<option value="${item[valueKey]}">${item[textKey]}</option>`);
+        });
+    }
+
+
+    function limpiarSelect(selector, placeholder) {
+        const select = $(selector);
+        select.empty();
+        select.append(`<option value="">${placeholder}</option>`);
+    }
+
+
+    function editarProveedor(id) {
+        const url = data_from_server.url_get_proveedor.replace('/0', '/' + id);
+
+        fetch(url)
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    const p = data.data;
+
+                    $('#edit_id_proveedor').val(p.id_proveedor);
+                    $('#edit_ruc').val(p.ruc).trigger('input');
+
+                    $('#edit_razon_social').val(p.razon_social);
+                    $('#edit_direccion').val(p.direccion);
+                    $('#edit_email').val(p.email);
+                    $('#edit_telefono').val(p.telefono);
+                    $('#edit_tipo_persona').val(p.tipo_persona);
+                    $('#edit_observacion_saldo').val(p.observacion_saldo);
+
+                    $('#edit_id_pais').val(p.id_pais);
+                    cargarDepartamentos(
+                        p.id_pais,
+                        '#edit_id_departamento',
+                        '#edit_id_ciudad',
+                        '#edit_id_barrio',
+                        p.id_departamento
+                    ).then(() => {
+                        $('#edit_id_departamento').val(String(p.id_departamento));
+
+                        return cargarCiudades(
+                            p.id_departamento,
+                            '#edit_id_ciudad',
+                            '#edit_id_barrio',
+                            p.id_ciudad
+                        );
+                    }).then(() => {
+                        $('#edit_id_ciudad').val(String(p.id_ciudad));
+
+                        return cargarBarrios(
+                            p.id_ciudad,
+                            '#edit_id_barrio',
+                            p.id_barrio
+                        );
+                    }).then(() => {
+                        $('#edit_id_barrio').val(String(p.id_barrio));
+                    });
+                    
+                    $('#modal-editar').modal('show');
+                } else {
+                    toastr.error(data.message || 'No se pudo obtener el proveedor');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al obtener proveedor');
+            });
+    }
+
+
+    function guardarProveedor(esEdicion) {
+        const datos = {
+            id_proveedor: esEdicion ? $('#edit_id_proveedor').val() : null,
+            ruc: esEdicion ? $('#edit_ruc').val().trim() : $('#ruc').val().trim(),
+            ruc_nro_identificador: esEdicion ? $('#edit_ruc_nro_identificador').val().trim() : $('#ruc_nro_identificador').val().trim(),
+            razon_social: esEdicion ? $('#edit_razon_social').val().trim() : $('#razon_social').val().trim(),
+            direccion: esEdicion ? $('#edit_direccion').val().trim() : $('#direccion').val().trim(),
+            email: esEdicion ? $('#edit_email').val().trim() : $('#email').val().trim(),
+            telefono: esEdicion ? $('#edit_telefono').val().trim() : $('#telefono').val().trim(),
+            id_pais: esEdicion ? $('#edit_id_pais').val() : $('#id_pais').val(),
+            id_departamento: esEdicion ? $('#edit_id_departamento').val() : $('#id_departamento').val(),
+            id_ciudad: esEdicion ? $('#edit_id_ciudad').val() : $('#id_ciudad').val(),
+            id_barrio: esEdicion ? $('#edit_id_barrio').val() : $('#id_barrio').val(),
+            tipo_persona: esEdicion ? $('#edit_tipo_persona').val() : $('#tipo_persona').val(),
+            observacion_saldo: esEdicion ? $('#edit_observacion_saldo').val().trim() : $('#observacion_saldo').val().trim(),
+            creacion_usuario: "{{ session.get('username', 'sistema') }}",
+            modificacion_usuario: "{{ session.get('username', 'sistema') }}"
+        };
+
+       if (!validarProveedor(datos)) {
+            return;
+        }
+        fetch(data_from_server.url_save_proveedor, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(datos)
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    toastr.success(data.message);
+
+                    if (esEdicion) {
+                        $('#modal-editar').modal('hide');
+                    } else {
+                        $('#modal-agregar').modal('hide');
+                        $('#form-agregar')[0].reset();
+                    }
+
+                    cargarProveedores();
+                } else {
+                    toastr.error(data.message || 'Error al guardar proveedor');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al guardar proveedor');
+            });
+    }
+
+
+    function eliminarProveedor(id, razonSocial) {
+        $('#delete_id_proveedor').val(id);
+        $('#mensaje-eliminar').html(
+            '¿Está seguro que desea eliminar el proveedor <strong>' + razonSocial + '</strong>?'
+        );
+
+        $('#modal-eliminar').modal('show');
+    }
+
+
+    function confirmarEliminar() {
+        const id = $('#delete_id_proveedor').val();
+        const url = data_from_server.url_delete_proveedor.replace('/0', '/' + id);
+
+        fetch(url, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            }
+        })
+            .then(response => response.json())
+            .then(data => {
+                if (data.success) {
+                    toastr.success(data.message);
+                    $('#modal-eliminar').modal('hide');
+                    cargarProveedores();
+                } else {
+                    toastr.error(data.message || 'No se pudo eliminar el proveedor');
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toastr.error('Error al eliminar proveedor. Puede estar relacionado con compras o facturas.');
+            });
+    }
+
+        function calcularDV(ruc) {
+                    let suma = 0;
+                    let peso = 2;
+
+                    for (let i = ruc.length - 1; i >= 0; i--) {
+                        suma += parseInt(ruc[i]) * peso;
+                        peso++;
+                        if (peso > 11) peso = 2;
+                    }
+
+                    let resto = suma % 11;
+                    let dv = 11 - resto;
+
+                    if (dv === 11) return 0;
+                    if (dv === 10) return 1;
+
+                    return dv;
+                }
+
+        $('#ruc').on('keypress', function (e) {
+            if (!/[0-9]/.test(e.key)) {
+                e.preventDefault();
+            }
+        });
+
+    function escapeHtml(text) {
+        return String(text)
+            .replace(/\\/g, '\\\\')
+            .replace(/'/g, "\\'")
+            .replace(/"/g, '&quot;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;');
+    }
+</script>
+{% endblock %}

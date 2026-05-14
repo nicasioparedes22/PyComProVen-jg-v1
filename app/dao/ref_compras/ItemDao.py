@@ -1,6 +1,54 @@
 from app.conexion.Conexion import Conexion
 
 class ItemDao:
+
+    def getItemsSinPT(self):
+        sqlItems = '''
+            SELECT
+            i.codigo_item,
+            i.descripcion AS item_descripcion,
+            i.costo,
+            i.codigo_de_barra,
+            i.stock_minimo,
+            i.stock_maximo,
+            i.fecha_vecimiento,
+            ti.descripcion  AS tipo_insumo,
+            um.descripcion AS unidad_medida,
+            imp.descripcion AS impuesto_descripcion,
+            imp.porcentaje  AS impuesto_porcentaje,
+            c.descripcion  AS categoria,
+            m.descripcion  AS marca,
+            e.descripcion  AS estado,
+            i.observaciones,
+            i.fecha_alta,
+            um.abreviatura as uni_abre,
+            i.requiere_lote,
+            i.id_impuesto,
+            imp.divisor_incluido,
+            imp.factor_aplicacion
+            FROM public.items AS i
+            INNER JOIN public.tipo_insumo ti ON i.id_tipo_insumo = ti.id
+            INNER JOIN public.unidad_medida um ON i.id_unidad_medida = um.id
+            INNER JOIN public.impuestos imp ON i.id_impuesto = imp.id
+            INNER JOIN public.categorias c ON i.id_categoria = c.id
+            INNER JOIN public.marcas m ON i.id_marca = m.id
+            INNER JOIN public.estados e ON i.id_estado = e.id where ti.descrip_corta <> 'PT';
+        '''
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+        try:
+            cur.execute(sqlItems)
+            return cur.fetchall()
+        except Exception as e:
+            print(f"Error al obtener los items: {e}")
+            return []
+        finally:
+            if cur is not None:
+                cur.close()
+            if con is not None:
+                con.close()
+
     def getItems(self):
         sqlItems = '''
             SELECT

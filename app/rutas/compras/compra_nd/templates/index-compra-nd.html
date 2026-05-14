@@ -603,7 +603,9 @@ function guardarNotaDebito() {
                 iva: ivaLinea,
                 porcentaje_iva: parseFloat($checkbox.data('tax-percentage')) || 0,
                 concepto: $conceptoInput.val() || '',
-                item_id: $checkbox.data('item-id')
+                item_id: $checkbox.data('item-id'),
+                descripcionText: $row.find('td:nth-child(3)').text().trim(),
+
 
             });
         }
@@ -631,11 +633,9 @@ function guardarNotaDebito() {
     detalleDebitar.forEach(item => {
         const $row = $(`.item-select[data-detalle-fc-id="${item.id_detalle_fc_original}"]`).closest('tr');
         const descripcion = $row.find('td:nth-child(3)').text();
-        
-console.log(detalleDebitar);
 
         resumenHtml += `<tr>
-            <td>${descripcion}</td>
+            <td>(${item.item_id}) ${item.descripcionText}</td>
             <td>${item.concepto || '-'}</td>
             <td class="text-right">${formatNumber(item.monto_debitado)}</td>
             <td class="text-right">${formatNumber(item.iva)}</td>

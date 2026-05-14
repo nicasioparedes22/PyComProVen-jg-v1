@@ -33,7 +33,7 @@ def index_pedidos_interno():
         listar_funcio = funcDao.getFuncionarios()
         lista_estados_sin_filtro = estadoDao.getEstado()
         lista_estados = [ item for item in lista_estados_sin_filtro if item[1].lower() in [ 'pendiente','utilizado','aprobado','anular']]
-        lista_items = itemDao.getItems()
+        lista_items = itemDao.getItemsSinPT()
 
         if lista_items:
             for item in lista_items:

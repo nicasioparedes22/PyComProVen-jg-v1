@@ -289,11 +289,11 @@ tr {
             <thead>
                 {% if loop.first %}
                 <tr>
-                    <th colspan="7" class="section-header">📦 Ciclos Físicos por Etapa</th>
+                    <th colspan="8" class="section-header">📦 Ciclos Físicos por Etapa</th>
                 </tr>
                 {% endif %}
                 <tr>
-                    <th colspan="7" style="background: #f9fbff; border: 1px solid #d0e3ff; text-align: left; padding: 8px;">
+                    <th colspan="8" style="background: #f9fbff; border: 1px solid #d0e3ff; text-align: left; padding: 8px;">
                         <strong style="color: #004085;">Etapa {{ etapa.numero or loop.index }}:</strong> {{ etapa.nombre }} &nbsp; | &nbsp;
                         <strong style="color: #004085;">Máquina:</strong> {{ etapa.maquina_nombre or 'PROCESO MANUAL' }}
                     </th>
@@ -306,6 +306,7 @@ tr {
                     <th>Estado</th>
                     <th>Fecha Inicio</th>
                     <th>Fecha Fin</th>
+                    <th>Tiempo Real</th>
                 </tr>
             </thead>
             <tbody>
@@ -325,8 +326,14 @@ tr {
                         {% set estado_css = 'pendiente' if ciclo.estado == 'pendiente' else ('proceso' if ciclo.estado == 'en_proceso' else ('completado' if ciclo.estado == 'completado' else 'anulado')) %}
                         <span class="badge badge-{{ estado_css }}">{{ ciclo.estado.title() }}</span>
                     </td>
+                    
                     <td class="text-center">{{ ciclo.fecha_inicio if ciclo.fecha_inicio else '-' }}</td>
                     <td class="text-center">{{ ciclo.fecha_fin if ciclo.fecha_fin else '-' }}</td>
+                    <td class="text-center">
+                        {{ "{:,.2f}".format(ciclo.tiempo_real_min or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} min
+                        <br>
+                        {{ "{:,.2f}".format(ciclo.tiempo_real_hs or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} hs
+                    </td>
                 </tr>
                 {% endfor %}
             </tbody>
@@ -337,22 +344,25 @@ tr {
     <!-- ========================== -->
     <!-- ✅ RESUMEN TIEMPO POR ETAPA (ÚNICA TABLA - TIEMPOS REALES) -->
     <!-- ========================== -->
-        {% if orden.resumen_horas_etapa %}
+
+            {% if orden.resumen_horas_etapa %}
             <table>
                 <thead>
                     <tr>
-                        <th colspan="5" class="section-header">⏱️ Tiempo de Producción por Etapa</th>
+                        <th colspan="6" class="section-header">⏱️ Tiempo trabajado por Etapa</th>
                     </tr>
                     <tr>
                         <th>Etapa</th>
                         <th class="text-center">Ciclos</th>
                         <th class="text-center">Operarios</th>
-                        <th class="text-right">Tiempo Real (min)</th>
+                        <th class="text-right">Tiempo Etapa (min)</th>
+                        <th class="text-right">Tiempo Etapa (hs)</th>
                         <th class="text-right">Tiempo Real (hs)</th>
                     </tr>
                 </thead>
                 <tbody>
                     {% set totales = {'minutos': 0, 'horas': 0} %}
+
                     {% for resumen in orden.resumen_horas_etapa %}
                     {% if totales.update({'minutos': totales.minutos + resumen.total_minutos, 'horas': totales.horas + resumen.total_horas}) %}{% endif %}
                     <tr>
@@ -361,19 +371,23 @@ tr {
                         <td class="text-center">{{ resumen.total_operarios }}</td>
                         <td class="text-right">{{ "{:,.2f}".format(resumen.total_minutos).replace(",", "@").replace(".", ",").replace("@", ".") }}</td>
                         <td class="text-right">{{ "{:,.2f}".format(resumen.total_horas).replace(",", "@").replace(".", ",").replace("@", ".") }}</td>
+                        <td class="text-right">
+                            {{ "{:,.2f}".format(orden.estadisticas.tiempo_real_orden_hs).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        </td>
                     </tr>
                     {% endfor %}
-                    
-                    <!-- FILA DE TOTALES -->
-                    <tr style="background: #e9f2ff; font-weight: bold;">
-                        <td colspan="3" class="text-right"><b>TOTAL TIEMPO DE PRODUCCIÓN:</b></td>
+
+                    <!-- TIEMPO REAL DE LA ORDEN -->
+                    <tr style="background: #d4edda; font-weight: bold;">
+                        <td colspan="4" class="text-right"><b>TIEMPO REAL DE LA ORDEN:</b></td>
                         <td class="text-right">
-                            <b>{{ "{:,.2f}".format(totales.minutos).replace(",", "@").replace(".", ",").replace("@", ".") }} min</b>
+                            <b>{{ "{:,.2f}".format(orden.estadisticas.tiempo_real_orden_min).replace(",", "@").replace(".", ",").replace("@", ".") }} min</b>
                         </td>
                         <td class="text-right">
-                            <b>{{ "{:,.2f}".format(totales.horas).replace(",", "@").replace(".", ",").replace("@", ".") }} hs</b>
+                            <b>{{ "{:,.2f}".format(orden.estadisticas.tiempo_real_orden_hs).replace(",", "@").replace(".", ",").replace("@", ".") }} hs</b>
                         </td>
                     </tr>
+
                 </tbody>
             </table>
             {% endif %}
@@ -457,22 +471,27 @@ tr {
                 {% for consumo in orden.consumos_mp %}
                 {% set costo_item = (consumo.cantidad_consumida * (consumo.precio_compra or 0)) %}
                 {% if totales_mp.update({'suma': totales_mp.suma + costo_item}) %}{% endif %}
-                <tr>
+                    <tr>
                     <td class="text-center">{{ consumo.items_codigo }}</td>
                     <td>{{ consumo.descripcion_item }}</td>
                     <td class="text-center">{{ consumo.unidad_medida }}</td>
+
                     <td class="text-right">
-                        {{ "{:,.6f}".format(consumo.cantidad_planificada).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {{ "{:,.2f}".format(consumo.cantidad_planificada or 0).replace(",", "@").replace(".", ",").replace("@", ".").replace(",00", "") }}
                     </td>
+
                     <td class="text-right">
-                        {{ "{:,.6f}".format(consumo.cantidad_consumida).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        {{ "{:,.2f}".format(consumo.cantidad_consumida or 0).replace(",", "@").replace(".", ",").replace("@", ".").replace(",00", "") }}
                     </td>
+
                     <td class="text-center">{{ consumo.lote_consumido or '-' }}</td>
+
                     <td class="text-right">
                         ₲ {{ "{:,.0f}".format(consumo.precio_compra or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
                     </td>
+
                     <td class="text-right">
-                        ₲ {{ "{:,.0f}".format(costo_item).replace(",", "@").replace(".", ",").replace("@", ".") }}
+                        ₲ {{ "{:,.0f}".format(costo_item or 0).replace(",", "@").replace(".", ",").replace("@", ".") }}
                     </td>
                 </tr>
                 {% endfor %}
@@ -495,7 +514,7 @@ tr {
     <table style="width:100%; border-collapse:collapse; margin-top:20px; page-break-inside:avoid;">
         <thead>
             <tr>
-                <th colspan="4" class="section-header">💰 Costos y Resumen de Producción</th>
+                <th colspan="5" class="section-header">💰 Costos y Resumen de Producción</th>
             </tr>
             <tr style="background:#f0f0f0;">
                 <th colspan="2" style="text-align:center; border:0.5px solid #ccc; padding:5px;">Costos</th>
@@ -568,13 +587,16 @@ tr {
                     {{ "{:,.0f}".format(total_procesado).replace(",", "@").replace(".", ",").replace("@", ".") }}
                 </td>
             </tr>
+   
             <tr>
-                <td colspan="2" style="border:none;"></td>
-                <td style="border:0.5px solid #ccc; padding:5px;"><b>Tiempo Total Producción:</b></td>
-                <td class="text-right" style="border:0.5px solid #ccc; padding:5px; font-weight:bold;">
-                    {{ "{:,.2f}".format(orden.estadisticas.total_minutos_trabajados or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} min
-                </td>
-            </tr>
+            <td colspan="2" style="border:none;"></td>
+            <td style="border:0.5px solid #ccc; padding:5px;"><b>Tiempo Real de la Orden:</b></td>
+            <td class="text-right" style="border:0.5px solid #ccc; padding:5px; font-weight:bold;">
+                {{ "{:,.2f}".format(orden.estadisticas.tiempo_real_orden_min or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} min
+                <br>
+                {{ "{:,.2f}".format(orden.estadisticas.tiempo_real_orden_hs or 0).replace(",", "@").replace(".", ",").replace("@", ".") }} hs
+            </td>
+            
             <tr style="background:#e9f2ff; font-weight:bold;">
                 <td colspan="2" style="border:none;"></td>
                 <td style="border:0.5px solid #ccc; padding:5px;"><b>Eficiencia (Buenas/Planificado):</b></td>

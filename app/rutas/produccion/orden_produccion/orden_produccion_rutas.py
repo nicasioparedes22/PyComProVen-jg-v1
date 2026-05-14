@@ -373,6 +373,20 @@ def calcular_lotes_etapas():
                 }
                 
                 etapas_procesadas.append(etapa_procesada)
+
+                print("cantidad_para_calculo:", cantidad_para_calculo)
+                print("capacidad_lote:", capacidad_lote)
+                print("tiempo_por_lote:", tiempo_por_lote)
+                print("tiempo_setup:", tiempo_setup)
+
+                porcentaje_uso = min(cantidad_para_calculo / capacidad_lote, 1.0)
+                tiempo_proporcional = tiempo_por_lote * porcentaje_uso
+                tiempo_real = max(tiempo_setup, tiempo_proporcional)
+
+                print("porcentaje_uso:", porcentaje_uso)
+                print("tiempo_proporcional:", tiempo_proporcional)
+                print("tiempo_estimado_final:", tiempo_real)
+
                 
             except Exception as e:
                 print(f"❌ Error procesando etapa {etapa_base_id}: {str(e)}")
@@ -809,6 +823,7 @@ def generar_pdf_orden_produccion():
         orden_dao = OrdenProduccionDao()
         orden_completa = orden_dao.obtener_orden_completa_para_pdf(id_orden)
 
+        print(orden_completa)
         if not orden_completa or not orden_completa.get('success'):
             return jsonify({'success': False, 'message': 'Orden no encontrada'}), 404
 
