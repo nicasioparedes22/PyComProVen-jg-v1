@@ -1,0 +1,174 @@
+@startuml
+
+actor Usuario
+
+boundary GUI_reportes_compras
+control Conexion
+
+entity proveedor
+entity estados
+
+entity pedido_compra_proveedor
+entity detalle_pedido_compra
+entity solicitud_de_pedido_interno
+
+entity presupuesto_compra
+entity detalle_presu
+
+entity orden_de_compra
+entity detalle_orden_de_compra
+
+entity factura_compra
+entity detalle_factura
+
+entity cab_nota_credito_debito
+entity detalle_nota_credito_debito
+
+entity mp_insumo
+entity impuesto
+entity unidad_medida
+
+== Carga Pantalla ==
+
+Usuario -> GUI_reportes_compras : ingresar modulo reportes
+GUI_reportes_compras -> Conexion : cargar filtros()
+
+Conexion -> proveedor : obtener proveedores
+proveedor --> Conexion : lista proveedores
+
+Conexion -> estados : obtener estados
+estados --> Conexion : lista estados
+
+Conexion --> GUI_reportes_compras : mostrar filtros
+GUI_reportes_compras --> Usuario : pantalla cargada
+
+== Buscar Reportes ==
+
+Usuario -> GUI_reportes_compras : buscarReportes()
+GUI_reportes_compras -> Conexion : enviar filtros
+
+alt Pedido Proveedor
+
+    Conexion -> pedido_compra_proveedor : consultar pedidos
+    pedido_compra_proveedor --> Conexion : cabeceras
+
+else Presupuesto Compra
+
+    Conexion -> presupuesto_compra : consultar presupuestos
+    presupuesto_compra --> Conexion : cabeceras
+
+else Orden Compra
+
+    Conexion -> orden_de_compra : consultar ordenes
+    orden_de_compra --> Conexion : cabeceras
+
+else Factura Compra
+
+    Conexion -> factura_compra : consultar facturas
+    factura_compra --> Conexion : cabeceras
+
+else Nota Credito / Debito
+
+    Conexion -> cab_nota_credito_debito : consultar notas
+    cab_nota_credito_debito --> Conexion : cabeceras
+
+end
+
+Conexion --> GUI_reportes_compras : resultados
+GUI_reportes_compras --> Usuario : mostrar tabla
+
+== Ver Detalle ==
+
+Usuario -> GUI_reportes_compras : verDetalle()
+GUI_reportes_compras -> Conexion : solicitar detalle
+
+alt Pedido Proveedor
+
+    Conexion -> pedido_compra_proveedor : obtener cabecera
+    Conexion -> detalle_pedido_compra : obtener detalle
+
+    detalle_pedido_compra -> mp_insumo : consultar item
+    mp_insumo -> unidad_medida : obtener unidad
+    mp_insumo -> impuesto : obtener impuesto
+
+    impuesto --> mp_insumo
+    unidad_medida --> mp_insumo
+    mp_insumo --> detalle_pedido_compra
+
+    detalle_pedido_compra --> Conexion
+
+else Presupuesto Compra
+
+    Conexion -> presupuesto_compra : obtener cabecera
+    Conexion -> detalle_presu : obtener detalle
+
+    detalle_presu -> mp_insumo : consultar item
+    mp_insumo -> unidad_medida : obtener unidad
+    mp_insumo -> impuesto : obtener impuesto
+
+    impuesto --> mp_insumo
+    unidad_medida --> mp_insumo
+    mp_insumo --> detalle_presu
+
+    detalle_presu --> Conexion
+
+else Orden Compra
+
+    Conexion -> orden_de_compra : obtener cabecera
+    Conexion -> detalle_orden_de_compra : obtener detalle
+
+    detalle_orden_de_compra -> mp_insumo : consultar item
+    mp_insumo -> unidad_medida : obtener unidad
+    mp_insumo -> impuesto : obtener impuesto
+
+    impuesto --> mp_insumo
+    unidad_medida --> mp_insumo
+    mp_insumo --> detalle_orden_de_compra
+
+    detalle_orden_de_compra --> Conexion
+
+else Factura Compra
+
+    Conexion -> factura_compra : obtener cabecera
+    Conexion -> detalle_factura : obtener detalle
+
+    detalle_factura -> mp_insumo : consultar item
+    mp_insumo -> unidad_medida : obtener unidad
+    mp_insumo -> impuesto : obtener impuesto
+
+    impuesto --> mp_insumo
+    unidad_medida --> mp_insumo
+    mp_insumo --> detalle_factura
+
+    detalle_factura --> Conexion
+
+else Nota Credito / Debito
+
+    Conexion -> cab_nota_credito_debito : obtener cabecera
+    Conexion -> detalle_nota_credito_debito : obtener detalle
+
+    detalle_nota_credito_debito -> mp_insumo : consultar item
+    mp_insumo -> impuesto : obtener impuesto
+
+    impuesto --> mp_insumo
+    mp_insumo --> detalle_nota_credito_debito
+
+    detalle_nota_credito_debito --> Conexion
+
+end
+
+Conexion --> GUI_reportes_compras : cabecera + detalle
+GUI_reportes_compras --> Usuario : mostrar detalle
+
+== Generar PDF ==
+
+Usuario -> GUI_reportes_compras : generarPDF()
+GUI_reportes_compras -> Conexion : generar_detalle_pdf()
+
+Conexion -> Conexion : render_template()
+Conexion -> Conexion : write_pdf()
+
+Conexion --> GUI_reportes_compras : PDF generado
+GUI_reportes_compras --> Usuario : visualizar PDF
+
+@enduml

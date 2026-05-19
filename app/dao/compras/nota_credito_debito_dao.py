@@ -228,7 +228,7 @@ class NotaCreditoDebitoDao:
                 FROM compra_detalle_nc dnc
                 INNER JOIN items i ON i.codigo_item = dnc.item_id
                 WHERE dnc.id_nota_credito = %s
-                ORDER BY dnc.id_detalle_nc
+                ORDER BY dnc.id_nota_credito
             ''', (id_nc,))
             
             items = []
@@ -425,7 +425,7 @@ class NotaCreditoDebitoDao:
                 FROM compra_detalle_nd dnd
                 INNER JOIN items i ON i.codigo_item = dnd.item_id
                 WHERE dnd.id_nota_debito = %s
-                ORDER BY dnd.id_detalle_nd
+                ORDER BY dnd.id_nota_debito
             ''', (id_nd,))
             
             items = []
@@ -829,4 +829,104 @@ class NotaCreditoDebitoDao:
             if con:
                 con.close()
 
+
+
+    def get_notas_credito_reporte(self, proveedor_id: Optional[int] = None,
+                        estado_id: Optional[int] = None,
+                        fecha_desde: Optional[str] = None,
+                        fecha_hasta: Optional[str] = None) -> List[Dict[str, Any]]:
+        """Listado de Notas de Crédito con filtros opcionales."""
+
+        filtros = []
+        params = []
+
+        if proveedor_id:
+            filtros.append("p.id_proveedor = %s")
+            params.append(proveedor_id)
+
+        if estado_id:
+            filtros.append("nc.estado_id = %s")
+            params.append(estado_id)
+
+        if fecha_desde:
+            filtros.append("nc.fecha_emision >= %s")
+            params.append(fecha_desde)
+
+        if fecha_hasta:
+            filtros.append("nc.fecha_emision <= %s")
+            params.append(fecha_hasta)
+
+        where = ("WHERE " + " AND ".join(filtros)) if filtros else ""
+
+        query = f'''
+            SELECT
+                nc.id_nota_credito,
+                nc.nro_nota_credito,
+                p.ruc || ' - ' || p.razon_social AS proveedor,
+                p.id_proveedor,
+                TO_CHAR(nc.fecha_emision, 'DD/MM/YYYY') AS fecha_emision,
+                nc.fecha_emision AS fecha_emision_iso,
+                nc.motivo,
+                nc.subtotal,
+                nc.total_iva,
+                nc.monto_total,
+                e.descripcion AS estado,
+                nc.estado_id,
+                cf.nro_factura AS nro_factura_original,
+                nc.id_factura_compra_original,
+                TO_CHAR(nc.fecha_creacion, 'DD/MM/YYYY HH24:MI') AS fecha_creacion,
+                u.username AS usuario_creacion
+            FROM compra_nota_credito nc
+            INNER JOIN compra_fac cf ON cf.id = nc.id_factura_compra_original
+            INNER JOIN proveedores p ON p.id_proveedor = cf.proveedor_id
+            INNER JOIN estados e ON e.id = nc.estado_id
+            LEFT JOIN usuarios u ON u.id_usuario = nc.usuario_creacion_id
+            {where}
+            ORDER BY nc.fecha_creacion DESC
+        '''
+
+        conexion = Conexion()
+        con = None
+        cur = None
+
+        try:
+            con = conexion.getConexion()
+            cur = con.cursor()
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
+            resultado = []
+            for row in rows:
+                resultado.append({
+                    'id_nota_credito': row[0],
+                    'nro_nota_credito': row[1],
+                    'proveedor': row[2],
+                    'id_proveedor': row[3],
+                    'fecha_emision': row[4],
+                    'fecha_emision_iso': str(row[5]) if row[5] else row[4],
+                    'motivo': row[6],
+                    'subtotal': float(row[7]) if row[7] else 0,
+                    'total_iva': float(row[8]) if row[8] else 0,
+                    'monto_total': float(row[9]) if row[9] else 0,
+                    'estado': row[10],
+                    'estado_id': row[11],
+                    'nro_factura_original': row[12],
+                    'id_factura_original': row[13],
+                    'fecha_creacion': row[14],
+                    'usuario_creacion': row[15],
+                })
+
+            return resultado
+
+        except Exception as e:
+            print(f"[ERROR] get_notas_credito: {e}")
+            import traceback
+            traceback.print_exc()
+            return []
+
+        finally:
+            if cur:
+                cur.close()
+            if con:
+                con.close()
     

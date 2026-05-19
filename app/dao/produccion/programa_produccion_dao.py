@@ -694,7 +694,101 @@ class ProgramaProduccionDao:
                 con.close()
 
 
-  
+##nuevo metodo para reportes 
+
+    def obtener_reporte_programa_produccion(self, programa_id):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
+        try:
+
+
+            sql = '''
+            SELECT 
+                p.id_programa,
+                p.nombre_produccion,
+                p.periodo_producir,
+                p.fecha_programa,
+                p.total_producir,
+                p.username_creador,
+                p.observaciones,
+                e.descripcion AS estadoCabecera,
+                CONCAT('( ', ppd.codigo_item, ' ) ', i.descripcion) AS producto,
+                ppd.estado_op as estado_item_pro,
+                COALESCE(op.cantidad_planificada, 0) AS cantidad_planificada,
+                COALESCE(cc.cantidad_total, 0) AS cantidad_producida,
+                COALESCE(cc.cantidad_aprobada, 0) AS cantidad_aprobada,
+                COALESCE(cc.cantidad_rechazada, 0) AS cantidad_rechazada,
+                COALESCE(det.costo_total, 0) AS costo_total,
+                COALESCE(det.costo_unitario, 0) AS costo_unitario
+                FROM programa_produccion p
+                JOIN programa_produccion_detalle ppd 
+                    ON ppd.id_programa = p.id_programa
+                JOIN items i 
+                    ON i.codigo_item = ppd.codigo_item
+                LEFT JOIN orden_produccion_cabecera op 
+                    ON op.programa_produccion_id = p.id_programa
+                AND op.producto_id = ppd.codigo_item
+                AND op.activo = TRUE
+                LEFT JOIN prod_cc_cabecera cc 
+                    ON cc.orden_produccion_id = op.id
+                AND cc.activo = TRUE
+                LEFT JOIN prod_costos_op c 
+                    ON c.orden_produccion_id = op.id
+                AND c.activo = TRUE
+                LEFT JOIN prod_costos_op_detalle det 
+                    ON det.prod_costos_op_id = c.id
+                AND det.activo = TRUE
+                LEFT JOIN estados e 
+                    ON p.id_estado = e.id
+                where  p.id_programa = %s
+                ORDER BY ppd.codigo_item
+                '''
+            cur.execute(sql, (programa_id,))
+            rows = cur.fetchall()
+
+            if not rows:
+                return None
+            
+            cabecera = {
+            'id_programa': rows[0][0],
+            'nombre_produccion': rows[0][1],
+            'periodo_producir': rows[0][2],
+            'fecha_programa': rows[0][3].strftime('%Y-%m-%d') if rows[0][3] else '',
+            'total_producir': float(rows[0][4] or 0),
+            'username_creador': rows[0][5] or '',
+            'observaciones': rows[0][6] or '',
+            'estado': rows[0][7] or ''
+           }
+            detalle = []
+            for row in rows:
+                detalle.append({
+                        'producto': row[8],
+                        'estado_item_pro': row[9],
+                        'cantidad_planificada': float(row[10] or 0),
+                        'cantidad_producida': float(row[11] or 0),
+                        'cantidad_aprobada': float(row[12] or 0),
+                        'cantidad_rechazada': float(row[13] or 0),
+                        'costo_total': float(row[14] or 0),
+                        'costo_unitario': float(row[15] or 0)
+                })
+            return {
+                'cabecera': cabecera,
+                'detalle': detalle
+            }
+        except Exception as e:
+            print(f"Error en reporte:  {str(e)}")
+            return None
         
+        finally:
+            cur.close()
+            con.close()
+
+          
+
+
+    
+            
 
 

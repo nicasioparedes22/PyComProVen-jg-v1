@@ -945,7 +945,8 @@ class FacturaCompraDAO:
                 COALESCE(cp.saldo_pendiente, cf.total) AS saldo_pendiente,
                 cf.orden_compra_id,
                 cf.sucursal_id,
-                cf.creacion_fecha
+                cf.creacion_fecha,
+                p.id_proveedor
             FROM compra_fac cf
             INNER JOIN proveedores p 
                 ON cf.proveedor_id = p.id_proveedor
@@ -987,6 +988,7 @@ class FacturaCompraDAO:
                     'orden_compra_id': row[10],
                     'sucursal_id': row[11],
                     'creacion_fecha': to_iso_date(row[12]) if row[12] else '',
+                    'id_proveedor': row[13],
                 })
 
         except psycopg2.Error as e:

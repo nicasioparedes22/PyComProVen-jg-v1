@@ -17,7 +17,8 @@ class PresupuestoProveedorDAO:
                       p.ruc_nro_identificador AS ruc,
                     p.razon_social AS nombre_proveedor,
                     u.username AS nombre_usuario, 
-                    e_cot.descripcion AS descripcion_estado_cotizacion
+                    e_cot.descripcion AS descripcion_estado_cotizacion,
+                    p.id_proveedor
                 FROM
                     public.cotizacion_proveedor AS cp
                 LEFT JOIN
@@ -54,6 +55,7 @@ class PresupuestoProveedorDAO:
                         'nombre_proveedor': pedido[8],
                         'nombre_usuario': pedido[9],
                         'descripcion_estado_cotizacion': pedido[10],
+                        'id_proveedor': pedido[11]
                     }
          
            

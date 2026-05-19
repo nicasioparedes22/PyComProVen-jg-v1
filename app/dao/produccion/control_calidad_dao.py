@@ -454,7 +454,8 @@ class ControlCalidadDao:
                         ELSE 'RECHAZADO'
                     END as resultado,
                     COALESCE(d.observaciones, cc.observaciones, '') as observaciones,
-                    cc.estado_id
+                    cc.estado_id,
+                    cc.id 
                 FROM prod_cc_cabecera cc
                 INNER JOIN orden_produccion_cabecera op ON op.id = cc.orden_produccion_id
                 INNER JOIN prod_cc_detalle d ON d.cc_cabecera_id = cc.id

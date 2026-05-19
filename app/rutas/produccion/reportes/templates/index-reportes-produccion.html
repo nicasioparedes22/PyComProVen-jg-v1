@@ -155,6 +155,13 @@ $(document).ready(function() {
 
     // Configuración de columnas según tipo de reporte
     const configuracionColumnas = {
+
+        'programa_produccion': {
+                columnas: ['ID', 'Nombre Producción', 'Periodo', 'Fecha Programa', 'Total a Producir'],
+                campos: ['id', 'nombre_produccion', 'periodo_producir', 'fecha_programa', 'total_producir'],
+                mostrarTotal: false,
+                tipoTotal: 'programa_produccion'
+            },
         'ordenes_produccion': {
             columnas: ['Nro. Orden', 'Fecha', 'Producto', 'Cant. Planif.', 'Cant. Produc.', '% Avance', 'Estado', 'Máquina'],
             campos: ['nro_orden', 'fecha', 'producto', 'cant_planificada', 'cant_producida', 'porcentaje', 'estado', 'maquina'],
@@ -180,8 +187,28 @@ $(document).ready(function() {
             tipoTotal: 'calidad'
         },
         'costos_produccion': {
-            columnas: ['Nro. Orden', 'Fecha', 'Producto', 'Cantidad', 'Costo MP', 'Costo MO', 'Costo Ind.', 'Costo Total', 'Costo Unit.'],
-            campos: ['nro_orden', 'fecha', 'producto', 'cantidad', 'costo_mp', 'costo_mo', 'costo_indirecto', 'costo_total', 'costo_unitario'],
+            columnas: [
+                'Nro. Orden',
+                'Fecha Fin',
+                'Producto',
+                'Cant. Planificada',
+                'Cant. Aprobada',
+                'Estado Costo',
+                'Revisión',
+                'Costo Total',
+                'Costo Unit.'
+            ],
+            campos: [
+                'nro_orden',
+                'fecha',
+                'producto',
+                'cantidad_planificada',
+                'cantidad_aprobada',
+                'estado_costo',
+                'nro_revision',
+                'costo_total',
+                'costo_unitario'
+            ],
             mostrarTotal: true,
             tipoTotal: 'costos'
         },
@@ -285,6 +312,7 @@ $(document).ready(function() {
         config.columnas.forEach(columna => {
             headerHTML += `<th>${columna}</th>`;
         });
+        headerHTML += `<th class="text-center">Detalle</th>`;
         $('#headerTabla').html(headerHTML);
 
         // Construir body
@@ -297,8 +325,8 @@ $(document).ready(function() {
                 let valor = item[campo] !== undefined ? item[campo] : '';
                 
                 // Formatear valores especiales
-                if (['cant_planificada', 'cant_producida', 'cantidad_consumida', 'cantidad_total', 
-                     'cantidad_inspeccionada', 'cantidad_aprobada', 'cantidad_rechazada', 'cantidad',
+                if (['cant_planificada', 'cant_producida', 'cantidad_consumida', 'cantidad_total','cantidad_planificada',
+                     'cantidad_inspeccionada', 'cantidad_aprobada', 'cantidad_rechazada', 'cantidad','total_producir',
                      'nro_ordenes', 'nro_operaciones'].includes(campo)) {
                     valor = formatearNumero(parseFloat(valor || 0), 0);
                 } else if (['costo_mp', 'costo_mo', 'costo_indirecto', 'costo_total', 'costo_unitario'].includes(campo)) {
@@ -310,10 +338,23 @@ $(document).ready(function() {
                 } else if (campo === 'fecha') {
                     valor = formatearFecha(valor);
                 }
+
                 
-                bodyHTML += `<td>${valor}</td>`;
+                
+            bodyHTML += `<td>${valor}</td>`;
             });
+                bodyHTML += `
+                    <td class="text-center">
+                        <a href="/produccion/generar-detalle-pdf/${tipoReporte}/${item.id}" 
+                        target="_blank" 
+                        class="btn btn-info btn-sm">
+                            <i class="fas fa-eye"></i> Detalle
+                        </a>
+                    </td>
+                `;
+
             bodyHTML += '</tr>';
+
             
             // Acumular totales
             acumularTotales(totales, item, config.tipoTotal);

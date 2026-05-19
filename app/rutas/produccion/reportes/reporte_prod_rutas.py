@@ -1,14 +1,41 @@
-from flask import Blueprint, session, render_template, request, redirect, url_for, jsonify, flash, make_response
+import os
+import io
+from io import BytesIO
+from datetime import datetime, timedelta
+from decimal import Decimal
+
+from flask import (
+    Blueprint,
+    session,
+    render_template,
+    request,
+    redirect,
+    url_for,
+    jsonify,
+    flash,
+    make_response,
+    send_file
+)
+
+from jinja2 import Environment, FileSystemLoader
+from weasyprint import HTML
+
 from app.router import get_segment
-from datetime import datetime
+
 from app.dao.ref_sistema.EstadoDao import EstadoDao
 from app.dao.produccion.orden_produccion_dao import OrdenProduccionDao
 from app.dao.produccion.costos_produccion_dao import CostosProduccionDao
 from app.dao.produccion.gestionar_materia_prima_dao import GestionarMateriaPrimaDao
 from app.dao.produccion.control_calidad_dao import ControlCalidadDao
 from app.dao.produccion.prod_operaciones_dao import ProdOperacionesDAO
-from weasyprint import HTML
-import io
+from app.dao.produccion.programa_produccion_dao import ProgramaProduccionDao
+
+from app.rutas.referencial.sistema.complementos.fechas import (
+    to_iso_date,
+    to_human_date,
+    fecha_hora_actual_gmt
+)
+
 
 reportes_produccion_bp = Blueprint('reportes_produccion', __name__, template_folder='templates')
 
@@ -36,12 +63,9 @@ def index_reportes_produccion():
     
     # Tipos de reportes disponibles
     tipos_reportes = [
+        {'id': 'programa_produccion', 'nombre': 'Programa de Producción'},
         {'id': 'ordenes_produccion', 'nombre': 'Órdenes de Producción'},
-        {'id': 'consumo_materia_prima', 'nombre': 'Consumo de Materia Prima'},
-        {'id': 'produccion_por_producto', 'nombre': 'Producción por Producto'},
-        {'id': 'control_calidad', 'nombre': 'Control de Calidad'},
         {'id': 'costos_produccion', 'nombre': 'Costos de Producción'},
-        {'id': 'eficiencia_maquinas', 'nombre': 'Eficiencia por Máquina'}
     ]
     
     return render_template('index-reportes-produccion.html',
@@ -70,8 +94,39 @@ def obtener_datos_reporte():
         
         # Obtener datos según el tipo de reporte
         datos = []
-        
-        if tipo_reporte == 'ordenes_produccion':
+
+        if tipo_reporte == 'programa_produccion':
+            dao = ProgramaProduccionDao()
+            programas = dao.listar_programa_produccion_activos()
+
+            for programa in programas:
+                incluir = True
+
+                if fecha_desde and programa.get('fecha_programa'):
+                    if programa['fecha_programa'] < fecha_desde:
+                        incluir = False
+
+                if fecha_hasta and programa.get('fecha_programa'):
+                    if programa['fecha_programa'] > fecha_hasta:
+                        incluir = False
+
+                if id_estado and str(id_estado) != '':
+                    if programa.get('id_estado') != int(id_estado):
+                        incluir = False
+
+                if incluir:
+                    datos.append({
+                        'id': programa.get('id_programa'),
+                        'nombre_produccion': programa.get('nombre_produccion', ''),
+                        'periodo_producir': programa.get('periodo_producir', ''),
+                        'fecha_programa': programa.get('fecha_programa', ''),
+                        'total_producir': programa.get('total_producir', 0),
+                        'estado': programa.get('estado', ''),
+                        'usuario': programa.get('username_creador', ''),
+                        'observaciones': programa.get('observaciones', '')
+                    })
+                
+        elif tipo_reporte == 'ordenes_produccion':
             dao = OrdenProduccionDao()
             # Obtener todas las órdenes de producción
             ordenes = dao.get_all_ordenes()
@@ -108,7 +163,8 @@ def obtener_datos_reporte():
                         'cant_producida': cant_producida,
                         'porcentaje': round(porcentaje, 2),
                         'estado': orden.get('descripcion_estado', ''),
-                        'maquina': orden.get('descripcion_maquina', '')
+                        'maquina': orden.get('descripcion_maquina', ''),
+                        'id': orden.get('id_orden_produccion',0)
                     })
             
         elif tipo_reporte == 'consumo_materia_prima':
@@ -214,7 +270,8 @@ def obtener_datos_reporte():
                         'cantidad_aprobada': float(inspeccion.get('cantidad_aprobada', 0)),
                         'cantidad_rechazada': float(inspeccion.get('cantidad_rechazada', 0)),
                         'resultado': inspeccion.get('resultado', ''),
-                        'observaciones': inspeccion.get('observaciones', '')
+                        'observaciones': inspeccion.get('observaciones', ''),
+                        'id': inspeccion.get('id', 0)
                     })
             
         elif tipo_reporte == 'costos_produccion':
@@ -241,15 +298,18 @@ def obtener_datos_reporte():
                     costo_total = costo_mp + costo_mo + costo_indirecto
                     
                     datos.append({
-                        'nro_orden': costo.get('nro_orden_produccion', ''),
-                        'fecha': costo.get('fecha_orden', ''),
-                        'producto': costo.get('descripcion_producto', ''),
-                        'cantidad': float(costo.get('cantidad_producida', 0)),
-                        'costo_mp': costo_mp,
-                        'costo_mo': costo_mo,
-                        'costo_indirecto': costo_indirecto,
-                        'costo_total': costo_total,
-                        'costo_unitario': costo_total / float(costo.get('cantidad_producida', 1)) if costo.get('cantidad_producida', 0) > 0 else 0
+                               'id': costo.get('orden_id', 0),
+                                'nro_orden': costo.get('nro_orden', ''),
+                                'fecha': costo.get('fecha_fin', ''),
+                                'producto': costo.get('producto_descripcion', ''),
+                                'cantidad_planificada': float(costo.get('cantidad_planificada') or 0),
+                                'cantidad_aprobada': float(costo.get('cantidad_aprobada') or 0),
+                                'estado_costo': costo.get('costo_estado', 'Sin costo'),
+                                'nro_revision': costo.get('nro_revision', ''),
+                                'costo_total': float(costo.get('costo_total') or 0),
+                                'costo_unitario': float(costo.get('costo_unitario') or 0),
+                                'usuario_confirmo': costo.get('usuario_confirmo', ''),
+                                'fecha_confirmacion': costo.get('fecha_confirmacion', '')
                     })
             
         elif tipo_reporte == 'eficiencia_maquinas':
@@ -426,3 +486,114 @@ def calcular_totales(tipo_reporte, datos):
         totales['total_operaciones'] = sum(int(item.get('nro_operaciones', 0)) for item in datos)
     
     return totales
+
+
+
+@reportes_produccion_bp.route('/generar-detalle-pdf/<tipo_reporte>/<int:id_movimiento>')
+def generar_detalle_pdf(tipo_reporte, id_movimiento):
+    detalle_materia_prima = []
+    detalle_mano_obra = []
+    try:
+        cabecera = None
+        detalle = []
+        titulo = ''
+
+        if tipo_reporte == 'programa_produccion':
+            dao = ProgramaProduccionDao()
+            titulo = 'Programa de Producción'
+
+            data  = dao.obtener_reporte_programa_produccion(id_movimiento)
+           
+            cabecera = data['cabecera']
+            detalle = data['detalle']
+
+        elif tipo_reporte == 'costos_produccion':
+            dao = CostosProduccionDao()
+            titulo = 'Costo de Producción'
+
+            data = dao.obtener_reporte_costo_produccion(id_movimiento)
+
+            cabecera = data['cabecera']
+            detalle_materia_prima = data['detalle_materia_prima']
+            detalle_mano_obra = data['detalle_mano_obra']
+
+
+
+        elif tipo_reporte == 'ordenes_produccion':
+            id_orden = id_movimiento
+
+            orden_dao = OrdenProduccionDao()
+            orden_completa = orden_dao.obtener_orden_completa_para_pdf(id_orden)
+
+            if not orden_completa or not orden_completa.get('success'):
+                return 'Orden no encontrada', 404
+
+            current_dir = os.path.dirname(os.path.abspath(__file__))
+
+            template_dir = os.path.abspath(os.path.join(
+                current_dir,
+                '..',
+                'orden_produccion',
+                'templates'
+            ))
+
+            env = Environment(
+                loader=FileSystemLoader(template_dir),
+                autoescape=True
+            )
+
+            env.filters['to_human_date'] = to_human_date
+            env.filters['to_iso_date'] = to_iso_date
+
+            template = env.get_template('orden-produccion-pdf.html')
+
+            html_renderizado = template.render(
+                orden=orden_completa,
+                fecha_generacion=datetime.now().strftime('%d/%m/%Y %H:%M:%S'),
+                to_human_date=to_human_date,
+                to_iso_date=to_iso_date
+            )
+
+            pdf_bytes = BytesIO()
+            HTML(string=html_renderizado).write_pdf(pdf_bytes)
+            pdf_bytes.seek(0)
+
+            nombre_pdf = f"orden_produccion_{orden_completa['cabecera']['nro_orden']}.pdf"
+
+            response = send_file(
+                pdf_bytes,
+                mimetype='application/pdf',
+                as_attachment=False,
+                download_name=nombre_pdf
+            )
+
+            response.headers['Content-Disposition'] = f'inline; filename="{nombre_pdf}"'
+            return response
+
+
+        else:
+            return 'Tipo de reporte no válido', 400
+
+        if not cabecera:
+            return 'No se encontró la cabecera del movimiento', 404
+
+        html = render_template(
+            'detalle-reporte-produccion-pdf.html',
+            titulo=titulo,
+            tipo_reporte=tipo_reporte,
+            cabecera=cabecera,
+            detalle=detalle,
+            detalle_materia_prima=detalle_materia_prima,
+            detalle_mano_obra=detalle_mano_obra
+        )
+
+        pdf = HTML(string=html).write_pdf()
+
+        response = make_response(pdf)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = 'inline; filename=detalle_reporte_produccion.pdf'
+        return response
+
+    except Exception as e:
+        print(f"Error generando detalle PDF producción: {str(e)}")
+        return f"Error generando detalle PDF producción: {str(e)}", 500

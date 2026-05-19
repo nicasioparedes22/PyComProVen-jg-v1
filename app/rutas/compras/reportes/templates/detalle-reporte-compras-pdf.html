@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .subtitulo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            background: #2c3e50;
+            color: white;
+            padding: 6px;
+            font-weight: bold;
+            margin-top: 12px;
+            margin-bottom: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+
+        th, td {
+            border: 1px solid #999;
+            padding: 5px;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+    </style>
+</head>
+<body>
+
+<h1>{{ titulo }}</h1>
+<div class="subtitulo">Reporte con Cabecera y Detalle</div>
+
+<div class="section-title">Cabecera</div>
+
+
+
+
+{% if tipo_reporte == 'orden_compra' %}
+
+<table>
+    <tr>
+        <th>Nro. Orden</th>
+        <td>{{ cabecera.numero_documento or cabecera.nro_documento }}</td>
+        <th>Fecha Emisión</th>
+        <td>{{ cabecera.fecha_emision }}</td>
+    </tr>
+    <tr>
+        <th>Fecha Entrega</th>
+        <td>{{ cabecera.fecha_entrega }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado_descripcion or cabecera.estado }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>
+            {% if cabecera.cotizacion %}
+                {{ cabecera.cotizacion.razon_social }}
+            {% else %}
+                {{ cabecera.razon_social }}
+            {% endif %}
+        </td>
+        <th>RUC</th>
+        <td>
+            {% if cabecera.cotizacion %}
+                {{ cabecera.cotizacion.ruc }}
+            {% else %}
+                {{ cabecera.ruc }}
+            {% endif %}
+        </td>
+    </tr>
+    <tr>
+        <th>Total</th>
+        <td colspan="3" class="text-right">
+            {{ "{:,.0f}".format(cabecera.total_general or cabecera.total or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+{% elif tipo_reporte == 'factura_compra' %}
+
+<table>
+    <tr>
+        <th>Nro. Factura</th>
+        <td>{{ cabecera.nro_factura }}</td>
+        <th>Fecha</th>
+        <td>{{ cabecera.fecha_emision }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.razon_social_proveedor }}</td>
+        <th>RUC</th>
+        <td>{{ cabecera.ruc_proveedor }}</td>
+    </tr>
+    <tr>
+        <th>Estado</th>
+        <td>{{ cabecera.estado_factura }}</td>
+        <th>Total</th>
+        <td class="text-right">
+            {{ "{:,.0f}".format(cabecera.total or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+
+{% elif tipo_reporte == 'nota_credito' %}
+
+<table>
+    <tr>
+        <th>Nro. Nota Crédito</th>
+        <td>{{ cabecera.nro_nota_credito }}</td>
+        <th>Fecha Emisión</th>
+        <td>{{ cabecera.fecha_emision }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.proveedor }}</td>
+        <th>Factura Original</th>
+        <td>{{ cabecera.nro_factura_original }}</td>
+    </tr>
+    <tr>
+        <th>Motivo</th>
+        <td>{{ cabecera.motivo }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado }}</td>
+    </tr>
+    <tr>
+        <th>Total IVA</th>
+        <td colspan="3" class="text-right">
+         {{ "{:,.0f}".format(cabecera.total_iva or 0).replace(',', '.') }}</td>
+    </tr>
+    <tr>
+        <th>Monto Total</th>
+        <td colspan="3" class="text-right">
+            {{ "{:,.0f}".format(cabecera.monto_total or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+
+{% elif tipo_reporte == 'nota_credito' %}
+
+<table>
+    <tr>
+        <th>Nro. Nota Crédito</th>
+        <td>{{ cabecera.nro_nota_credito }}</td>
+        <th>Fecha Emisión</th>
+        <td>{{ cabecera.fecha_emision }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.proveedor }}</td>
+        <th>Factura Original</th>
+        <td>{{ cabecera.nro_factura_original }}</td>
+    </tr>
+    <tr>
+        <th>Motivo</th>
+        <td>{{ cabecera.motivo }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado }}</td>
+    </tr>
+    <tr>
+        <th>Total IVA</th>
+        <td colspan="3" class="text-right">
+         {{ "{:,.0f}".format(cabecera.total_iva or 0).replace(',', '.') }}</td>
+    </tr>
+    <tr>
+        <th>Monto Total</th>
+        <td colspan="3" class="text-right">
+            {{ "{:,.0f}".format(cabecera.monto_total or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+{% elif tipo_reporte == 'nota_debito' %}
+
+<table>
+    <tr>
+        <th>Nro. Nota Débito</th>
+        <td>{{ cabecera.nro_nota_debito }}</td>
+        <th>Fecha Emisión</th>
+        <td>{{ cabecera.fecha_emision }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.proveedor }}</td>
+        <th>Factura Original</th>
+        <td>{{ cabecera.nro_factura_original }}</td>
+    </tr>
+    <tr>
+        <th>Motivo</th>
+        <td>{{ cabecera.motivo }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado }}</td>
+    </tr>
+    <tr>
+   
+        <th>Total IVA</th>
+        <td colspan="3" class="text-right">
+            {{ "{:,.0f}".format(cabecera.total_iva or 0).replace(',', '.') }}
+        </td>
+    </tr>
+    <tr>
+        <th>Monto Total</th>
+        <td colspan="3" class="text-right">
+            {{ "{:,.0f}".format(cabecera.monto_total or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+
+{% elif tipo_reporte == 'presupuesto_proveedor' %}
+
+<table>
+    <tr>
+        <th>Nro. Presupuesto</th>
+        <td>{{ cabecera.nro_presupuesto }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado_presupuesto }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.ruc }} - {{ cabecera.razon_social }}</td>
+        <th>Pedido Compra</th>
+        <td>{{ cabecera.nro_pedido }}</td>
+    </tr>
+    <tr>
+        <th>Fecha Vigencia</th>
+        <td>{{ cabecera.fecha_vigencia }}</td>
+        <th>Fecha Vencimiento</th>
+        <td>{{ cabecera.fecha_vencimiento }}</td>
+    </tr>
+    <tr>
+        <th>Fecha Entrega</th>
+        <td>{{ cabecera.fecha_entrega }}</td>
+        <th>Observación</th>
+        <td>{{ cabecera.observacion_cabecera }}</td>
+    </tr>
+</table>
+
+
+{% elif tipo_reporte == 'pedido_proveedor' %}
+
+<table>
+    <tr>
+        <th>Nro. Pedido</th>
+        <td>{{ cabecera.nro_pedido }}</td>
+        <th>Fecha Pedido</th>
+        <td>{{ cabecera.fecha_pedido }}</td>
+    </tr>
+    <tr>
+        <th>Proveedor</th>
+        <td>{{ cabecera.proveedor or cabecera.razon_social }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado or cabecera.estado_pedido }}</td>
+    </tr>
+    <tr>
+        <th>Observación</th>
+        <td colspan="3">{{ cabecera.observacion }}</td>
+    </tr>
+</table>
+
+{% else %}
+
+
+<table>
+    <tr>
+        <th>Movimiento</th>
+        <td>{{ titulo }}</td>
+        <th>ID</th>
+        <td>{{ cabecera.id or cabecera.id_movimiento }}</td>
+    </tr>
+</table>
+
+{% endif %}
+
+<div class="section-title">Detalle</div>
+<table>
+    <thead>
+        <tr>
+            {% if tipo_reporte == 'orden_compra' %}
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Unidad</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>Subtotal</th>
+            {% elif tipo_reporte == 'factura_compra' %}
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>IVA</th>
+                <th>Tipo IVA</th>
+                <th>Sub Total</th>
+
+            {% elif tipo_reporte == 'nota_credito' %}
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>IVA</th>
+                <th>Subtotal</th>
+
+            {% elif tipo_reporte == 'nota_debito' %}
+                <th>Producto</th>
+                <th>Concepto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>IVA</th>
+                <th>Total</th>
+
+            {% elif tipo_reporte == 'presupuesto_proveedor' %}
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Marca</th>
+                <th>Unidad</th>
+                <th>Cant. Pedido</th>
+                <th>Cant. Cotizada</th>
+                <th>Precio Unitario</th>
+                <th>IVA</th>
+
+            {% elif tipo_reporte == 'pedido_proveedor' %}
+                <th>Código</th>
+                <th>Descripción</th>
+                <th>Unidad</th>
+                <th>Cantidad</th>
+
+            {% else %}
+                <th>Producto</th>
+                <th>Cantidad</th>
+                <th>Precio Unitario</th>
+                <th>Subtotal</th>
+            {% endif %}
+        </tr>
+    </thead>
+    <tbody>
+        {% for item in detalle %}
+            {% if tipo_reporte == 'orden_compra' %}
+            <tr>
+                <td>{{ item.codigo_item }}</td>
+                <td>{{ item.descripcion }}</td>
+                <td>{{ item.unidad_medida }}</td>
+                <td class="text-right">{{ item.cantidad }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format((item.cantidad or 0) * (item.precio_unitario or 0)).replace(',', '.') }}</td>
+            </tr>
+
+            {% elif tipo_reporte == 'factura_compra' %}
+            <tr>
+                <td>{{ item.descripcion }}</td>
+                <td class="text-right">{{ item.cantidad }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.iva_item or item.iva or 0).replace(',', '.') }}</td>
+                <td>{{ item.descripcion_iva }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.valor_total or 0).replace(',', '.') }}</td>
+            </tr>
+
+            {% elif tipo_reporte == 'nota_credito' %}
+            <tr>
+                <td>{{ item.descripcion }}</td>
+                <td class="text-right">{{ item.cantidad }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.iva_linea or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.total_linea or 0).replace(',', '.') }}</td>
+            </tr>
+
+            {% elif tipo_reporte == 'nota_debito' %}
+                <tr>
+                    <td>{{ item.descripcion }}</td>
+                    <td>{{ item.concepto }}</td>
+                    <td class="text-right">{{ item.cantidad }}</td>
+                    <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or 0).replace(',', '.') }}</td>
+                    <td class="text-right">{{ "{:,.0f}".format(item.iva_linea or 0).replace(',', '.') }}</td>
+                    <td class="text-right">{{ "{:,.0f}".format(item.total_linea or item.monto_debitado or 0).replace(',', '.') }}</td>
+                </tr>
+
+            {% elif tipo_reporte == 'presupuesto_proveedor' %}
+                <tr>
+                    <td>{{ item.codigo_item }}</td>
+                    <td>{{ item.descripcion }}</td>
+                    <td>{{ item.marca }}</td>
+                    <td>{{ item.unidad_medida }}</td>
+                    <td class="text-right">{{ item.cantidad_pedido }}</td>
+                    <td class="text-right">{{ item.cantidad_cotizada }}</td>
+                    <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or 0).replace(',', '.') }}</td>
+                    <td>{{ item.impuesto_descripcion }}</td>
+                </tr>
+
+
+            {% elif tipo_reporte == 'pedido_proveedor' %}
+                <tr>
+                    <td>{{ item.codigo_item }}</td>
+                    <td>{{ item.descripcion }}</td>
+                    <td>{{ item.unidad_medida }}</td>
+                    <td class="text-right">{{ item.cantidad }}</td>
+                </tr>
+                            
+
+            {% else %}
+            <tr>
+                <td>{{ item.producto or item.descripcion }}</td>
+                <td class="text-right">{{ item.cantidad }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.precio_unitario or item.precio or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.subtotal or item.total or item.valor_total or 0).replace(',', '.') }}</td>
+            </tr>
+            {% endif %}
+        {% endfor %}
+    </tbody>
+</table>
+
+</body>
+</html>

@@ -690,69 +690,314 @@ class CostosProduccionDao:
             cur.close()
             con.close()
 
-    def get_costos_por_periodo(self, fecha_desde, fecha_hasta):
-        """
-        Obtiene los costos de producción por orden en un período
-        """
+
+
+
+    def get_costos_por_periodo(self, fecha_desde=None, fecha_hasta=None):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
         try:
             query = """
-                SELECT 
-                    op.nro_orden_produccion,
-                    op.fecha_inicio_solo as fecha_orden,
-                    p.descripcion as descripcion_producto,
-                    op.cantidad_producida,
-                    COALESCE(SUM(ch.cantidad * ch.precio_compra), 0) as costo_materia_prima,
-                    COALESCE(cpo.total_costo_mo, 0) as costo_mano_obra,
-                    0 as costo_indirecto
-                FROM prod_orden_produccion op
-                LEFT JOIN producto p ON p.id_producto = op.id_producto
-                LEFT JOIN comp_consumo_historico ch ON ch.id_orden_produccion = op.id_orden_produccion
-                LEFT JOIN (
-                    SELECT 
-                        id_orden_produccion,
-                        SUM(costo_mo) as total_costo_mo
-                    FROM prod_costos_op_detalle
-                    GROUP BY id_orden_produccion
-                ) cpo ON cpo.id_orden_produccion = op.id_orden_produccion
-                WHERE 1=1
+                SELECT
+                    opc.id AS orden_id,
+                    opc.nro_orden,
+                    CONCAT('(', i.codigo_item, ') ', i.descripcion) AS producto_descripcion,
+                    i.codigo_item AS producto_id,
+                    opc.cantidad_planificada,
+                    opc.fecha_fin_solo,
+                    COALESCE(cc.cantidad_aprobada, 0) AS cantidad_aprobada,
+
+                    pco.id AS costo_id,
+                    pco.estado_id AS costo_estado_id,
+                    ec.descripcion AS costo_estado,
+                    pco.usuario_confirmacion_id,
+                    uc.username AS usuario_confirmo,
+
+                    det.nro_revision,
+                    det.costo_total,
+                    det.costo_unitario,
+                    det.fecha_revision AS fecha_confirmacion
+
+                FROM orden_produccion_cabecera opc
+                LEFT JOIN items i
+                    ON i.codigo_item = opc.producto_id
+                LEFT JOIN prod_cc_cabecera cc
+                    ON cc.orden_produccion_id = opc.id 
+                    AND cc.activo = TRUE
+                LEFT JOIN prod_costos_op pco
+                    ON pco.orden_produccion_id = opc.id
+                LEFT JOIN estados ec
+                    ON ec.id = pco.estado_id
+                LEFT JOIN usuarios uc
+                    ON uc.id_usuario = pco.usuario_confirmacion_id
+                LEFT JOIN prod_costos_op_detalle det
+                    ON det.prod_costos_op_id = pco.id 
+                    AND det.activo = TRUE
+                WHERE opc.estado_id = 17
+                AND opc.activo = TRUE
             """
-            
+
             params = []
-            
+
             if fecha_desde:
-                query += " AND DATE(op.fecha_inicio_solo) >= %s"
+                query += " AND DATE(opc.fecha_creacion) >= %s"
                 params.append(fecha_desde)
-            
+
             if fecha_hasta:
-                query += " AND DATE(op.fecha_inicio_solo) <= %s"
+                query += " AND DATE(opc.fecha_creacion) <= %s"
                 params.append(fecha_hasta)
-            
-            query += """ 
-                GROUP BY op.id_orden_produccion, op.nro_orden_produccion, 
-                         op.fecha_inicio_solo, p.descripcion, op.cantidad_producida,
-                         cpo.total_costo_mo
-                ORDER BY op.fecha_inicio_solo DESC
+
+            query += """
+                ORDER BY opc.fecha_creacion DESC
             """
-            
-            self.cursor.execute(query, params)
-            rows = self.cursor.fetchall()
-            
+
+            cur.execute(query, params)
+            rows = cur.fetchall()
+
             costos = []
             for row in rows:
                 costos.append({
-                    'nro_orden_produccion': row[0],
-                    'fecha_orden': str(row[1]) if row[1] else '',
-                    'descripcion_producto': row[2],
-                    'cantidad_producida': float(row[3]) if row[3] else 0,
-                    'costo_materia_prima': float(row[4]) if row[4] else 0,
-                    'costo_mano_obra': float(row[5]) if row[5] else 0,
-                    'costo_indirecto': float(row[6]) if row[6] else 0
+                    'orden_id': row[0],
+                    'nro_orden': row[1],
+                    'producto_descripcion': row[2],
+                    'producto_id': row[3],
+                    'cantidad_planificada': float(row[4] or 0),
+                    'fecha_fin': str(row[5]) if row[5] else '',
+                    'cantidad_aprobada': float(row[6] or 0),
+                    'costo_id': row[7],
+                    'costo_estado_id': row[8],
+                    'costo_estado': row[9] or 'Sin costo',
+                    'usuario_confirmo': row[11] or '',
+                    'nro_revision': row[12] or '',
+                    'costo_total': float(row[13] or 0),
+                    'costo_unitario': float(row[14] or 0),
+                    'fecha_confirmacion': str(row[15]) if row[15] else ''
                 })
-            
+
             return costos
-            
+
         except Exception as e:
             print(f"Error en get_costos_por_periodo: {str(e)}")
-            import traceback
-            traceback.print_exc()
             return []
+
+        finally:
+            cur.close()
+            con.close()
+
+
+    ## reporte de costo de produccion 
+   
+
+    def obtener_reporte_costo_produccion(self, id_orden):
+        conexion = Conexion()
+        con = conexion.getConexion()
+        cur = con.cursor()
+
+        try:
+            SALARIO_MINIMO_MENSUAL = 2899048
+            HORAS_LABORALES_MES = 240
+
+            query_cabecera = """
+                SELECT
+                    opc.id AS orden_id,
+                    opc.nro_orden,
+                    CONCAT('(', i.codigo_item, ') ', i.descripcion) AS producto_descripcion,
+                    i.codigo_item AS producto_id,
+                    opc.cantidad_planificada,
+                    opc.fecha_fin_solo,
+                    COALESCE(cc.cantidad_aprobada, 0) AS cantidad_aprobada,
+                    pco.id AS costo_id,
+                    pco.estado_id AS costo_estado_id,
+                    ec.descripcion AS costo_estado,
+                    pco.usuario_confirmacion_id,
+                    uc.username AS usuario_confirmo,
+                    det.nro_revision,
+                    det.costo_total,
+                    det.costo_unitario,
+                    det.fecha_revision AS fecha_confirmacion,
+                    opc.fecha_inicio_solo
+                FROM orden_produccion_cabecera opc
+                LEFT JOIN items i
+                    ON i.codigo_item = opc.producto_id
+                LEFT JOIN prod_cc_cabecera cc
+                    ON cc.orden_produccion_id = opc.id 
+                    AND cc.activo = TRUE
+                LEFT JOIN prod_costos_op pco
+                    ON pco.orden_produccion_id = opc.id
+                LEFT JOIN estados ec
+                    ON ec.id = pco.estado_id
+                LEFT JOIN usuarios uc
+                    ON uc.id_usuario = pco.usuario_confirmacion_id
+                LEFT JOIN prod_costos_op_detalle det
+                    ON det.prod_costos_op_id = pco.id 
+                    AND det.activo = TRUE
+                WHERE opc.estado_id = 17
+                AND opc.activo = TRUE
+                AND opc.id = %s
+                LIMIT 1
+            """
+
+            cur.execute(query_cabecera, (id_orden,))
+            row = cur.fetchone()
+
+            if not row:
+                return {
+                    'cabecera': None,
+                    'detalle_materia_prima': [],
+                    'detalle_mano_obra': []
+                }
+
+            cabecera = {
+                'orden_id': row[0],
+                'nro_orden': row[1],
+                'producto_descripcion': row[2],
+                'producto_id': row[3],
+                'cantidad_planificada': float(row[4] or 0),
+                'fecha_fin': str(row[5]) if row[5] else '',
+                'cantidad_aprobada': float(row[6] or 0),
+                'costo_id': row[7],
+                'costo_estado_id': row[8],
+                'costo_estado': row[9] or 'Sin costo',
+                'usuario_confirmo': row[11] or '',
+                'nro_revision': row[12] or '',
+                'costo_total': float(row[13] or 0),
+                'costo_unitario': float(row[14] or 0),
+                'fecha_confirmacion': str(row[15]) if row[15] else '',
+                'fecha_inicio': str(row[16]) if row[5] else '',
+            }
+
+            query_materia_prima = """
+                SELECT 
+                    cmd.items_codigo,
+                    CONCAT('(', cmd.items_codigo, ') ', i.descripcion) AS materia_prima,
+                    um.abreviatura AS unidad_medida,
+                    cmd.cantidad_planificada,
+                    COALESCE(cmd.cantidad_consumida, 0) AS cantidad_consumida,
+                    cmd.lote_consumido,
+                    COALESCE(cmd.precio_compra, 0) AS precio_compra,
+                    COALESCE(cmd.cantidad_consumida, 0) * COALESCE(cmd.precio_compra, 0) AS costo_total
+                FROM prod_consumos_detalle_mp cmd
+                LEFT JOIN items i
+                    ON i.codigo_item = cmd.items_codigo
+                LEFT JOIN unidad_medida um
+                    ON um.id = i.id_unidad_medida
+                WHERE cmd.orden_produccion_id = %s
+                AND cmd.activo = TRUE
+                ORDER BY cmd.items_codigo
+            """
+
+            cur.execute(query_materia_prima, (id_orden,))
+            rows_mp = cur.fetchall()
+
+            detalle_materia_prima = []
+            total_mp = 0
+
+            for mp in rows_mp:
+                costo_total = float(mp[7] or 0)
+                total_mp += costo_total
+
+                detalle_materia_prima.append({
+                    'item_id': mp[0],
+                    'materia_prima': mp[1],
+                    'unidad_medida': mp[2],
+                    'cantidad_planificada': float(mp[3] or 0),
+                    'cantidad': float(mp[4] or 0),
+                    'lote_consumido': mp[5],
+                    'costo_unitario': float(mp[6] or 0),
+                    'costo_total': costo_total
+                })
+
+            query_mano_obra = """
+                SELECT
+                    CONCAT(p.nombres, ' ', p.apellidos) AS trabajador,
+                    c.nombre AS cargo,
+                    eb.nombre AS etapa_nombre,
+                    peo.rol_en_etapa,
+                    COALESCE(ciclos_tiempo.total_minutos, 0) AS minutos_trabajados,
+                    COALESCE(ciclos_tiempo.total_minutos / 60, 0) AS horas_trabajadas,
+                    COALESCE(ciclos_tiempo.total_ciclos, 0) AS total_ciclos,
+                    COALESCE(f.salario, %s) AS salario_base
+                FROM prod_etapa_operarios peo
+                INNER JOIN prod_orden_produccion_etapas ope
+                    ON peo.etapa_id = ope.id
+                INNER JOIN prod_etapas_base eb
+                    ON eb.id = ope.etapa_base_id
+                LEFT JOIN funcionarios f
+                    ON f.id = peo.funcionario_id
+                LEFT JOIN personas p
+                    ON p.id_persona = f.persona_id
+                LEFT JOIN cargos c
+                    ON c.id_cargo = f.cargo_id
+                LEFT JOIN LATERAL (
+                    SELECT 
+                        COUNT(cf.id) AS total_ciclos,
+                        SUM(EXTRACT(EPOCH FROM (cf.fecha_fin - cf.fecha_inicio)) / 60) AS total_minutos
+                    FROM prod_lotes_ciclos_fisicos cf
+                    WHERE cf.etapa_id = ope.id
+                    AND cf.estado = 'completado'
+                    AND cf.fecha_inicio IS NOT NULL
+                    AND cf.fecha_fin IS NOT NULL
+                ) ciclos_tiempo ON TRUE
+                WHERE ope.orden_produccion_id = %s
+                AND peo.activo = TRUE
+                ORDER BY eb.orden, p.apellidos, p.nombres
+            """
+
+            cur.execute(query_mano_obra, (SALARIO_MINIMO_MENSUAL, id_orden))
+            rows_mo = cur.fetchall()
+
+            detalle_mano_obra = []
+            total_mo = 0
+
+            for mo in rows_mo:
+                salario_base = float(mo[7] or SALARIO_MINIMO_MENSUAL)
+                costo_hora = salario_base / HORAS_LABORALES_MES
+                horas_trabajadas = float(mo[5] or 0)
+                costo_total = horas_trabajadas * costo_hora
+                total_mo += costo_total
+
+                detalle_mano_obra.append({
+                    'trabajador': mo[0] or 'N/A',
+                    'cargo': mo[1] or '',
+                    'etapa_nombre': mo[2] or '',
+                    'rol_en_etapa': mo[3] or '',
+                    'minutos_trabajados': float(mo[4] or 0),
+                    'horas_trabajadas': horas_trabajadas,
+                    'total_ciclos': int(mo[6] or 0),
+                    'salario_base': salario_base,
+                    'costo_hora': costo_hora,
+                    'costo_total': costo_total
+                })
+
+            if not cabecera['costo_total']:
+                cabecera['costo_total'] = total_mp + total_mo
+
+            if not cabecera['costo_unitario']:
+                cantidad_base = cabecera['cantidad_aprobada'] or cabecera['cantidad_planificada'] or 0
+                cabecera['costo_unitario'] = (
+                    cabecera['costo_total'] / cantidad_base
+                ) if cantidad_base > 0 else 0
+
+            cabecera['total_materia_prima'] = total_mp
+            cabecera['total_mano_obra'] = total_mo
+            cabecera['total_calculado'] = total_mp + total_mo
+
+            return {
+                'cabecera': cabecera,
+                'detalle_materia_prima': detalle_materia_prima,
+                'detalle_mano_obra': detalle_mano_obra
+            }
+
+        except Exception as e:
+            print(f"Error en obtener_reporte_costo_produccion: {str(e)}")
+            return {
+                'cabecera': None,
+                'detalle_materia_prima': [],
+                'detalle_mano_obra': []
+            }
+
+        finally:
+            cur.close()
+            con.close()

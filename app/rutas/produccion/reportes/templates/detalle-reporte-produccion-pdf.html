@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ titulo }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.5cm;
+        }
+
+        body {
+            font-family: Arial, sans-serif;
+            font-size: 10px;
+            color: #333;
+        }
+
+        h1 {
+            text-align: center;
+            font-size: 18px;
+            margin-bottom: 5px;
+        }
+
+        .subtitulo {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        .section-title {
+            background: #2c3e50;
+            color: white;
+            padding: 6px;
+            font-weight: bold;
+            margin-top: 12px;
+            margin-bottom: 6px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
+        }
+
+        th, td {
+            border: 1px solid #999;
+            padding: 5px;
+            vertical-align: top;
+        }
+
+        th {
+            background: #eee;
+        }
+
+        .text-right {
+            text-align: right;
+        }
+
+        .text-center {
+            text-align: center;
+        }
+
+        .resumen th {
+            background: #f2f2f2;
+        }
+    </style>
+</head>
+<body>
+
+<h1>{{ titulo }}</h1>
+<div class="subtitulo">Reporte con Cabecera y Detalle</div>
+
+{% if tipo_reporte == 'programa_produccion' %}
+
+<div class="section-title">Cabecera</div>
+<table>
+    <tr>
+        <th>ID Programa</th>
+        <td>{{ cabecera.id_programa }}</td>
+        <th>Fecha Programa</th>
+        <td>{{ cabecera.fecha_programa }}</td>
+    </tr>
+    <tr>
+        <th>Nombre Producción</th>
+        <td colspan="3">{{ cabecera.nombre_produccion }}</td>
+    </tr>
+    <tr>
+        <th>Periodo a Producir</th>
+        <td>{{ cabecera.periodo_producir }}</td>
+        <th>Estado</th>
+        <td>{{ cabecera.estado }}</td>
+    </tr>
+    <tr>
+        <th>Total a Producir</th>
+        <td class="text-right">
+            {{ "{:,.0f}".format(cabecera.total_producir or 0).replace(',', '.') }}
+        </td>
+        <th>Usuario Creador</th>
+        <td>{{ cabecera.username_creador }}</td>
+    </tr>
+    <tr>
+        <th>Observaciones</th>
+        <td colspan="3">{{ cabecera.observaciones or '-' }}</td>
+    </tr>
+</table>
+
+<div class="section-title">Detalle</div>
+<table>
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th>Estado</th>
+            <th>Cant. Planificada</th>
+            <th>Cant. Producida</th>
+            <th>Cant. Aprobada</th>
+            <th>Cant. Rechazada</th>
+            <th>Costo Total</th>
+            <th>Costo Unitario</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if detalle %}
+            {% for item in detalle %}
+            <tr>
+                <td>{{ item.producto }}</td>
+                <td class="text-center">{{ item.estado_item_pro }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.cantidad_planificada or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.cantidad_producida or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.cantidad_aprobada or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.cantidad_rechazada or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_total or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.2f}".format(item.costo_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="8" class="text-center">Sin detalles para mostrar</td>
+            </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+{% if detalle %}
+<div class="section-title">Resumen</div>
+<table class="resumen">
+    <tr>
+        <th>Total Planificado</th>
+        <th>Total Producido</th>
+        <th>Total Aprobado</th>
+        <th>Total Rechazado</th>
+        <th>Costo Total</th>
+    </tr>
+    <tr>
+        <td class="text-right">{{ "{:,.0f}".format(detalle | sum(attribute='cantidad_planificada')).replace(',', '.') }}</td>
+        <td class="text-right">{{ "{:,.0f}".format(detalle | sum(attribute='cantidad_producida')).replace(',', '.') }}</td>
+        <td class="text-right">{{ "{:,.0f}".format(detalle | sum(attribute='cantidad_aprobada')).replace(',', '.') }}</td>
+        <td class="text-right">{{ "{:,.0f}".format(detalle | sum(attribute='cantidad_rechazada')).replace(',', '.') }}</td>
+        <td class="text-right">{{ "{:,.0f}".format(detalle | sum(attribute='costo_total')).replace(',', '.') }}</td>
+    </tr>
+</table>
+{% endif %}
+
+{% elif tipo_reporte == 'costos_produccion' %}
+
+<div class="section-title">Cabecera</div>
+<table>
+    <tr>
+        <th>Orden Producción</th>
+        <td>{{ cabecera.nro_orden }}</td>
+        <th>Producto</th>
+        <td>{{ cabecera.producto_descripcion }}</td>
+    </tr>
+    <tr>
+        <th>Fecha Inicio</th>
+        <td>{{ cabecera.fecha_inicio }}</td>
+        <th>Fecha Fin</th>
+        <td>{{ cabecera.fecha_fin }}</td>
+    </tr>
+    <tr>
+        <th>Cantidad Planificada</th>
+        <td class="text-right">
+            {{ "{:,.2f}".format(cabecera.cantidad_planificada or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}
+        </td>
+        <th>Cantidad Aprobada</th>
+        <td class="text-right">
+            {{ "{:,.2f}".format(cabecera.cantidad_aprobada or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}
+        </td>
+    </tr>
+    <tr>
+        <th>Costo Materia Prima</th>
+        <td class="text-right">
+            {{ "{:,.0f}".format(cabecera.total_materia_prima or 0).replace(',', '.') }}
+        </td>
+        <th>Costo Mano de Obra</th>
+        <td class="text-right">
+            {{ "{:,.0f}".format(cabecera.total_mano_obra or 0).replace(',', '.') }}
+        </td>
+    </tr>
+</table>
+
+<div class="section-title">Materia Prima</div>
+<table>
+    <thead>
+        <tr>
+            <th>Materia Prima</th>
+            <th>Unidad</th>
+            <th>Cantidad</th>
+            <th>Costo Unitario</th>
+            <th>Costo Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if detalle_materia_prima %}
+            {% for item in detalle_materia_prima %}
+            <tr>
+                <td>{{ item.materia_prima }}</td>
+                <td>{{ item.unidad_medida }}</td>
+                <td class="text-right">{{ "{:,.2f}".format(item.cantidad or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_unitario or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_total or 0).replace(',', '.') }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="5" class="text-center">Sin materia prima registrada</td>
+            </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+<div class="section-title">Mano de Obra</div>
+<table>
+    <thead>
+        <tr>
+            <th>Trabajador</th>
+            <th>Etapa</th>
+            <th>Horas</th>
+            <th>Costo Hora</th>
+            <th>Costo Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if detalle_mano_obra %}
+            {% for item in detalle_mano_obra %}
+            <tr>
+                <td>{{ item.trabajador }}</td>
+                <td>{{ item.etapa_nombre }}</td>
+                <td class="text-right">{{ "{:,.2f}".format(item.horas_trabajadas or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_hora or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_total or 0).replace(',', '.') }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="5" class="text-center">Sin mano de obra registrada</td>
+            </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+<div class="section-title">Resumen de Costos</div>
+<table class="resumen">
+    <tr>
+        <th>Total Materia Prima</th>
+        <td class="text-right">{{ "{:,.0f}".format(cabecera.total_materia_prima or 0).replace(',', '.') }}</td>
+    </tr>
+    <tr>
+        <th>Total Mano de Obra</th>
+        <td class="text-right">{{ "{:,.0f}".format(cabecera.total_mano_obra or 0).replace(',', '.') }}</td>
+    </tr>
+    <tr>
+        <th>Costo Total Producción</th>
+        <td class="text-right">{{ "{:,.0f}".format(cabecera.costo_total or 0).replace(',', '.') }}</td>
+    </tr>
+    <tr>
+        <th>Costo Unitario</th>
+        <td class="text-right">{{ "{:,.2f}".format(cabecera.costo_unitario or 0).replace(',', 'X').replace('.', ',').replace('X', '.') }}</td>
+    </tr>
+</table>
+
+{% else %}
+
+<div class="section-title">Cabecera</div>
+<table>
+    <tr>
+        <th>Movimiento</th>
+        <td>{{ titulo }}</td>
+        <th>ID</th>
+        <td>{{ cabecera.id or cabecera.id_movimiento }}</td>
+    </tr>
+</table>
+
+<div class="section-title">Detalle</div>
+<table>
+    <thead>
+        <tr>
+            <th>Producto</th>
+            <th>Cantidad</th>
+            <th>Costo Unitario</th>
+            <th>Total</th>
+        </tr>
+    </thead>
+    <tbody>
+        {% if detalle %}
+            {% for item in detalle %}
+            <tr>
+                <td>{{ item.producto or item.descripcion }}</td>
+                <td class="text-right">{{ item.cantidad or 0 }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.costo_unitario or 0).replace(',', '.') }}</td>
+                <td class="text-right">{{ "{:,.0f}".format(item.total or item.costo_total or 0).replace(',', '.') }}</td>
+            </tr>
+            {% endfor %}
+        {% else %}
+            <tr>
+                <td colspan="4" class="text-center">Sin detalles para mostrar</td>
+            </tr>
+        {% endif %}
+    </tbody>
+</table>
+
+{% endif %}
+
+</body>
+</html>

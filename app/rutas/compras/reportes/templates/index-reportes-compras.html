@@ -28,7 +28,7 @@
                             <h6 class="agrupador text-primary"><i class="fas fa-filter"></i> Filtros de Búsqueda</h6>
                             
                             <div class="form-row">
-                                <div class="form-group col-md-4">
+                                <div class="form-group col-md-2">
                                     <label for="tipo_reporte">Tipo de Reporte <span class="text-danger">*</span></label>
                                     <select class="form-control select2" id="tipo_reporte" name="tipo_reporte" required>
                                         <option value="">Seleccione tipo de reporte...</option>
@@ -37,6 +37,18 @@
                                         {% endfor %}
                                     </select>
                                 </div>
+
+
+                                <div class="form-group col-md-2">
+                                    <label for="id_proveedor">Proveedor</label>
+                                    <select class="form-control select2" id="id_proveedor" name="id_proveedor">
+                                        <option value="">Todos los proveedores...</option>
+                                        {% for proveedor in proveedores %}
+                                            <option value="{{ proveedor.id_proveedor }}">{{ proveedor.razon_social }}</option>
+                                        {% endfor %}
+                                    </select>
+                                </div>
+
 
                                 <div class="form-group col-md-2">
                                     <label for="fecha_desde">Fecha Desde</label>
@@ -48,7 +60,7 @@
                                     <input type="date" class="form-control" id="fecha_hasta" name="fecha_hasta">
                                 </div>
 
-                                <div class="form-group col-md-3">
+                                <div class="form-group col-md-2">
                                     <label for="id_estado">Estado</label>
                                     <select class="form-control select2" id="id_estado" name="id_estado">
                                         <option value="">Todos los estados...</option>
@@ -208,11 +220,21 @@ $(document).ready(function() {
         const fechaDesde = $('#fecha_desde').val();
         const fechaHasta = $('#fecha_hasta').val();
         const idEstado = $('#id_estado').val();
+        const idProveedor = $('#id_proveedor').val();
+
+        if (!idProveedor || idProveedor === '') {
+            Swal.fire('Atención', 'Debe seleccionar un proveedor', 'warning');
+            return;
+        }
+
 
         if (!tipoReporte) {
             Swal.fire('Atención', 'Debe seleccionar un tipo de reporte', 'warning');
             return;
         }
+
+        
+     
 
         // Mostrar loading
         Swal.fire({
@@ -231,7 +253,8 @@ $(document).ready(function() {
                 tipo_reporte: tipoReporte,
                 fecha_desde: fechaDesde,
                 fecha_hasta: fechaHasta,
-                id_estado: idEstado
+                id_estado: idEstado,
+                id_proveedor: idProveedor
             }),
             success: function(response) {
                 Swal.close();
@@ -260,6 +283,18 @@ $(document).ready(function() {
         });
     }
 
+
+
+
+    window.generarDetallePDF = function(tipoReporte, id) {
+        if (!id) {
+            Swal.fire('Error', 'No se encontró el ID del registro', 'error');
+            return;
+        }
+
+        window.open(`/compras/generar-detalle-pdf/${tipoReporte}/${id}`, '_blank');
+    }
+
     // Función para cargar tabla de resultados
     function cargarTablaResultados(tipoReporte, datos) {
         const config = configuracionColumnas[tipoReporte];
@@ -279,6 +314,8 @@ $(document).ready(function() {
         config.columnas.forEach(columna => {
             headerHTML += `<th>${columna}</th>`;
         });
+        
+        headerHTML += `<th>Acción</th>`;
         $('#headerTabla').html(headerHTML);
 
         // Construir body
@@ -300,6 +337,15 @@ $(document).ready(function() {
                 
                 bodyHTML += `<td>${valor}</td>`;
             });
+            bodyHTML += `
+                <td>
+                    <button type="button" class="btn btn-sm btn-info"
+                        onclick="generarDetallePDF('${tipoReporte}', '${item.id}')">
+                        <i class="fas fa-eye"></i> Detalle
+                    </button>
+                </td>
+            `;
+
             bodyHTML += '</tr>';
         });
         
@@ -308,6 +354,7 @@ $(document).ready(function() {
         // Mostrar footer con total si corresponde
         if (config.mostrarTotal) {
             const colspan = config.columnas.length - 1;
+            
             const footerHTML = `
                 <td colspan="${colspan}" class="text-right"><strong>TOTAL GENERAL:</strong></td>
                 <td><strong>${formatearNumero(totalGeneral)}</strong></td>
@@ -398,6 +445,8 @@ $(document).ready(function() {
     // Función para limpiar formulario
     function limpiarFormulario() {
         $('#tipo_reporte').val('').trigger('change');
+        $('#id_proveedor').val('').trigger('change');
+
         $('#id_estado').val('').trigger('change');
         
         const hoy = new Date().toISOString().split('T')[0];

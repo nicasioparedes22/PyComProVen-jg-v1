@@ -7,6 +7,7 @@ from app.dao.compras.orden_de_compra_dao import OrdenDeCompraDAO
 from app.dao.compras.nota_credito_debito_dao  import NotaCreditoDebitoDao
 from app.dao.compras.pedido_proveedor_dao import PedidoProveedorDAO
 from app.dao.compras.presupuesto_proveedor_dao import PresupuestoProveedorDAO
+from app.dao.ref_compras.ProveedorDao import ProveedorDao
 from weasyprint import HTML
 import io
 
@@ -21,6 +22,11 @@ def index_reportes_compras():
     
     # Obtener estados para filtros
     estado_dao = EstadoDao()
+    proveedor_dao = ProveedorDao()
+
+    dicc_proveedores = proveedor_dao.getProveedor()
+
+
     lista_estados_sin_filtro = estado_dao.getEstado()
     
     # Filtrar solo estados relevantes para compras
@@ -48,7 +54,9 @@ def index_reportes_compras():
                          page_title=page_title,
                          modo=modo,
                          estados=dicc_estados,
-                         tipos_reportes=tipos_reportes)
+                         tipos_reportes=tipos_reportes,
+                         proveedores = dicc_proveedores)
+
 
 @reportes_compras_bp.route('obtener-datos-reporte', methods=['POST'])
 def obtener_datos_reporte():
@@ -59,49 +67,51 @@ def obtener_datos_reporte():
         fecha_desde = data.get('fecha_desde')
         fecha_hasta = data.get('fecha_hasta')
         id_estado = data.get('id_estado')
-        
-        # Validar tipo de reporte
+        id_proveedor = data.get('id_proveedor')
+
+
+       
         if not tipo_reporte:
             return jsonify({
                 'success': False,
                 'message': 'Debe seleccionar un tipo de reporte'
             }), 400
-        
-        # Obtener datos según el tipo de reporte usando métodos existentes
+
         datos = []
-        
+
         if tipo_reporte == 'factura_compra':
             dao = FacturaCompraDAO()
-            # Usar método existente get_facturas_con_estado_pago
             facturas = dao.get_facturas_con_estado_pago()
-            
-            # Filtrar por fechas y estado si se proporcionan
+      
+
             for factura in facturas:
                 incluir = True
-                
-                # Filtro por fecha
+           
+
                 if fecha_desde and factura.get('fecha_emision'):
                     fecha_fac = datetime.strptime(factura['fecha_emision'], '%Y-%m-%d').date()
                     fecha_desde_dt = datetime.strptime(fecha_desde, '%Y-%m-%d').date()
                     if fecha_fac < fecha_desde_dt:
                         incluir = False
-                
+
                 if fecha_hasta and factura.get('fecha_emision'):
                     fecha_fac = datetime.strptime(factura['fecha_emision'], '%Y-%m-%d').date()
                     fecha_hasta_dt = datetime.strptime(fecha_hasta, '%Y-%m-%d').date()
                     if fecha_fac > fecha_hasta_dt:
                         incluir = False
-                
-                # Filtro por estado (Vigente/Anulada)
+
                 if id_estado and str(id_estado) != '':
-                    # El método devuelve estado_factura como 'VIGENTE' o 'ANULADA'
-                    # Necesitamos mapear el id_estado a estos valores
                     estado_esperado = 'VIGENTE' if int(id_estado) == 15 else 'ANULADA' if int(id_estado) == 14 else None
                     if estado_esperado and factura.get('estado_factura') != estado_esperado:
                         incluir = False
-                
+
+                if id_proveedor and str(id_proveedor) != '':
+                    if str(factura.get('id_proveedor')) != str(id_proveedor):
+                        incluir = False
+
                 if incluir:
                     datos.append({
+                        'id': factura.get('id',0),
                         'nro_factura': factura.get('nro_factura', ''),
                         'fecha': factura.get('fecha_emision', ''),
                         'proveedor': factura.get('razon_social_proveedor', ''),
@@ -109,33 +119,33 @@ def obtener_datos_reporte():
                         'estado': factura.get('estado_factura', ''),
                         'total': factura.get('total', 0)
                     })
-            
+
         elif tipo_reporte == 'orden_compra':
             dao = OrdenDeCompraDAO()
-            # Usar método existente get_all_ordenes_compra
             ordenes = dao.get_all_ordenes_compra()
             
-            # Filtrar y formatear
             for orden in ordenes:
                 incluir = True
-                
-                # Filtro por fecha
+
                 if fecha_desde and orden.get('fecha_emision'):
                     if orden['fecha_emision'] < fecha_desde:
                         incluir = False
-                
+
                 if fecha_hasta and orden.get('fecha_emision'):
                     if orden['fecha_emision'] > fecha_hasta:
                         incluir = False
-                
-                # Filtro por estado
+
                 if id_estado and str(id_estado) != '':
-                    # Comparar con el estado de la orden
                     if orden.get('estado') != get_estado_descripcion(int(id_estado)):
                         incluir = False
-                
+
+                if id_proveedor and str(id_proveedor) != '':
+                    if str(orden.get('id_proveedor')) != str(id_proveedor):
+                        incluir = False
+
                 if incluir:
                     datos.append({
+                        'id': orden.get('id_orden_compra', ''),
                         'nro_orden': orden.get('nro_documento', ''),
                         'fecha': orden.get('fecha_emision', ''),
                         'proveedor': orden.get('razon_social', ''),
@@ -143,126 +153,126 @@ def obtener_datos_reporte():
                         'total': orden.get('total_general', 0)
                     })
             
+
         elif tipo_reporte == 'nota_credito':
             dao = NotaCreditoDebitoDao()
-            # Usar método existente get_notas_credito con filtros
-            notas = dao.get_notas_debito(
-                proveedor_id=None,
+            notas = dao.get_notas_credito_reporte(
+                proveedor_id=id_proveedor if id_proveedor else None,
                 estado_id=id_estado if id_estado else None,
                 fecha_desde=fecha_desde,
                 fecha_hasta=fecha_hasta
             )
-            
-            # Formatear datos
+
             for nota in notas:
                 datos.append({
+                    'id': nota.get('id_nota_credito',0),
                     'nro_nc': nota.get('nro_nota_credito', ''),
                     'fecha': nota.get('fecha_emision', ''),
                     'proveedor': nota.get('proveedor', ''),
                     'motivo': nota.get('motivo', ''),
                     'total': nota.get('monto_total', 0)
                 })
-            
+
         elif tipo_reporte == 'nota_debito':
             dao = NotaCreditoDebitoDao()
-            # Usar método existente get_notas_debito con filtros
             notas = dao.get_notas_debito(
-                proveedor_id=None,
+                proveedor_id=id_proveedor if id_proveedor else None,
                 estado_id=id_estado if id_estado else None,
                 fecha_desde=fecha_desde,
                 fecha_hasta=fecha_hasta
             )
-            
-            # Formatear datos
+
             for nota in notas:
                 datos.append({
+                    'id': nota.get('id_nota_debito',0),
                     'nro_nd': nota.get('nro_nota_debito', ''),
                     'fecha': nota.get('fecha_emision', ''),
                     'proveedor': nota.get('proveedor', ''),
                     'motivo': nota.get('motivo', ''),
                     'total': nota.get('monto_total', 0)
                 })
-            
+
         elif tipo_reporte == 'pedido_proveedor':
             dao = PedidoProveedorDAO()
-            # Usar método existente get_pedidos_proveedor
             pedidos = dao.get_pedidos_proveedor()
-            
-            # Filtrar y formatear
+
             for pedido in pedidos:
                 incluir = True
-                
-                # Filtro por fecha
+
                 if fecha_desde and pedido.get('fecha_alta'):
                     if pedido['fecha_alta'] < fecha_desde:
                         incluir = False
-                
+
                 if fecha_hasta and pedido.get('fecha_alta'):
                     if pedido['fecha_alta'] > fecha_hasta:
                         incluir = False
-                
-                # Filtro por estado
+
                 if id_estado and str(id_estado) != '':
                     if pedido.get('estado_id') != int(id_estado):
                         incluir = False
-                
+
+                if id_proveedor and str(id_proveedor) != '':
+                    if str(pedido.get('proveedor_id')) != str(id_proveedor):
+                        incluir = False
+
                 if incluir:
                     datos.append({
+                        'id': pedido.get('id_pedido_compra',0),
                         'nro_pedido': pedido.get('nro_pedido', ''),
                         'fecha': pedido.get('fecha_alta', ''),
                         'proveedor': pedido.get('razon_social', ''),
                         'estado': pedido.get('estado_pedido', ''),
-                        'total': 0  # Los pedidos no tienen total en el listado
+                        'total': 0
                     })
-            
+
         elif tipo_reporte == 'presupuesto_proveedor':
             dao = PresupuestoProveedorDAO()
-            # Usar método existente obtener_presupuesto_proveedor
             presupuestos = dao.obtener_presupuesto_proveedor()
-            
-            # Filtrar y formatear
             for presu in presupuestos:
                 incluir = True
-                
-                # Filtro por fecha
+
                 if fecha_desde and presu.get('creacion_fecha'):
                     if presu['creacion_fecha'] < fecha_desde:
                         incluir = False
-                
+
                 if fecha_hasta and presu.get('creacion_fecha'):
                     if presu['creacion_fecha'] > fecha_hasta:
                         incluir = False
-                
-                # Filtro por estado
+
                 if id_estado and str(id_estado) != '':
                     if presu.get('descripcion_estado_cotizacion') != get_estado_descripcion(int(id_estado)):
                         incluir = False
-                
+
+                if id_proveedor and str(id_proveedor) != '':
+                    if str(presu.get('id_proveedor')) != str(id_proveedor):
+                        incluir = False
+
                 if incluir:
                     datos.append({
+                        'id': presu.get('id_cotizacion_proveedor', 0),
                         'nro_presupuesto': presu.get('nro_presupuesto', ''),
                         'fecha': presu.get('creacion_fecha', ''),
                         'proveedor': presu.get('nombre_proveedor', ''),
                         'vigencia': presu.get('fecha_vencimiento', ''),
                         'total': presu.get('total_cotizacion', 0) if 'total_cotizacion' in presu else 0
                     })
-        
+
         return jsonify({
             'success': True,
             'data': datos,
             'total_registros': len(datos)
         }), 200
-        
+
     except Exception as e:
         print(f"Error en obtener_datos_reporte: {str(e)}")
         import traceback
         traceback.print_exc()
-        
+
         return jsonify({
             'success': False,
             'message': f'Error al obtener datos: {str(e)}'
         }), 500
-
+    
 def get_estado_descripcion(id_estado):
     """Helper para obtener descripción de estado por ID"""
     estado_dao = EstadoDao()
@@ -334,3 +344,89 @@ def generar_pdf_reporte():
             'success': False,
             'message': f'Error al generar PDF: {str(e)}'
         }), 500
+    
+
+
+@reportes_compras_bp.route('/generar-detalle-pdf/<tipo_reporte>/<int:id_movimiento>')
+def generar_detalle_pdf(tipo_reporte, id_movimiento):
+    try:
+        cabecera = None
+        detalle = []
+        titulo = ''
+
+        if tipo_reporte == 'factura_compra':
+            dao = FacturaCompraDAO()
+            titulo = 'Factura de Compra'
+            facturas = dao.get_facturas_con_estado_pago()
+            cabecera = next(
+                (f for f in facturas if int(f.get('id')) == int(id_movimiento)),
+                None
+            )
+
+
+            detalle = dao.get_detalle_factura_por_id(id_movimiento)['items']
+          
+
+        elif tipo_reporte == 'orden_compra':
+            dao = OrdenDeCompraDAO()
+            titulo = 'Orden de Compra'
+            cabecera = dao.get_orden_compra_by_id(id_movimiento)
+
+            detalle = cabecera['detalle_oc']
+
+        elif tipo_reporte == 'pedido_proveedor':
+            dao = PedidoProveedorDAO()
+            titulo = 'Pedido a Proveedor'
+            cabecera = dao.get_pedido_proveedor_completo_by_id(id_movimiento)
+            detalle = cabecera['detalle']
+
+        elif tipo_reporte == 'presupuesto_proveedor':
+            dao = PresupuestoProveedorDAO()
+            titulo = 'Presupuesto de Proveedor'
+            cabecera = dao.get_presupuesto_by_id(id_movimiento)
+            detalle = cabecera.get('detalle', [])
+
+        elif tipo_reporte == 'nota_credito':
+            dao = NotaCreditoDebitoDao()
+            titulo = 'Nota de Crédito'
+            data_nc = dao.get_detalle_nc(id_movimiento)
+
+            cabecera = data_nc['cabecera']
+            detalle = data_nc['items']
+
+           # detalle = dao.get_detalle_nota_credito(id_movimiento)
+
+        elif tipo_reporte == 'nota_debito':
+            dao = NotaCreditoDebitoDao()
+            titulo = 'Nota de Débito'
+           
+            data_nd = dao.get_detalle_nd(id_movimiento)
+
+            cabecera = data_nd['cabecera']
+            detalle = data_nd['items']
+
+        else:
+            return 'Tipo de reporte no válido', 400
+
+        if not cabecera:
+            return 'No se encontró la cabecera del movimiento', 404
+
+        html = render_template(
+            'detalle-reporte-compras-pdf.html',
+            titulo=titulo,
+            tipo_reporte=tipo_reporte,
+            cabecera=cabecera,
+            detalle=detalle
+        )
+
+        pdf = HTML(string=html).write_pdf()
+
+        response = make_response(pdf)
+        response.headers['Content-Type'] = 'application/pdf'
+        response.headers['Content-Disposition'] = 'inline; filename=detalle_reporte_compras.pdf'
+        return response
+
+    except Exception as e:
+        print(f"Error generando detalle PDF: {str(e)}")
+        return f"Error generando detalle PDF: {str(e)}", 500
+    

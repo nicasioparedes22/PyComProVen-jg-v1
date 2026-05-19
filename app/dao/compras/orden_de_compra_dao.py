@@ -370,7 +370,8 @@ class OrdenDeCompraDAO:
             cp2.nro_presupuesto,
             u.username,
             concat(p2.nombres, ' ', p2.apellidos) as perso_nombre_creacion,
-            mp.descripcion as metodo_pago
+            mp.descripcion as metodo_pago,
+            p.id_proveedor
         FROM 
             orden_compra oc
             JOIN proveedores p ON oc.proveedor_id = p.id_proveedor
@@ -397,7 +398,8 @@ class OrdenDeCompraDAO:
             cp2.nro_presupuesto,
             u.username,
             perso_nombre_creacion,
-            mp.descripcion
+            mp.descripcion,
+            p.id_proveedor
         ORDER BY oc.id_orden_compra DESC;'''
         conexion = Conexion()
         con = conexion.getConexion()
@@ -423,6 +425,7 @@ class OrdenDeCompraDAO:
                         'nro_presupuesto': item[14],
                         'persona_nombre_creacion': item[16],
                         'metodo_pago': item[17],
+                        'id_proveedor': item[18]
                     })
                 return dicc_ordenes_compra
             else:
