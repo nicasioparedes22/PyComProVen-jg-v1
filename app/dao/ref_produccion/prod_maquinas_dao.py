@@ -282,10 +282,9 @@ class ProMaquinasDao:
             cur.execute("""
                 INSERT INTO prod_maquinas (
                     codigo, nombre, tipo, capacidad_lote, unidad_capacidad,
-                    tiempo_por_lote_min, tiempo_setup_min, rendimiento_por_hora,
-                    consumo_energia_kw, costo_operativo_hora, ubicacion, estado, activo
+                    tiempo_por_lote_min, tiempo_setup_min, activo
                 )
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s, TRUE)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, TRUE)
                 RETURNING id;
             """, (
                 data.get('codigo'),
@@ -294,12 +293,7 @@ class ProMaquinasDao:
                 data.get('capacidad_lote'),
                 data.get('unidad_capacidad', 'Unidades'),
                 data.get('tiempo_por_lote_min'),
-                data.get('tiempo_setup_min', 5),
-                data.get('rendimiento_por_hora', 0),
-                data.get('consumo_energia_kw', 0),
-                data.get('costo_operativo_hora', 0),
-                data.get('ubicacion'),
-                data.get('estado', 'Operativa')
+                data.get('tiempo_setup_min', 5)
             ))
             new_id = cur.fetchone()[0]
             con.commit()
@@ -324,35 +318,25 @@ class ProMaquinasDao:
         cur = con.cursor()
         try:
             cur.execute("""
-                UPDATE prod_maquinas
-                SET codigo = %s,
-                    nombre = %s,
-                    tipo = %s,
-                    capacidad_lote = %s,
-                    unidad_capacidad = %s,
-                    tiempo_por_lote_min = %s,
-                    tiempo_setup_min = %s,
-                    rendimiento_por_hora = %s,
-                    consumo_energia_kw = %s,
-                    costo_operativo_hora = %s,
-                    ubicacion = %s,
-                    estado = %s
-                WHERE id = %s;
-            """, (
-                data.get('codigo'),
-                data.get('nombre'),
-                data.get('tipo'),
-                data.get('capacidad_lote'),
-                data.get('unidad_capacidad'),
-                data.get('tiempo_por_lote_min'),
-                data.get('tiempo_setup_min', 5),
-                data.get('rendimiento_por_hora', 0),
-                data.get('consumo_energia_kw', 0),
-                data.get('costo_operativo_hora', 0),
-                data.get('ubicacion'),
-                data.get('estado'),
-                id_maquina
-            ))
+            UPDATE prod_maquinas
+            SET codigo = %s,
+                nombre = %s,
+                tipo = %s,
+                capacidad_lote = %s,
+                unidad_capacidad = %s,
+                tiempo_por_lote_min = %s,
+                tiempo_setup_min = %s
+            WHERE id = %s;
+        """, (
+            data.get('codigo'),
+            data.get('nombre'),
+            data.get('tipo'),
+            data.get('capacidad_lote'),
+            data.get('unidad_capacidad'),
+            data.get('tiempo_por_lote_min'),
+            data.get('tiempo_setup_min', 5),
+            id_maquina
+        ))
             con.commit()
             return True
         except Exception as e:

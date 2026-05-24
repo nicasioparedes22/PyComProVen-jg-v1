@@ -82,15 +82,7 @@
                 </div>
                 <!-- Columna derecha -->
                 <div class="col-md-6">
-                  <div class="form-group">
-                    <label for="fecha_vecimiento">Fecha de Vencimiento <small class="text-danger">*</small></label>
-                      <input type="date" 
-                             name="sel_fecha_vecimiento" 
-                             id="fecha_vecimiento" 
-                             class="form-control" 
-                             value="{{ item_data.fecha_vecimiento or '' }}"
-                             required>
-                  </div>
+             
                        <div class="form-group row">
                     <div class="col-md-6">
                       <label for="stock_minimo">Stock Mínimo <small class="text-danger">*</small></label>
@@ -115,6 +107,20 @@
                              placeholder="Stock máximo">
                     </div>
                   </div>
+                      <div class="form-group">
+                  <label>&nbsp;&nbsp;</label>
+                  <div class="custom-control custom-checkbox">
+                       <input type="checkbox"
+                          name="sel_requiere_lote"
+                          id="requiere_lote"
+                          class="custom-control-input"
+                          value="1"
+                          {% if item_data.requiere_lote %}checked{% endif %}>
+                    <label class="custom-control-label" for="requiere_lote">
+                      Requiere lote
+                    </label>
+                  </div>
+                </div>
 
        
                 </div>

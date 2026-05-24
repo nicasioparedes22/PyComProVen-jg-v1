@@ -221,7 +221,7 @@
                                     
                                         <!-- FILA CAMPOS: OCULTAR ESTO SI NOS PIDEN VAMOS A MOSTRAR  -->
 
-                                    <div class="col-md-12 mb-2" style="display: none;">
+                                    <div class="col-md-12 mb-2" >
                                             <div class="toggle-sinoc-wrapper">
                                                 <div class="custom-control custom-switch">
                                                     <input type="checkbox" class="custom-control-input" id="chkSinOC">
@@ -268,7 +268,7 @@
                                         </div>
 
                                         <!-- MODO SIN OC — Proveedor col-md-4, oculto por defecto -->
-                                        <div class="form-group col-md-4" id="colProveedorManual" style="display:none;">
+                                        <div class="form-group col-md-4" id="colProveedorManual" >
                                             <input type="hidden" id="id_proveedor_manual">
                                             <label>Proveedor <span class="text-danger">*</span></label>
                                             <div class="input-group">
@@ -1174,6 +1174,7 @@ function actualizarTablaDetalle() {
                 es_item_adicional: item.es_item_adicional || false
             }))
         };
+    
  
         $.ajax({
             url: URLS.registrar_factura, type: 'POST', contentType: 'application/json', data: JSON.stringify(datosFactura),

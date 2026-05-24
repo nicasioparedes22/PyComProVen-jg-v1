@@ -121,7 +121,8 @@ class ItemDao:
                     i.id_estado,
                     es.descripcion as estado ,
                     i.observaciones,
-                    i.fecha_alta
+                    i.fecha_alta,
+                    i.requiere_lote
                 FROM
                     items i
                 LEFT JOIN tipo_insumo ti ON ti.id = i.id_tipo_insumo
@@ -217,7 +218,7 @@ class ItemDao:
         
         
 
-    def updateItem(self, codigo_item, descripcion, codigo_de_barras, fecha_vecimiento,
+    def updateItem(self, codigo_item, descripcion, codigo_de_barras, requiere_lote,
                     stock_minimo, stock_maximo, id_tipo_insumo, id_unidad_medida,
                     id_impuesto, id_categoria, id_marca, id_estado, observaciones):
            sqlUpdate = '''
@@ -226,7 +227,7 @@ class ItemDao:
                 codigo_de_barra = %s,
                 stock_minimo = %s,
                 stock_maximo = %s,
-                fecha_vecimiento = %s,
+                requiere_lote = %s,
                 id_tipo_insumo = %s,
                 id_unidad_medida = %s,
                 id_impuesto = %s,
@@ -262,7 +263,7 @@ class ItemDao:
                 # Ejecutar el update
                 cur.execute(sqlUpdate, (
                     descripcion,codigo_de_barras, stock_minimo, stock_maximo,
-                    fecha_vecimiento, id_tipo_insumo, id_unidad_medida,
+                    requiere_lote, id_tipo_insumo, id_unidad_medida,
                     id_impuesto, id_categoria, id_marca, id_estado, observaciones, codigo_item
                 ))
                 updated_id = cur.fetchone()[0] if cur.rowcount else None

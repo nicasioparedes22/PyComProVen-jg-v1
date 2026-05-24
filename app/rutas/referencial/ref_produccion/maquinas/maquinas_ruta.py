@@ -99,11 +99,9 @@ def save_maquina():
         unidad_capacidad = request.form.get('unidad_capacidad', 'Litros').strip()
         tiempo_por_lote_min = request.form.get('tiempo_por_lote_min', '')
         tiempo_setup_min = request.form.get('tiempo_setup_min', '5')
-        rendimiento_por_hora = request.form.get('rendimiento_por_hora', '0')
-        consumo_energia_kw = request.form.get('consumo_energia_kw', '0')
-        costo_operativo_hora = request.form.get('costo_operativo_hora', '0')
-        ubicacion = request.form.get('ubicacion', '').strip()
-        estado = request.form.get('estado', 'Operativa').strip()
+
+        
+
         
         # ============================================
         # VALIDACIONES BACKEND
@@ -164,12 +162,7 @@ def save_maquina():
             'capacidad_lote': capacidad_lote_num,
             'unidad_capacidad': unidad_capacidad,
             'tiempo_por_lote_min': tiempo_por_lote_num,
-            'tiempo_setup_min': float(tiempo_setup_min) if tiempo_setup_min else 5,
-            'rendimiento_por_hora': float(rendimiento_por_hora) if rendimiento_por_hora else 0,
-            'consumo_energia_kw': float(consumo_energia_kw) if consumo_energia_kw else 0,
-            'costo_operativo_hora': float(costo_operativo_hora) if costo_operativo_hora else 0,
-            'ubicacion': ubicacion,
-            'estado': estado
+            'tiempo_setup_min': float(tiempo_setup_min) if tiempo_setup_min else 5
         }
         
         # ============================================

@@ -661,6 +661,71 @@ class ProgramaProduccionDao:
             if con:
                 con.close()
 
+    def listar_programa_produccion_activos_reporte(self):
+            programas_dict = []
+            try:
+                conexion = Conexion()
+                con = conexion.getConexion()
+                cur = con.cursor()
+
+                query = """
+                    SELECT 
+                        p.id_programa,
+                        p.nombre_produccion,
+                        p.periodo_producir,
+                        p.fecha_programa,
+                        p.id_estado,
+                        p.total_producir,
+                        p.usuario_creador_id,
+                        p.username_creador,
+                        p.establecimiento_id,
+                        p.fecha_creacion,
+                        p.fecha_modificacion,
+                        p.observaciones,
+                        e.descripcion as estado
+                    FROM programa_produccion p 
+                    LEFT JOIN estados e ON p.id_estado = e.id
+                    WHERE p.id_estado in(5,17,18)  
+                    ORDER BY p.id_programa DESC
+                """
+                
+                cur.execute(query)
+                programas = cur.fetchall()
+                
+                # Convertir a diccionario
+                for programa in programas:
+                    programas_dict.append({
+                        'id_programa': programa[0],
+                        'nombre_produccion': programa[1],
+                        'periodo_producir': programa[2],
+                        'fecha_programa': programa[3].strftime('%Y-%m-%d') if programa[3] else '',
+                        'id_estado': programa[4],
+                        'total_producir': programa[5],
+                        'usuario_creador_id': programa[6],
+                        'username_creador': programa[7],
+                        'establecimiento_id': programa[8],
+                        'fecha_creacion': programa[9].strftime('%Y-%m-%d %H:%M:%S') if programa[9] else '',
+                        'fecha_modificacion': programa[10].strftime('%Y-%m-%d %H:%M:%S') if programa[10] else '',
+                        'observaciones': programa[11] or '',
+                        'estado': programa[12] or 'Sin estado',
+                        'nombre_produccion_periodo': programa[1]+ ' - '+ str(programa[2]),
+
+                    })
+                
+                cur.close()
+                con.close()
+                
+                return programas_dict
+                
+            except Exception as e:
+                print(f"Error en listar_programa_produccion_activos: {str(e)}")
+                return []
+            finally:
+                if cur:
+                    cur.close()
+                if con:
+                    con.close()
+
 #obtener produtos por programa
     def obtener_productos_por_programa(self, programa_id):
         sql = """

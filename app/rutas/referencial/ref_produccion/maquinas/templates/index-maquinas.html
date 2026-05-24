@@ -33,7 +33,6 @@
                                         <th>Tipo</th>
                                         <th>Capacidad</th>
                                         <th>Tiempo/Lote</th>
-                                        <th>Estado Op.</th>
                                         <th>Estado</th>
                                         <th>Acciones</th>
                                     </tr>
@@ -119,45 +118,6 @@
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Rendimiento/Hora <i class="fas fa-calculator text-muted" title="Se calcula automáticamente"></i></label>
-                                <input type="number" class="form-control bg-light" id="rendimiento_por_hora" name="rendimiento_por_hora" value="0" step="0.01" readonly>
-                                <small class="text-muted">Calculado: (Capacidad ÷ Tiempo) × 60</small>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Consumo (kW)</label>
-                                <input type="number" class="form-control" id="consumo_energia_kw" name="consumo_energia_kw" value="0" step="0.01">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Costo Op./Hora</label>
-                                <input type="number" class="form-control" id="costo_operativo_hora" name="costo_operativo_hora" value="0" step="0.01">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="form-group">
-                                <label>Ubicación</label>
-                                <input type="text" class="form-control" id="ubicacion" name="ubicacion" maxlength="100">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Estado Operativo</label>
-                                <select class="form-control" id="estado" name="estado">
-                                    <option value="Operativa">Operativa</option>
-                                    <option value="Mantenimiento">Mantenimiento</option>
-                                    <option value="Fuera de Servicio">Fuera de Servicio</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
@@ -239,45 +199,6 @@
                             </div>
                         </div>
                     </div>
-                    <div class="row">
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Rendimiento/Hora <i class="fas fa-calculator text-muted" title="Se calcula automáticamente"></i></label>
-                                <input type="number" class="form-control bg-light" id="edit_rendimiento_por_hora" name="rendimiento_por_hora" step="0.01" readonly>
-                                <small class="text-muted">Calculado: (Capacidad ÷ Tiempo) × 60</small>
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Consumo (kW)</label>
-                                <input type="number" class="form-control" id="edit_consumo_energia_kw" name="consumo_energia_kw" step="0.01">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Costo Op./Hora</label>
-                                <input type="number" class="form-control" id="edit_costo_operativo_hora" name="costo_operativo_hora" step="0.01">
-                            </div>
-                        </div>
-                    </div>
-                    <div class="row">
-                        <div class="col-md-8">
-                            <div class="form-group">
-                                <label>Ubicación</label>
-                                <input type="text" class="form-control" id="edit_ubicacion" name="ubicacion">
-                            </div>
-                        </div>
-                        <div class="col-md-4">
-                            <div class="form-group">
-                                <label>Estado Operativo</label>
-                                <select class="form-control" id="edit_estado" name="estado">
-                                    <option value="Operativa">Operativa</option>
-                                    <option value="Mantenimiento">Mantenimiento</option>
-                                    <option value="Fuera de Servicio">Fuera de Servicio</option>
-                                </select>
-                            </div>
-                        </div>
-                    </div>
                 </div>
                 <div class="modal-footer">
                     <button type="button" class="btn btn-secondary" data-dismiss="modal">Cancelar</button>
@@ -347,71 +268,6 @@ $(document).ready(function() {
     });
     
     // ================================================================
-    // ✅ FUNCIÓN: CALCULAR RENDIMIENTO POR HORA
-    // ================================================================
-    /**
-     * Calcula rendimiento/hora basado en: (capacidad ÷ tiempo) × 60
-     * Ejemplo: (12,500 unidades ÷ 60 min) × 60 = 12,500 unidades/hora
-     */
-    function calcularRendimientoPorHora(capacidad, tiempoPorLote) {
-        if (!capacidad || capacidad <= 0 || !tiempoPorLote || tiempoPorLote <= 0) {
-            return 0;
-        }
-        
-        // Fórmula: (Capacidad por lote / Tiempo por lote en minutos) × 60 minutos
-        const rendimiento = (capacidad / tiempoPorLote) * 60;
-        return Math.round(rendimiento * 100) / 100; // Redondear a 2 decimales
-    }
-    
-    // ================================================================
-    // 🔥 MODAL AGREGAR - CÁLCULO AUTOMÁTICO
-    // ================================================================
-    $('#capacidad_lote, #tiempo_por_lote_min').on('input change', function() {
-        console.log('🔍 Calculando rendimiento (AGREGAR)...');
-        
-        // Obtener valores (limpiar formato de miles)
-        let capacidadStr = $('#capacidad_lote').val().replace(/\./g, '').replace(/,/g, '.');
-        let tiempoStr = $('#tiempo_por_lote_min').val().replace(/,/g, '.');
-        
-        let capacidad = parseFloat(capacidadStr) || 0;
-        let tiempo = parseFloat(tiempoStr) || 0;
-        
-        console.log(`   Capacidad: ${capacidad}, Tiempo: ${tiempo} min`);
-        
-        // Calcular rendimiento
-        let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
-        
-        console.log(`   ✅ Rendimiento calculado: ${rendimiento} unidades/hora`);
-        
-        // Actualizar campo (con formato de 2 decimales)
-        $('#rendimiento_por_hora').val(rendimiento.toFixed(2));
-    });
-    
-    // ================================================================
-    // 🔥 MODAL EDITAR - CÁLCULO AUTOMÁTICO
-    // ================================================================
-    $('#edit_capacidad_lote, #edit_tiempo_por_lote_min').on('input change', function() {
-        console.log('🔍 Calculando rendimiento (EDITAR)...');
-        
-        // Obtener valores (limpiar formato de miles)
-        let capacidadStr = $('#edit_capacidad_lote').val().replace(/\./g, '').replace(/,/g, '.');
-        let tiempoStr = $('#edit_tiempo_por_lote_min').val().replace(/,/g, '.');
-        
-        let capacidad = parseFloat(capacidadStr) || 0;
-        let tiempo = parseFloat(tiempoStr) || 0;
-        
-        console.log(`   Capacidad: ${capacidad}, Tiempo: ${tiempo} min`);
-        
-        // Calcular rendimiento
-        let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
-        
-        console.log(`   ✅ Rendimiento calculado: ${rendimiento} unidades/hora`);
-        
-        // Actualizar campo (con formato de 2 decimales)
-        $('#edit_rendimiento_por_hora').val(rendimiento.toFixed(2));
-    });
-    
-    // ================================================================
     // ✅ DATATABLE
     // ================================================================
     const tabla = $('#tabla-maquinas').DataTable({
@@ -431,17 +287,6 @@ $(document).ready(function() {
             { 
                 data: 'tiempo_por_lote_min',
                 render: data => `${data} min`
-            },
-            { 
-                data: 'estado',
-                render: function(data) {
-                    const badges = {
-                        'Operativa': 'success',
-                        'Mantenimiento': 'warning',
-                        'Fuera de Servicio': 'danger'
-                    };
-                    return `<span class="badge badge-${badges[data] || 'secondary'}">${data}</span>`;
-                }
             },
             { 
                 data: 'activo',
@@ -480,18 +325,7 @@ $(document).ready(function() {
                     $('#edit_unidad_capacidad').val(d.unidad_capacidad || 'Litros');
                     $('#edit_tiempo_por_lote_min').val(d.tiempo_por_lote_min);
                     $('#edit_tiempo_setup_min').val(d.tiempo_setup_min || 5);
-                    $('#edit_consumo_energia_kw').val(d.consumo_energia_kw || 0);
-                    $('#edit_costo_operativo_hora').val(d.costo_operativo_hora || 0);
-                    $('#edit_ubicacion').val(d.ubicacion || '');
-                    $('#edit_estado').val(d.estado);
-                    
-                    // 🔥 CALCULAR RENDIMIENTO AL CARGAR DATOS
-                    let capacidad = parseFloat(d.capacidad_lote) || 0;
-                    let tiempo = parseFloat(d.tiempo_por_lote_min) || 0;
-                    let rendimiento = calcularRendimientoPorHora(capacidad, tiempo);
-                    $('#edit_rendimiento_por_hora').val(rendimiento.toFixed(2));
-                    
-                    console.log(`✅ Rendimiento cargado al editar: ${rendimiento.toFixed(2)}`);
+
                     
                     aplicarFormatoMiles('#edit_capacidad_lote');
                     $('#modal-editar').modal('show');
@@ -527,7 +361,6 @@ $(document).ready(function() {
                 if (result.success) {
                     $('#modal-agregar').modal('hide');
                     this.reset();
-                    $('#rendimiento_por_hora').val('0'); // Reset rendimiento
                     tabla.ajax.reload();
                     Swal.fire('Éxito', result.message, 'success');
                 } else {
@@ -571,7 +404,7 @@ $(document).ready(function() {
             });
     });
     
-    console.log('✅ Sistema de cálculo automático de rendimiento cargado');
+    console.log('✅ ABM de máquinas cargado');
 });
 </script>
 {% endblock %}

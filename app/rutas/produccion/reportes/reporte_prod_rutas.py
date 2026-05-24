@@ -97,7 +97,8 @@ def obtener_datos_reporte():
 
         if tipo_reporte == 'programa_produccion':
             dao = ProgramaProduccionDao()
-            programas = dao.listar_programa_produccion_activos()
+            programas = dao.listar_programa_produccion_activos_reporte()
+            print(programas)
 
             for programa in programas:
                 incluir = True

@@ -192,8 +192,8 @@ tr {
             {% set estado_css = 'pendiente' if orden.cabecera.estado_id == 5 else ('proceso' if orden.cabecera.estado_id == 18 else ('completado' if orden.cabecera.estado_id == 17 else 'anulado')) %}
                 <span class="badge badge-{{ estado_css }}">{{ orden.cabecera.estado_nombre }}</span>
             </td>
-            <td><b>Inicio:</b> {{ to_human_date(orden.cabecera.fecha_inicio_solo) if orden.cabecera.fecha_inicio_solo else 'N/A' }} {{ orden.cabecera.hora_inicio or '' }}</td>
-            <td><b>Fin Estimado:</b> {{ to_human_date(orden.cabecera.fecha_fin_solo) if orden.cabecera.fecha_fin_solo else 'N/A' }} {{ orden.cabecera.hora_fin or '' }}</td>
+          <td><b>Inicio:</b> {{ orden.cabecera.fecha_inicio if orden.cabecera.fecha_inicio else 'N/A' }}</td>
+<td><b>Fin:</b> {{ orden.cabecera.fecha_fin if orden.cabecera.fecha_fin else 'N/A' }}</td>
         </tr>
     </table>
 

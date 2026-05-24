@@ -80,42 +80,48 @@
                 </div>
                 <!-- Columna derecha -->
                 <div class="col-md-6">
-                  <div class="form-group">
-                    <label for="fecha_vecimiento">Fecha de Vencimiento <small class="text-danger">*</small></label>
-                      <input type="date" 
-                             name="sel_fecha_vecimiento" 
-                             id="fecha_vecimiento" 
-                             class="form-control" 
-                             value="{{ sel_fecha_vecimiento or '' }}"
-                             required>
-                  </div>
-                       <div class="form-group row">
-                    <div class="col-md-6">
-                      <label for="stock_minimo">Stock Mínimo <small class="text-danger">*</small></label>
-                      <input type="number" 
-                             name="sel_stock_minimo" 
-                             id="stock_minimo" 
-                             class="form-control" 
-                             min="0" 
-                             required placeholder="Stock mínimo"
-                             value="{{ sel_stock_minimo or 0 }}"
-                             >
+               
+                  <div class="form-group row">
+                      <div class="col-md-6">
+                        <label for="stock_minimo">Stock Mínimo <small class="text-danger">*</small></label>
+                        <input type="number" 
+                              name="sel_stock_minimo" 
+                              id="stock_minimo" 
+                              class="form-control" 
+                              min="0" 
+                              required placeholder="Stock mínimo"
+                              value="{{ sel_stock_minimo or 0 }}"
+                              >
+                      </div>
+                      <div class="col-md-6">
+                        <label for="stock_maximo">Stock Máximo <small class="text-danger">*</small></label>
+                        <input type="number" 
+                              name="sel_stock_maximo" 
+                              id="stock_maximo" 
+                              class="form-control" 
+                              min="0" 
+                              value="{{ sel_stock_maximo or 0 }}"
+                              required 
+                              placeholder="Stock máximo">
+                      </div>
+                      
                     </div>
-                    <div class="col-md-6">
-                      <label for="stock_maximo">Stock Máximo <small class="text-danger">*</small></label>
-                      <input type="number" 
-                             name="sel_stock_maximo" 
-                             id="stock_maximo" 
-                             class="form-control" 
-                             min="0" 
-                            value="{{ sel_stock_maximo or 0 }}"
-                             required 
-                             placeholder="Stock máximo">
-                    </div>
+                <div class="form-group">
+                  <label>&nbsp;&nbsp;</label>
+                  <div class="custom-control custom-checkbox">
+                    <input type="checkbox"
+                          name="sel_requiere_lote"
+                          id="requiere_lote"
+                          class="custom-control-input"
+                          value="1"
+                          {% if sel_requiere_lote %}checked{% endif %}>
+                    <label class="custom-control-label" for="requiere_lote">
+                      Requiere lote
+                    </label>
                   </div>
-
-       
                 </div>
+                  </div>
+                  
               </div>
 
               <hr>

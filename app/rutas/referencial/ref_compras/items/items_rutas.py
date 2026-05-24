@@ -35,7 +35,8 @@ def index_compra_items():
                     'marca': item[12],
                     'estado': item[13],
                     'observaciones': item[14],
-                    'fecha_alta': item[15]
+                    'fecha_alta': item[15],
+                    'requiere_lote': 'SI' if item[17] is True else 'NO'    
                     })
         return render_template(
             'index-compra-items.html',
@@ -368,7 +369,7 @@ def agregar_item():
 
 @items_insu_pro_pt.route('/get-editar-items/<codigo_item>')
 def get_editar_items(codigo_item):
-    print(f" codigo prueba {codigo_item}")
+
     segment = get_segment(request)
 
     categoriaDao = CategoriaDao()
@@ -452,6 +453,7 @@ def get_editar_items(codigo_item):
                 })
 
         lista_item = ItemDao().getItemsById(codigo_item)
+        print(lista_item)
         if lista_item:
             for item in lista_item:
                 dicc_items.append({
@@ -476,8 +478,11 @@ def get_editar_items(codigo_item):
                     'id_estado': item[18],
                     'estado': item[19],
                     'observaciones': item[20],
-                    'fecha_alta': item[21]
-                })
+                    'fecha_alta': item[21],
+                    'requiere_lote': item[22],
+                    'requiere_lote_letra': 'SI' if item[22] is True else 'NO'    
+
+                        })
             item_data_items = dicc_items[0] if dicc_items else None
 
             item_dao_temp = ItemDao()
@@ -545,9 +550,15 @@ def editar_item():
     dicc_categorias      = []
     dicc_tipo_insumos    = []
     dicc_unidades_medida = []
+    unidades_destino_permitidas = ['kg', 'unid']
+    dicc_unidades_destino = []
+    id_kg = None
+    id_unid = None
     dicc_marcas          = []
     dicc_impuestos       = []
     dicc_estados         = []
+ 
+
     form = request.form.to_dict()
 
       # Arma item_data igual que lo necesitas en el template
@@ -555,7 +566,7 @@ def editar_item():
         'codigo_item': form.get('codigo_item'),
         'descripcion': form.get('sel_descripcion'),
         'codigo_de_barras': form.get('sel_codigo_de_barras'),
-        'fecha_vecimiento': form.get('sel_fecha_vecimiento'),
+        'requiere_lote': bool(request.form.get('sel_requiere_lote')),        
         'stock_minimo': form.get('sel_stock_minimo', 0),
         'stock_maximo': form.get('sel_stock_maximo', 0),
         'id_tipo_insumo': int(form.get('sel_id_tipo_insumo', 0)) if form.get('sel_id_tipo_insumo') else None,
@@ -596,6 +607,15 @@ def editar_item():
                     'unidad_medida':     item[1],
                     'abreviatura':       item[2]
                 })
+
+        for u in dicc_unidades_medida:
+            if u['abreviatura'].lower() in unidades_destino_permitidas:
+                dicc_unidades_destino.append(u)
+
+            if u['abreviatura'].lower() == 'kg':
+                id_kg = u['id_unidad_medida']
+            elif u['abreviatura'].lower() == 'unid':
+                id_unid = u['id_unidad_medida']
         if lista_marcas:
             for item in lista_marcas:
                 dicc_marcas.append({
@@ -620,7 +640,7 @@ def editar_item():
             # Validaciones
         if not all([item_data['descripcion'], item_data['id_categoria'], item_data['id_tipo_insumo'],
                     item_data['id_unidad_medida'], item_data['id_marca'], item_data['id_impuesto'],
-                    item_data['id_estado'], item_data['fecha_vecimiento']]):
+                    item_data['id_estado']]):
             flash('Todos los campos son obligatorios.', 'danger')
             return render_template(
                 'editar-items.html',
@@ -631,7 +651,10 @@ def editar_item():
                 dicc_marcas=dicc_marcas,
                 dicc_impuestos=dicc_impuestos,
                 dicc_estados=dicc_estados,
-                item_data=item_data
+                item_data=item_data,
+                dicc_unidades_destino=dicc_unidades_destino,
+                id_kg=id_kg,
+                id_unid=id_unid,
             )
         
         if int(item_data['stock_minimo']) >= int(item_data['stock_maximo']):
@@ -645,7 +668,10 @@ def editar_item():
                     dicc_marcas=dicc_marcas,
                     dicc_impuestos=dicc_impuestos,
                     dicc_estados=dicc_estados,
-                    item_data=item_data
+                    item_data=item_data,
+                    dicc_unidades_destino=dicc_unidades_destino,
+                    id_kg=id_kg,
+                    id_unid=id_unid
                 )
 
         
@@ -654,7 +680,7 @@ def editar_item():
             item_data['codigo_item'],
             item_data['descripcion'],
             item_data['codigo_de_barras'],
-            item_data['fecha_vecimiento'],
+            item_data['requiere_lote'],
             item_data['stock_minimo'],
             item_data['stock_maximo'],
             item_data['id_tipo_insumo'],
@@ -700,7 +726,10 @@ def editar_item():
         dicc_marcas=dicc_marcas,
         dicc_impuestos=dicc_impuestos,
         dicc_estados=dicc_estados,
-        item_data=item_data
+        item_data=item_data,
+        dicc_unidades_destino=dicc_unidades_destino,
+        id_kg=id_kg,
+        id_unid=id_unid
     )
 
 

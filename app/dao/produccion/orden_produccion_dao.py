@@ -4206,23 +4206,53 @@ class OrdenProduccionDao:
             
             # ==================== 1. CABECERA ====================
             cur.execute("""
-                SELECT
-                    opc.id, opc.nro_orden, opc.cantidad_planificada, 0 as cantidad_producida,
-                    opc.unidad_medida, opc.fecha_inicio, opc.hora_inicio, opc.fecha_fin, opc.hora_fin,
-                    opc.fecha_inicio_solo, opc.fecha_fin_solo,
-                    opc.observaciones, opc.fecha_creacion, u.username, opc.estado_id,
-                    pp.nombre_produccion as programa_nombre,
-                    concat(' ( ',i.codigo_item ,' ) ', i.descripcion) as producto_descripcion,
-                    e.descripcion as estado_nombre,
-                    u.username as usuario_creador,
-                    f.nombre_formula as formula_nombre
-                FROM orden_produccion_cabecera opc
-                LEFT JOIN programa_produccion pp ON pp.id_programa = opc.programa_produccion_id
-                LEFT JOIN items i ON i.codigo_item = opc.producto_id
-                LEFT JOIN estados e ON e.id = opc.estado_id
-                LEFT JOIN usuarios u ON u.id_usuario = opc.usuario_creador_id
-                LEFT JOIN cab_formula f ON f.id_formula = opc.formula_id
-                WHERE opc.id = %s AND opc.activo = TRUE
+              SELECT
+                opc.id,
+                opc.nro_orden,
+                opc.cantidad_planificada,
+                0 as cantidad_producida,
+                opc.unidad_medida,
+                MIN(cf.fecha_inicio) AS fecha_inicio,
+                opc.hora_inicio,
+                MAX(cf.fecha_fin) AS fecha_fin,
+                opc.hora_fin,
+                opc.fecha_inicio_solo,
+                opc.fecha_fin_solo,
+                opc.observaciones,
+                opc.fecha_creacion,
+                u.username,
+                opc.estado_id,
+                pp.nombre_produccion as programa_nombre,
+                concat(' ( ', i.codigo_item, ' ) ', i.descripcion) as producto_descripcion,
+                e.descripcion as estado_nombre,
+                u.username as usuario_creador,
+                f.nombre_formula as formula_nombre
+            FROM orden_produccion_cabecera opc
+            LEFT JOIN programa_produccion pp ON pp.id_programa = opc.programa_produccion_id
+            LEFT JOIN items i ON i.codigo_item = opc.producto_id
+            LEFT JOIN estados e ON e.id = opc.estado_id
+            LEFT JOIN usuarios u ON u.id_usuario = opc.usuario_creador_id
+            LEFT JOIN cab_formula f ON f.id_formula = opc.formula_id
+            LEFT JOIN prod_lotes_ciclos_fisicos cf ON cf.orden_produccion_id = opc.id
+            WHERE opc.id = %s AND opc.activo = TRUE
+            GROUP BY
+                opc.id,
+                opc.nro_orden,
+                opc.cantidad_planificada,
+                opc.unidad_medida,
+                opc.hora_inicio,
+                opc.hora_fin,
+                opc.fecha_inicio_solo,
+                opc.fecha_fin_solo,
+                opc.observaciones,
+                opc.fecha_creacion,
+                u.username,
+                opc.estado_id,
+                pp.nombre_produccion,
+                i.codigo_item,
+                i.descripcion,
+                e.descripcion,
+                f.nombre_formula
             """, (orden_id,))
             
             cabecera_raw = cur.fetchone()
@@ -4235,7 +4265,7 @@ class OrdenProduccionDao:
                 'cantidad_planificada': float(cabecera_raw[2]) if cabecera_raw[2] else 0,
                 'cantidad_producida': float(cabecera_raw[3]) if cabecera_raw[3] else 0,
                 'unidad_medida': cabecera_raw[4] or 'Unidades', 
-                'fecha_inicio': cabecera_raw[5].isoformat() if cabecera_raw[5] else None,
+                'fecha_inicio': to_human_datetime(cabecera_raw[5]) if cabecera_raw[5] else None,  
                 'hora_inicio': format_time_field(cabecera_raw[6]),
                 'fecha_fin': cabecera_raw[7].strftime('%d/%m/%Y %H:%M') if cabecera_raw[7] else None,
                 'hora_fin': format_time_field(cabecera_raw[8]),
@@ -4393,7 +4423,6 @@ class OrdenProduccionDao:
                 })
             
             # ==================== 4.1 RESUMEN TIEMPO POR ETAPA (DESDE CICLOS FÍSICOS) ✅ ====================
-           # ==================== 4.1 RESUMEN TIEMPO POR ETAPA ====================
                 cur.execute("""
                     WITH ciclos AS (
                         SELECT
